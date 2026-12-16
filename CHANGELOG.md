@@ -1,6 +1,11 @@
 # Changelog
 
-Each version is a git tag (`v0.x.y`). Newest first.
+Each version is a merged pull request titled `vX.Y.Z`. Newest first.
+
+## v0.2.1 — 2026-12-16
+
+- README: versions are tracked as pull requests (one per version) instead of tags.
+
 
 ## v0.2.0 — 2026-12-16 (review run 4)
 

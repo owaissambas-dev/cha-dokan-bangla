@@ -7,15 +7,15 @@ Current version: see [`VERSION`](VERSION). Full history: [`CHANGELOG.md`](CHANGE
 
 ## How versions work
 
-- Every saved change is a **commit**. The list of all of them is under **Commits** on GitHub.
-- Each scheduled improvement run bumps the version (0.1.0, 0.2.0, 0.3.0 …) and adds a **tag** named `v0.x.y`, plus a section in `CHANGELOG.md` saying what changed. Small fixes in between bump the last number (0.2.1).
-- The number of tags is the version count. On GitHub, open **Tags** (or **Releases**) to see each one and download that exact copy of the app as a zip.
+- Every saved change is a **commit**; every version is one **pull request** titled `vX.Y.Z: what changed`. The list of merged pull requests is the version history, and the PR count is the version count.
+- Each scheduled improvement run bumps the version in [`VERSION`](VERSION) (0.2.0, 0.3.0 …) and adds a section to `CHANGELOG.md`. Small fixes in between bump the last number (0.2.1).
+- To see any version: open the **Pull requests → Closed** list, or **Commits**, and click "Browse files" on that version's commit. "Code → Download ZIP" from there gives that exact copy of the app.
 
 ## Going back to an earlier version
 
-- **Just look at it:** on GitHub, pick a tag from the branch/tag menu and browse the files, or download the zip and open `index.html`.
+- **Just look at it:** on GitHub, open that version's commit, click "Browse files", or download the zip and open `index.html`.
 - **Make it the live version again:** ask Claude in the project to "roll the app back to v0.x.y". It restores those files in a new commit (nothing is deleted from history), bumps the version, and republishes.
-- **By hand with git:** `git checkout v0.1.0 -- .` then commit, or `git revert <commit>` to undo a single change.
+- **By hand with git:** `git checkout <commit> -- .` then commit, or `git revert <commit>` to undo a single change.
 
 ## Files
 
