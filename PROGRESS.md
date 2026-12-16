@@ -1,0 +1,85 @@
+# Cha Dokan app — progress checklist (shared)
+
+Source of truth for the code: /mnt/project-files/cha-dokan-app/ (published artifact slug fc3f9717-712b-4d84-a67e-dc1db56ab919).
+Team contract: CONTRACT.md in the same folder (read the "v2 changes" section).
+
+## Owner: thread "Build the Bangla learning web app" — DONE (11:16 UTC, published version 1797419732-44aa).
+Files being rewritten: games.js, app.js, learn.js, styles.css, index.html, new lessons.js, episodes.js (small edits).
+- [x] Romanized-first everywhere; Bangla script hidden by default (setting), script section moved to "after day 30"
+- [x] Daily lesson before games (lessons.js, 30 lessons: vocab + one grammar point each, slow ramp)
+- [x] Clear "Today: step k of 4" flow: Lesson → Practice → Story (customer + animations + Didi roleplay) → Review & close
+- [x] Didi: voice-first (tap-to-talk), CHECK/FIX feedback on understanding and sentence structure every turn
+- [x] Republish + test
+
+## Review run 3 (started early at momo's request, Dec 16 18:21 UTC): DONE 18:30 UTC. App files are free to edit again.
+
+## Later / for the scheduled finishing task (after the section above says DONE)
+- [ ] games.js: v2 romanized-first pass on question renderers was cut off midway; audit every game type (incl. Free play word builder, scene_pick, build, say) so nothing needs script unless App.showScript()
+- [ ] Episode romanization lowercases names (e.g. "amar nam rahim"); capitalise proper names (Rahim, Rina, Dhaka) without breaking the retroflex-capital rule
+- [x] Add favicon (404 on load) (review run 1, Dec 16)
+- [ ] Test Didi live in claude.ai (sample capability) and tune prompt
+- [ ] Test Bangla voice engines on Edge / Android / iPhone; consider pre-recorded audio if no device voice
+
+## momo's queued requests (Dec 16, 11:15 UTC) — scheduled review runs: start these on run 3 or later (after 2 runs have logged a review), in this order
+- [~] 1. ART STYLE OVERHAUL (run 3: ART-STYLE.md written; person() redrawn with elbows, egg heads, ears, noses, eye whites, brows, chappals, shading, fabric patterns; stall redrawn as a Dhaka lane with rickshaw-art panel, signboard, wires, balconies, parked rickshaw; scene cards get paper texture and painted frame. Still to do in later runs: objects/props in the 90 word scenes (cups, food, calendars) to the same style, distinct pictures for reply phrases, avatars check). momo: current art "looks too AI generated", "like circles, too simple", not captivating, doesn't pull you into the setting. Keep it animated and still simple, but give it a defined, deliberate art style that fits the Bangladeshi tea-stall world (e.g. a consistent shape language, line weight, palette, textures/patterns drawn from rickshaw art, characters with distinct silhouettes, a real stall/street backdrop). First write a short style guide (in this folder, ART-STYLE.md), then redraw art.js characters and scenes to it over one or more runs. Before/after screenshots in the run's reply.
+- [ ] 2. DEEP RESEARCH ON APP UI + GRAPHIC DESIGN (after 1 is done). momo asked for heavy research into graphic design and user interface for apps (layout, type, colour, hierarchy, spacing, motion, touch targets, accessibility, onboarding, learning-app patterns). Use the deep-research skill (momo asked for it), save the report as DESIGN-RESEARCH.md here, turn it into a concrete checklist, and apply it to the app over the following runs.
+
+## momo's added requests (Dec 16, 18:11 UTC, via coordinator) — for the coming review runs and the art style overhaul
+- [~] A. ANIMATION POSE CHECK (run 3: salam arm fixed: elbow bends outward and the gesture lifts from a lowered hand to the forehead, no longer swinging behind the head; arm() now enforces elbows outward/down for every pose; Dadu's stick stays in a low hand or leans beside him; beards no longer cover mouths. Keep checking every run with the ART-STYLE.md checklist) (every review run + during the art overhaul): step through each scene and character animation and flag poses that make no physical sense. Known: on the "salam" (hello) card the man's raised hand bends back behind his head (art.js hello scene, 'ar-salam' arm). Fix the joint limits/keyframes so arms and heads move naturally.
+- [~] B. VOICE MATCHING ON BANGLA SOUNDS (run 3: dictation now asks for Bangla (language 'bn') first and falls back with a note if not offered; say-it scoring adds a sound key so English look-alikes match ("Paulo Archie" scores 0.95 for bhalo achhi); a missed try names one word and how to say it (puff of air, curled T/D, nasal, short o); Didi's prompt asks for one pronunciation pointer from spoken input. Needs a live test in claude.ai with a real mic): speech recognition returns English words ("bhalo achhi" heard as "Paulo Archie"). Compare by sound, not spelling: set recognition lang to bn-BD (fall back to bn-IN), and when a transcript comes back in English words, map it phonetically (e.g. a simple sound-alike normaliser: p/b, v/bh, ch/chh, drop vowels length) before scoring in sayScore/fuzzyOk. Didi must also give PRONUNCIATION feedback (which sound was off, e.g. "bh needs a puff of air"), not only CHECK: understood.
+- [~] C. COLOUR (run 3: Lessons 'Coming up' badge dark-on-dark fixed; full colour-theory research still to come with request 2): colours clash and some areas are dark on dark (e.g. "Coming up" badges on the Learn > Lessons list). Research colour theory for web/app design in depth (palette roles, contrast ratios WCAG AA, light/dark pairs, accent use, rickshaw-art palette) as part of request 2 (DESIGN-RESEARCH.md) and apply it in the art/design overhaul. Fix the dark-on-dark badges as soon as found.
+- [ ] D. LESSONS SECTION LOOKS PLAIN (after the art overhaul): give each lesson a title card with a drawing introducing its topic, and make Learn > Lessons more appealing than a list (illustrated cards, level groupings, progress).
+- [ ] E. CULTURE FUN FACTS (Dec 16, 18:19 UTC): add short fun facts about Bangladeshi culture and tradition as breaks during lessons (e.g. a 'culture' card between vocab and pattern, or on the close screen / story intro, wherever they fit best). Topics: wedding ceremonies (gaye holud, akht/biye, bou-bhat), what men and women usually wear (lungi, panjabi, shari, salwar kameez, hijab, tupi), how families live (joint families, elders, guests and food), festivals (Pohela Boishakh, Eid, Durga Puja), everyday etiquette. Research online first from trusted sources (encyclopedias, Banglapedia, cultural/travel institutions) and include what people from Bangladesh say about their culture; keep each fact 1–2 sentences, respectful, and tied to the day's words where possible. Note sources in a short CULTURE-SOURCES.md.
+- [~] F. DIDI'S VOICE SOUNDS LIKE A GENERIC AI VOICE (run 3 findings: the Claude voice in claude.ai offers only 4 voice names (buttery, airy, glassy, rounded), a 0.7–1.5 rate and a language tag, and says non-English text may be read in one voice for that language, so it can't be given a South Asian accent. The best real Bangladeshi sound is the device's own voice: Microsoft Edge has free natural bn-BD voices (Nabanita, female; Pradeep, male) and Chrome/Android have Google Bangla; the app already prefers a device Bangla voice and now ranks Nabanita/Pradeep first. Next: a clearer Settings hint ('For a Bangladeshi voice open in Edge'), per-speaker voice/pitch for customers, or recorded clips for the fixed lesson lines) (Dec 16, 18:22 UTC): make it fit the tea stall with a South Asian sound. Options to check: prefer a bn-BD voice, then bn-IN, then an en-IN voice for any English (Didi's English glosses); tune pitch/rate per speaker (Didi warm, slightly slower; customers varied); check what the claude.ai tts capability offers (voices/languages); pre-recorded or generated audio clips for the fixed lesson lines as a fallback. Report what is possible to momo.
+
+## Review log
+
+### Review run 1 — Dec 16, 11:20 UTC (first-time learner, headless Chrome 420x900, light + dark)
+Ratings before fixes: UX 7/10 (clear Today card and 4-step flow, but small layout bugs and a dead end in the customer chat outside claude.ai) · Learning 6.5/10 (good lesson shape: intro, words with scenes, one pattern, dialogue, your turn; but day-1 practice was only 3 questions and the try-it hint leaked an answer) · Interface 7.5/10 (warm, consistent, both themes readable; art is simple, see momo's queued art overhaul).
+Issues found:
+- [x] BUG: lesson footer progress dots wrapped into a 3-column blob on 13-card lessons (now a "10 / 13" counter when >8 cards)
+- [x] BUG: after finishing day 1 the header said "Day 2 · done for today" and Learn marked day 2 "Today" (now "Day 1 · done for today", Learn says day 2 opens tomorrow / "Tomorrow")
+- [x] BUG: favicon 404
+- [x] Story step dead-ends outside claude.ai ("Didi needs Claude") with only Skip: added an offline pick-your-reply roleplay from today's dialogue (live Didi chat still used whenever window.claude is available)
+- [x] Day-1 practice had only 3 questions for 6 new words: practice now tops up to 8+ questions, each word again in a different game
+- [x] "Your turn" input placeholder showed "e.g. ami bhalo achhi" (gives away / misleads): now "Type it in romanized Bangla"
+- [x] Labels: "Continue: Story: today's customer" double colon (step renamed "Meet today's customer"); dialogue "Next line" vs footer "Next" ambiguous (now "Show next line")
+- [x] Lesson 1 "Didi's tip" on romanized spelling is a dense wall of rules for a zero-Bangla learner: split into 3-4 tap-through mini cards with audio examples (run 2: 3 tip cards, each with tap-to-hear examples)
+- [x] Pattern card "No word for am/is" then shows "bhalo achhi" without saying what achhi is: add a one-line note (run 2)
+- [x] Offline roleplay repeats the greeting (top bubble + first log line); mission text still says "Didi will help if you get stuck" offline (run 2)
+- [x] Word builder distractor syllables can look like English ("fish" from "ofish"): filter distractors that are English words (run 2: blocklist of common short English words)
+- [x] Close screen "0 lamps lit (of 6 met)" on day 1 reads as failure: say "first lamps light tomorrow" (run 2: "6 lamps ready to light: remember them tomorrow")
+- [ ] Still open from Later: romanized-first audit of every game type, proper-name capitals, live Didi test in claude.ai, device voice tests
+Ratings after fixes: UX 8/10 · Learning 7.5/10 · Interface 7.5/10. Published version 1797420404-6ac9. Tested day 1 end to end (lesson, practice, offline serve, lamps, close), day 2 return, Learn, Settings, light and dark; no console errors.
+
+### Review run 2 — Dec 16, 15:40 UTC (first-time learner, headless Chrome 420x900, light + dark; day 1 end to end, day 2 return end to end, Learn, Conversation tab, Free play, Word builder)
+Ratings before fixes: UX 7.5/10 (Today card and 4 steps are obvious, back/close work, no console errors; offline serve hid each new set of reply options below the fold, build-the-sentence let you check after one tile and called it "Close") · Learning 7/10 (good lesson shape and real spacing on day 2, but multiple-choice and fill-the-gap distractors came from words the learner had never met, so most answers could be found by ruling out strangers; lesson 1 spelling tip was a wall of rules) · Interface 7.5/10 (warm and consistent; dark mode Free play icons were near invisible; word pictures showed Bangla script in speech bubbles, against romanized-first).
+Issues found:
+- [x] BUG (dark): Free play icons dark green on dark brown, near invisible: icon colour now switches to light teal in dark mode
+- [x] BUG: word scenes drew Bangla script (salam bubble, abar, dokan, ki?, eTa/oTa, Bangla digits on price tags and numbers): all romanized / Latin digits now (Taka sign kept; "learn" scene keeps its alphabet letters on purpose)
+- [x] LEARNING: distractors from unmet words made questions guessable: listen/find/picture/fill-the-gap/build distractors now prefer words already in the learner's deck
+- [x] UX: build-the-sentence Check was enabled after one tile and said "Close" for any wrong order: button reads "Tap the words in order" / "Add 2 more words" until the sentence is complete; "Close" only when at most one word is out of place
+- [x] UX: offline serve did not scroll to the new reply options; now scrolls each turn into view, and a wrong pick explains what it meant ("Not that one: X means Y. You want to say Z.")
+- [x] Plus the 5 run-1 items ticked above (spelling tip cards, achhi note, duplicate greeting, offline mission text, close-screen lamps, English-looking word-builder tiles)
+- [ ] Conversation tab: Didi chat input sits below the fold on a 900px phone (header card + mode chips take the space); make the input sticky or collapse the intro card
+- [ ] Bottom nav label "Conversation Partner" wraps to two lines at 420px; consider a shorter label or smaller type on narrow screens
+- [ ] Pattern chip on day 1 reads "bhalo = I (am) fine" as one chip; split pattern into ami + bhalo with the gloss under it
+- [ ] Two pairs of day-1 words share an identical picture (assalamu/walaikum, bhalo achhi/alhamdulillah): give the reply versions their own pose
+- [ ] Practice and lamps games in headless Chrome had no Bangla voice, so audio could not be judged here (still open in Later)
+- [ ] Still open from Later: proper-name capitals (careful: capital R means ড়), romanized-first audit of every game type (none found needing script this run), live Didi test in claude.ai, device voice tests
+Ratings after fixes: UX 8.5/10 · Learning 8/10 · Interface 8/10. Published version 1797436001-0ed2 (games.js, art.js, lessons.js). Re-tested day 1 and day 2 end to end in light and dark, Free play and Word builder: no console errors.
+Next run (run 3) starts momo's queued request 1, the art style overhaul (ART-STYLE.md first).
+
+### Review run 3 — Dec 16, 18:21–18:30 UTC (started early at momo's request)
+Focus: momo's queued request 1 (art style), pose fixes (A), voice matching (B), plus one colour fix (C).
+Done:
+- [x] ART-STYLE.md (shape language, line, palette, patterns, setting, motion rules, per-run art checklist)
+- [x] Characters redrawn in person(): two-segment arms with elbows that always bend outward or down, egg-shaped heads with ears, nose, eye whites, mood brows, chappal sandals, flat shadow side, fabric folds and kantha/sari/lungi patterns, signature details (Didi's marigold and nose pin, Rahim's band knot, Tuhin's school tie). All 90 word scenes pick this up automatically.
+- [x] Stall redrawn as a Dhaka lane (balconies, water tanks, washing line, hotel sign, shutters, pole and wires, brick paving, parked rickshaw; stall with rusty tin roof, painted cha dokan signboard, chips packets, banana bunch, clay chula, rickshaw-art panel with rosettes and peacock eyes). Before/after: screens/run3-stall-before-after.png, screens/run3-characters-before-after.png
+- [x] Pose fixes: salam arm, stick, beards over mouths; parked rickshaw wheels no longer spin
+- [x] Voice: Bangla dictation first, sound-alike matching, pronunciation tips in Say it and shadowing, Didi pronunciation pointer, Bangladeshi device voices ranked first
+- [x] Lessons list 'Coming up' badge readable in dark mode
+Tested: character/scene/stall gallery; day 1 lesson + practice in light; home and Learn in light and dark; no console errors. Version 1797445719-24b3.
+Ratings now: UX 8.5/10 · Learning 8/10 · Interface 8.5/10 (art is far more defined; props in word scenes still the old simple style).
+Next: finish the art overhaul on props and word scenes, then request 2 (design + colour research), then D (illustrated lesson cards), E (culture facts), F (voice options in Settings).
+

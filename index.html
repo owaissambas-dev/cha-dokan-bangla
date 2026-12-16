@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cha Dokan: learn Bangla</title>
+<meta name="claude:search" content="Cha Dokan is a Bangla (Bengali) learning app built around a cartoon tea stall in Dhaka. Each day starts with a short lesson in romanized spoken Bangla, then quick listening, sentence-building and matching games, then a story scene with animated pictures and audio. An AI conversation partner called Didi listens to you speak, says whether she understood and corrects sentence structure, and a reference section covers sounds, verbs, numbers, culture and the script for later.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='19' fill='%23f5b82e'/%3E%3Cpath d='M10 16h18v8a8 8 0 0 1-8 8h-2a8 8 0 0 1-8-8z' fill='%23fff' stroke='%232a1f1a' stroke-width='2.2'/%3E%3Cpath d='M28 18h2a3 3 0 0 1 0 6h-2' fill='none' stroke='%232a1f1a' stroke-width='2.2'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@500;600;700;800&family=Hind+Siliguri:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="a-head">
+  <a class="a-logo" href="#game" aria-label="Cha Dokan home">
+    <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#f5b82e"/><path d="M10 16h18v8a8 8 0 0 1-8 8h-2a8 8 0 0 1-8-8z" fill="#fff" stroke="#2a1f1a" stroke-width="2.2" stroke-linejoin="round"/><path d="M28 18h2a3 3 0 0 1 0 6h-2" fill="none" stroke="#2a1f1a" stroke-width="2.2"/><path d="M12 19h14" stroke="#c98b4a" stroke-width="3"/><path d="M15 6c-2 3 2 4 0 7M21 5c-2 3 2 4 0 7" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>
+    <span><b>চা দোকান</b><small>Cha Dokan · learn Bangla</small></span>
+  </a>
+  <div class="a-stat">
+    <a class="a-daychip" id="a-daychip" href="#game" title="Go to today's step">Day 1</a>
+    <div class="a-week" id="a-week" title="This week: play 5 of 7 days" aria-label="Weekly streak"></div>
+  </div>
+</header>
+<nav class="a-tabs" role="tablist" aria-label="Sections">
+  <button role="tab" id="tab-game" data-tab="game" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10l2-6h14l2 6"/><path d="M3 10h18"/><path d="M5 10v10h14V10"/><path d="M9 20v-5h6v5"/><path d="M7 10a2 2 0 0 1-4 0M11 10a2 2 0 0 1-4 0M15 10a2 2 0 0 1-4 0M19 10a2 2 0 0 1-4 0M21 10a2 2 0 0 1-2 0"/></svg><span>Daily Game</span></button>
+  <button role="tab" id="tab-didi" data-tab="didi" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h12a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9l-4 3v-3H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/><path d="M18 9h2a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-1v3l-4-3h-3"/></svg><span>Conversation Partner</span></button>
+  <button role="tab" id="tab-learn" data-tab="learn" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5c3-1 6-1 10 1v14c-4-2-7-2-10-1z"/><path d="M22 5c-3-1-6-1-10 1v14c4-2 7-2 10-1z"/></svg><span>Learn More</span></button>
+</nav>
+<main>
+  <section class="a-view" id="view-game" role="tabpanel" aria-labelledby="tab-game"><div class="a-placeholder">Opening the tea stall…</div></section>
+  <section class="a-view" id="view-didi" role="tabpanel" aria-labelledby="tab-didi" hidden></section>
+  <section class="a-view" id="view-learn" role="tabpanel" aria-labelledby="tab-learn" hidden></section>
+</main>
+<div class="a-toasts" id="a-toasts" aria-live="polite"></div>
+<script src="words.js"></script>
+<script src="episodes.js"></script>
+<script src="lessons.js"></script>
+<script src="art.js"></script>
+<script src="games.js"></script>
+<script src="learn.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
