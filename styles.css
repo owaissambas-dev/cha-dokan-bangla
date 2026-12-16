@@ -196,3 +196,18 @@ main{max-width:1100px;margin:0 auto;padding:16px max(14px,env(safe-area-inset-le
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
 }
+
+/* run 4: narrow phones: one-line tab label, Didi's chat box visible without scrolling */
+@media (max-width:520px){
+  .a-tabs .a-tl{display:none}
+  .a-didi-top{padding:10px 12px;gap:10px}
+  .a-didi-top .av{width:52px;height:52px}
+  .a-didi-top h2{font-size:22px}
+  .a-didi-top p{font-size:14px;line-height:1.35}
+  .a-didi-top .a-more{display:none}
+  .a-modes{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:2px}
+  .a-modes::-webkit-scrollbar{display:none}
+  .a-modes .a-chip{flex:none}
+  .a-log{min-height:170px;max-height:46vh}
+  .a-didi{gap:10px}
+}

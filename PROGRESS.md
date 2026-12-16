@@ -61,10 +61,10 @@ Issues found:
 - [x] UX: build-the-sentence Check was enabled after one tile and said "Close" for any wrong order: button reads "Tap the words in order" / "Add 2 more words" until the sentence is complete; "Close" only when at most one word is out of place
 - [x] UX: offline serve did not scroll to the new reply options; now scrolls each turn into view, and a wrong pick explains what it meant ("Not that one: X means Y. You want to say Z.")
 - [x] Plus the 5 run-1 items ticked above (spelling tip cards, achhi note, duplicate greeting, offline mission text, close-screen lamps, English-looking word-builder tiles)
-- [ ] Conversation tab: Didi chat input sits below the fold on a 900px phone (header card + mode chips take the space); make the input sticky or collapse the intro card
-- [ ] Bottom nav label "Conversation Partner" wraps to two lines at 420px; consider a shorter label or smaller type on narrow screens
-- [ ] Pattern chip on day 1 reads "bhalo = I (am) fine" as one chip; split pattern into ami + bhalo with the gloss under it
-- [ ] Two pairs of day-1 words share an identical picture (assalamu/walaikum, bhalo achhi/alhamdulillah): give the reply versions their own pose
+- [x] (run 4: intro card compacted, mode chips one scrolling row, chat box in view at 420x900) Conversation tab: Didi chat input sits below the fold on a 900px phone (header card + mode chips take the space); make the input sticky or collapse the intro card
+- [x] (run 4: reads "Conversation" on screens under 520px, full label on wider ones) Bottom nav label "Conversation Partner" wraps to two lines at 420px; consider a shorter label or smaller type on narrow screens
+- [x] (run 4: any pattern with " = " shows chips for the parts and the meaning on its own line) Pattern chip on day 1 reads "bhalo = I (am) fine" as one chip; split pattern into ami + bhalo with the gloss under it
+- [x] (run 4: new hello_reply (hand on chest) and thank_god scenes; questions get a small "?" bubble; "aek kap cha din" uses the give scene) Two pairs of day-1 words share an identical picture (assalamu/walaikum, bhalo achhi/alhamdulillah): give the reply versions their own pose
 - [ ] Practice and lamps games in headless Chrome had no Bangla voice, so audio could not be judged here (still open in Later)
 - [ ] Still open from Later: proper-name capitals (careful: capital R means ড়), romanized-first audit of every game type (none found needing script this run), live Didi test in claude.ai, device voice tests
 Ratings after fixes: UX 8.5/10 · Learning 8/10 · Interface 8/10. Published version 1797436001-0ed2 (games.js, art.js, lessons.js). Re-tested day 1 and day 2 end to end in light and dark, Free play and Word builder: no console errors.
@@ -82,4 +82,23 @@ Done:
 Tested: character/scene/stall gallery; day 1 lesson + practice in light; home and Learn in light and dark; no console errors. Version 1797445719-24b3.
 Ratings now: UX 8.5/10 · Learning 8/10 · Interface 8.5/10 (art is far more defined; props in word scenes still the old simple style).
 Next: finish the art overhaul on props and word scenes, then request 2 (design + colour research), then D (illustrated lesson cards), E (culture facts), F (voice options in Settings).
+
+### Review run 4 — Dec 16, 20:35–20:50 UTC (scheduled; first-time learner, headless Chrome 420x900, light + dark)
+Lock check: build thread DONE, run 3 DONE, "Keep finishing" thread only waiting on momo for the GitHub repo (no repo attached yet), so the project folder stayed the source of truth.
+Tested: day 1 end to end (lesson 15 cards, 12-answer practice, story, offline serve, lamps, close), day 2 return (home, lesson word cards), Conversation tab, Learn > Lessons, light and dark. No console errors.
+Ratings before fixes: UX 8.5/10 (clear today flow and back/close everywhere; Didi's chat box sat under the bottom nav, nav label wrapped, tomorrow's teaser hidden under the close-screen footer) · Learning 8/10 (good shape and spacing; but 21 lesson-word pairs across the 30 days share one picture, incl. 2 pairs on day 1; story pictures showed random people instead of the story's customer; pattern chip mixed words and meaning) · Interface 8.5/10 (run 3 art reads well in both themes).
+Issues found:
+- [x] LEARNING: day 1 hello/reply and fine/thank-God pairs had identical pictures: new scenes hello_reply and thank_god
+- [x] LEARNING: question and answer pairs shared a picture (apnar nam ki? / amar nam rahim and ~10 more): questions now carry a "?" bubble (Art.scene(key, {ask}))
+- [x] STORY: dialogue pictures showed generic people (a man in lungi, a woman in hijab) while Didi was talking: Art.scene(key, {cast}) now swaps the first person for the line's speaker/customer, so Didi (or Rahim, etc.) is in every story picture
+- [x] Pattern card: "bhalo = I (am) fine" chip split into ami + bhalo with "= I (am) fine" under it
+- [x] Conversation tab: chat box below the fold; nav label wrapped (see ticks above)
+- [x] Close screen: "Tomorrow: Rahim mama" teaser sat under the footer: moved above Didi's tip, smaller Didi
+- [x] Say it aloud (no mic): "I said it / Not yet" stayed tappable after answering: hidden once answered
+- [x] Practice result "8 of 12 right" after "9 quick games" read oddly: now "8 of 12 answers right"
+- [ ] 19 same-picture pairs remain where neither is a question (e.g. day 8 rong cha / chini chhaRa, day 10 numbers, day 19 sick x3, day 22 festival x3, day 26 like): give them their own scenes in the props pass of the art overhaul
+- [ ] Episode romanization lowercases names ("amar nam rahim") (still open from Later)
+- [ ] Learn > Lessons still a plain list (request D); culture facts (E); design research (request 2)
+Ratings after fixes: UX 9/10 · Learning 8.5/10 · Interface 8.5/10. Version 1797454006-9dfc (app.js, art.js, episodes.js, games.js, index.html, styles.css).
+Next run: art props pass (word-scene objects + the remaining same-picture pairs), then request 2 (design and colour research), D, E, F.
 

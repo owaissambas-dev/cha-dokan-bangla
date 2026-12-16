@@ -388,7 +388,9 @@ const DOTS=Array.from({length:60},(_,i)=>`<circle cx="${(i*37)%197+2}" cy="${(i*
 function wrap(bg,inner){const id=uid('c');
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 140" class="ar-svg ar-scene" role="img" aria-hidden="true"><defs><clipPath id="${id}"><rect width="200" height="140" rx="16"/></clipPath></defs><g clip-path="url(#${id})"><rect width="200" height="140" fill="${bg}"/><g fill="${O}" opacity=".05">${DOTS}</g>${inner}</g><rect x="5.5" y="5.5" width="189" height="129" rx="11" fill="none" stroke="#fff" stroke-width="1.6" stroke-dasharray=".1 5" stroke-linecap="round" opacity=".8"/><rect x="1.25" y="1.25" width="197.5" height="137.5" rx="15" fill="none" stroke="${O}" stroke-width="2.5"/></svg>`;}
 const hills=(c='#7cc576',y=104)=>P(`M-5,${y+8} Q30,${y-14} 70,${y} Q110,${y-18} 150,${y-2} Q180,${y-10} 205,${y} V145 H-5 Z`,c);
-const sp=(id,x,y,s,o={})=>person(id,{x,y,s,...o});
+// CAST (set by scene(key,{cast})) swaps the scene's people for the story's own characters, in order of appearance
+let CAST=null;
+const sp=(id,x,y,s,o={})=>{let pid=id;if(CAST){if(!(id in CAST.m)){const used=Object.values(CAST.m);const want=CAST.list[CAST.n++];if(used.includes(id)){const orig=Object.keys(CAST.m).find(k=>CAST.m[k]===id);CAST.m[id]=orig&&!used.includes(orig)?orig:id;}else CAST.m[id]=(want&&IDS.includes(want)&&!used.includes(want))?want:id;}pid=CAST.m[id];}return person(pid,{x,y,s,...o});};
 
 const SC={
 morning:['#bfe6f7',()=>`<rect width="200" height="140" class="ar-skyM" fill="#bfe6f7"/>`+sun(100,64,15,'ar-rise')+hills()+G(P('M0,0 q4,-4 8,0 q4,-4 8,0','none','stroke-width="2"'),'ar-across','translate(100,30)')+house(160,112,.8,'#ffd45c')+sp('didi',45,130,.6,{mood:'happy'})],
@@ -401,6 +403,8 @@ yesterday:[BG.lilac,()=>calendar(150,74,.95,grid(),'#9aa6ad','#f3efe8')+G(arrowR
 clock:[BG.peach,()=>clockG(100,70,40,1)],
 week:[BG.mint,()=>Array.from({length:7},(_,i)=>`<rect x="${14+i*25.5}" y="54" width="20" height="30" rx="5" fill="#fff" stroke="${O}" stroke-width="2.5" class="ar-lite" style="animation-delay:${i*.45}s"/>`).join('')+T(100,40,'7',18,'#0f5c4d')+L(18,100,182,100,3,'#0f5c4d')],
 hello:[BG.mint,()=>ground(118,'#9bd18b')+sp('rahim',62,134,.75,{mood:'talk',arms:{r:[5,-82]},armCls:{r:'ar-salam'}})+sp('nusrat',140,134,.75,{mood:'happy',arms:{l:[-17,-33],r:[24,-86]},armCls:{r:'ar-wave'},cls:' '})+bubble(100,26,52,24,T(0,5,'salam',12),'l','ar-pop')],
+hello_reply:[BG.mint,()=>ground(118,'#9bd18b')+sp('rahim',58,134,.75,{mood:'happy',arms:{l:[-17,-33],r:[17,-33]}})+sp('nusrat',142,134,.75,{mood:'talk',arms:{l:[-17,-33],r:[-2,-54]}})+bubble(116,26,80,24,T(0,5,'walaikum',12),'r','ar-pop')+heart(118,62,.45,'#e8417a','ar-zz',.8)],
+thank_god:[BG.sky,()=>sun(100,26,11)+ground(118,'#9bd18b')+sp('khala',100,134,.82,{mood:'happy',arms:{l:[-7,-52],r:[7,-52]}})+sparkle(58,50,6)+sparkle(146,48,6,.6)+sparkle(152,88,4.5,1.2)],
 goodbye:[BG.sky,()=>ground(118,'#9bd18b')+house(40,118,.9)+sp('khala',62,134,.72,{arms:{r:[24,-86]},armCls:{r:'ar-wave'}})+sp('shafiq',120,134,.72,{arms:{l:[-24,-86]},armCls:{l:'ar-wave'},wrap:'ar-walkoff',cls:'ar-bob'})],
 how_are_you:[BG.pink,()=>ground(118,'#f3bfd0')+sp('didi',58,134,.75,{mood:'talk'})+sp('man',142,134,.75,{mood:'happy',cls:' '})+bubble(80,28,40,28,T(0,8,'?',22,'#e8417a'),'l','ar-pop')+bubble(140,28,40,28,`<path d="M-8,-2 q8,10 16,0" stroke="${O}" stroke-width="2.5" fill="none"/>`+Cn(-6,-6,1.8,O)+Cn(6,-6,1.8,O),'r','ar-pop',1.2)],
 fine:[BG.lemon,()=>ground(118,'#c5e3a0')+sp('rina',100,134,.8,{mood:'happy',arms:{l:[-17,-33],r:[24,-70]}})+sparkle(60,40,7)+sparkle(146,34,6,.5)+sparkle(150,80,5,1)+sparkle(54,86,5,1.4)],
@@ -615,6 +619,7 @@ const KW=[
 [/\bmorning|breakfast|get up|wake/,'morning'],[/midday|\bnoon|lunch/,'noon'],[/evening|afternoon/,'evening'],[/night|dinner/,'night'],
 [/\btoday|\bnow\b/,'today'],[/tomorrow|later|after\b|future/,'tomorrow'],[/yesterday|before|ago|past/,'yesterday'],
 [/what time|o'clock|\bhour|minute|\btime\b|\bwhen\b/,'clock'],[/week|saturday|sunday|monday|tuesday|wednesday|thursday|friday|\bday\b|month|year|every day/,'week'],
+[/reply to assalam|walaikum/,'hello_reply'],[/thank god|alhamdulillah/,'thank_god'],
 [/meet you|assalam|hello|greet|\bhi\b|adab|nomoshkar|walaikum/,'hello'],[/goodbye|bye|hafez|see you|take care|\bashi\b/,'goodbye'],
 [/how are you|what's up|all good|khobor/,'how_are_you'],[/i'm fine|\bfine\b|well\b|alhamdulillah/,'fine'],[/\bname\b/,'name'],
 [/thank/,'thanks'],[/sorry|excuse/,'sorry'],[/didn't understand|not understand|understand|mean\b|meaning/,'confused'],
@@ -640,7 +645,11 @@ const KW=[
 [/\bwant/,'buy'],[/a little|very|a lot|many|\bmore\b|\bonly\b|some|all\b/,'count'],[/^do$|\bdo\b/,'work'],[/\bi\b|\bme\b|\bmy\b|\bwe\b|\bour\b|myself|\bown\b/,'name'],[/\byou\b|your|\bhis\b|\bher\b|\bhim\b/,'this_that']
 ];
 const KEYS=Object.keys(SC);
-function scene(key){const k=SC[key]?key:'talk';const [bg,f]=SC[k];return wrap(bg,f());}
+function scene(key,o={}){const k=SC[key]?key:'talk';const [bg,f]=SC[k];
+  CAST=o.cast&&o.cast.length?{list:o.cast.filter(Boolean),m:{},n:0}:null;let inner;try{inner=f();}finally{CAST=null;}
+  // a question gets a small '?' bubble so it never shares a picture with its answer
+  if(o.ask&&!/>\?</.test(inner))inner+=bubble(26,26,26,24,T(0,7,'?',18,'#e8417a'),'r','ar-pop',.6);
+  return wrap(bg,inner);}
 function sceneFor(item){
   if(!item)return 'talk';
   if(item.scene&&SC[item.scene])return item.scene;

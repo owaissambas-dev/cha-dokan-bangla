@@ -328,9 +328,9 @@ function lampSvg(lit, cls) {
 }
 
 /* ---------- picture helpers (guard for missing Art) ---------- */
-function sceneSvg(c) {
+function sceneSvg(c, opts) {
   if (!hasArt()) return `<div class="g-scph" aria-hidden="true">?</div>`;
-  try { const k = Art.sceneFor ? Art.sceneFor(c.raw || c) : (c.scene || 'talk'); return Art.scene(k) || ''; }
+  try { const k = Art.sceneFor ? Art.sceneFor(c.raw || c) : (c.scene || 'talk'); return Art.scene(k, Object.assign({ ask: /\?\s*$/.test(String(c.ro || '')) }, opts || {})) || ''; }
   catch (e) { return `<div class="g-scph" aria-hidden="true">?</div>`; }
 }
 function sceneKey(c) { try { return hasArt() && Art.sceneFor ? Art.sceneFor(c.raw || c) : (c.scene || 'talk'); } catch (e) { return c.scene || 'talk'; } }
@@ -549,7 +549,7 @@ Q.say = async (stage, c) => {
   say(c.bn);
   const q = stage.firstChild;
   const ok = await new Promise(res => {
-    if (!canL) { q.querySelector('.g-yes').onclick = () => res(true); q.querySelector('.g-no').onclick = () => res(false); return; }
+    if (!canL) { const fin = v => { const r = q.querySelector('.g-yes').parentNode; if (r) r.hidden = true; res(v); }; q.querySelector('.g-yes').onclick = () => fin(true); q.querySelector('.g-no').onclick = () => fin(false); return; }
     const mic = q.querySelector('.g-mic'), out = q.querySelector('.g-heard');
     let h = null, best = 0, tries = 0, finalTxt = '';
     q.querySelector('.g-self').onclick = () => { try { h && h.stop(); } catch (e) {} res(true); };
@@ -1189,10 +1189,12 @@ async function lessonPage(rt, pg, i, n, ep, st) {
     S.querySelector('.g-sh2').onclick = () => { said = true; out.textContent = 'Great. Saying it out loud makes it stick.'; };
     bindMic(S.querySelector('.g-shmic'), out, txt => { const sc = sayScore(txt, c); if (sc >= .5) said = true; return sc >= .6 ? 'Very close!' : (sc >= .4 ? 'Getting there. ' : 'Listen again. ') + pronTip(txt, c) + ' Once more?'; });
   } else if (pg.type === 'grammar') {
-    const chunks = String(pg.pattern || '').split(/\s*\+\s*/).filter(Boolean);
+    // "ami + bhalo = I (am) fine": chips for the parts, the meaning on its own line under them
+    const pm = String(pg.pattern || '').split(/\s+=\s+/); const gloss = pm.length === 2 && !/→/.test(pg.pattern) ? pm[1] : '';
+    const chunks = (gloss ? pm[0] : String(pg.pattern || '')).split(/\s*\+\s*/).filter(Boolean);
     const cols = ['var(--green2)', 'var(--pink)', 'var(--gold)', 'var(--teal)'];
     S.innerHTML = `<div class="g-q g-lcard">${head}<h2 class="g-prompt">${esc(pg.title || '')}</h2><p class="g-ltext">${esc(pg.text || '')}</p>
-      ${chunks.length ? `<div class="g-pat">${chunks.map((c, k) => `<span style="--c:${cols[k % cols.length]}">${esc(c)}</span>`).join('<i>+</i>')}</div>` : ''}
+      ${chunks.length ? `<div class="g-pat">${chunks.map((c, k) => `<span style="--c:${cols[k % cols.length]}">${esc(c)}</span>`).join('<i>+</i>')}</div>${gloss ? `<p class="g-patgl">= ${esc(gloss)}</p>` : ''}` : ''}
       <div class="g-exs">${(pg.examples || []).map(x => `<div class="g-ex">${spk(x.bn || x.ro)}<div>${lineHtml(x)}</div></div>`).join('')}</div></div>`;
   } else if (pg.type === 'compare') {
     S.innerHTML = `<div class="g-q g-lcard">${head}<h2 class="g-prompt">${esc(pg.title || '')}</h2>
@@ -1270,7 +1272,7 @@ async function runPractice(ep) {
   const ok = res.filter(r => r.ok).length;
   const st = dayState(ep); st.practice = true; st.practiceOk = ok; st.answers = (st.answers || 0) + res.length; saveDay(ep, st);
   try { App().celebrate && App().celebrate(); } catch (e) {}
-  await stepDone(rt, ep, 'practice', `<h2 class="g-prompt">${ok} of ${res.length} right</h2><p class="g-sub">${ok === res.length ? 'Clean sweep! ' : 'Anything you missed comes back in review. '}Now ${esc(custName(ep.customer))} is at the stall.</p>`);
+  await stepDone(rt, ep, 'practice', `<h2 class="g-prompt">${ok} of ${res.length} answers right</h2><p class="g-sub">${ok === res.length ? 'Clean sweep! ' : 'Anything you missed comes back in review. '}Now ${esc(custName(ep.customer))} is at the stall.</p>`);
   if (!alive(rt)) return;
   chain(ep, 'practice');
 }
@@ -1283,14 +1285,14 @@ function storyLines(ep) {
   if (!lines.length && ep.greeting && ep.greeting.bn) lines.push(Object.assign({ who: ep.customer }, ep.greeting));
   return lines;
 }
-function lineScene(line, ep) {
+function lineScene(line, ep, cast) {
   const its = todaysItems(ep).map(clean).filter(c => c && c.ro && !isBlanky(c));
   const lro = String(line.ro || '').toLowerCase();
   let best = null;
   its.forEach(c => { const r = c.ro.toLowerCase().replace(/[?.!,।]/g, '').trim(); if (r.length > 1 && lro.includes(r) && (!best || r.length > best.ro.length)) best = c; });
-  if (best) return { svg: sceneSvg(best), c: best };
+  if (best) return { svg: sceneSvg(best, { cast }), c: best };
   if (!hasArt()) return { svg: '', c: null };
-  try { return { svg: Art.scene(Art.sceneFor({ en: line.en || '', bn: line.bn || '' })), c: null }; } catch (e) { return { svg: '', c: null }; }
+  try { return { svg: Art.scene(Art.sceneFor({ en: line.en || '', bn: line.bn || '' }), { cast }), c: null }; } catch (e) { return { svg: '', c: null }; }
 }
 async function runStory(ep) {
   const rt = openPanel('Story: today’s customer');
@@ -1307,7 +1309,7 @@ async function runStory(ep) {
   for (let k = 0; k < lines.length; k++) {
     if (!alive(rt)) return;
     setProg(.1 + .5 * k / Math.max(1, lines.length));
-    const l = lines[k]; const who = l.who || ep.customer; const sc = lineScene(l, ep);
+    const l = lines[k]; const who = l.who || ep.customer; const sc = lineScene(l, ep, [who !== 'you' ? who : ep.customer]);
     rt.stage.innerHTML = `<div class="g-q g-story">
       ${sc.svg ? `<div class="g-sceneq">${sc.svg}</div>` : ''}
       <div class="g-cust${who === 'you' ? ' me' : ''}"><div class="g-chr">${who === 'you' ? `<span class="g-you big">You</span>` : charSvg(who, 'talk')}</div>
@@ -1460,7 +1462,7 @@ async function runClose(ep) {
   const lc = lampCount(); const w = weekInfo();
   const eps = window.EPISODES || []; const next = eps.find(e => e.day === ep.day + 1);
   rt.stage.innerHTML = `<div class="g-q">
-    <div class="g-chr" style="max-width:150px;margin:0 auto">${charSvg('didi', 'happy')}</div>
+    <div class="g-chr" style="max-width:110px;margin:0 auto">${charSvg('didi', 'happy')}</div>
     <h2 class="g-prompt g-center">Stall closed. Well done today!</h2>
     <div class="g-sum">
       <div class="g-stat"><b>${ep.boss ? '—' : (st.heard || nItems)}</b><span>${ep.boss ? 'boss day: no new words' : 'new words learned'}</span></div>
@@ -1469,8 +1471,8 @@ async function runClose(ep) {
       <div class="g-stat"><b>${w.n}/5</b><span>days this week</span></div>
     </div>
     <p class="g-center">${st.served ? `You served ${esc(custName(ep.customer))} in Bangla.` : 'You skipped the conversation today. Try it with Didi any time.'}${st.lampsOk != null ? ` You recalled ${st.lampsOk} older words.` : ''}</p>
+    ${ep.cliff ? `<div class="g-cliff" style="margin:12px 0"><b>Tomorrow${next ? ': ' + esc(custName(next.customer)) : ''}</b>${esc(ep.cliff)}</div>` : ''}
     ${ep.didi_note ? `<div class="g-mission"><span style="flex:none;width:40px">${avatarSvg('didi')}</span><div><b style="font-family:var(--head);font-size:18px">Didi's tip</b><div>${esc(ep.didi_note)}</div></div></div>` : ''}
-    ${ep.cliff ? `<div class="g-cliff" style="margin-top:12px"><b>Tomorrow${next ? ': ' + esc(custName(next.customer)) : ''}</b>${esc(ep.cliff)}</div>` : ''}
   </div>`;
   await setFoot('ok', '<div><b>See you tomorrow!</b><span class="g-en">Want more? Chat with Didi or try Free play.</span></div>', 'Back to the stall');
   if (!alive(rt)) return;
@@ -1528,6 +1530,7 @@ const CSS2 = `
 .g-pat{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-family:var(--head);font-size:20px;font-weight:700}
 .g-pat span{padding:6px 12px;border-radius:12px;background:color-mix(in srgb,var(--c) 20%,var(--card));border:2px solid var(--c)}
 .g-pat i{font-style:normal;color:var(--muted)}
+.g-patgl{margin:6px 0 0;font-family:var(--head);font-size:17px;font-weight:600;color:var(--muted)}
 .g-exs{display:grid;gap:8px}
 .g-ex{display:flex;gap:10px;align-items:center;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;text-align:left}
 .g-cmp{display:grid;gap:10px}

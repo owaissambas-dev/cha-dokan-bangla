@@ -2,6 +2,17 @@
 
 Each version is a git tag (`v0.x.y`). Newest first.
 
+## v0.2.0 — 2026-12-16 (review run 4)
+
+Ratings after fixes: UX 9/10, learning 8.5/10, interface 8.5/10.
+
+- Day 1 reply words get their own pictures (hand-on-chest reply, thank-God), and questions show a "?" bubble so question and answer cards differ.
+- Story pictures now show the actual speaker (Didi, Rahim, etc.) instead of generic people.
+- Pattern cards split into word chips with the meaning underneath.
+- Conversation tab: Didi's chat box fits on a phone screen; nav label no longer wraps.
+- Close screen: tomorrow's teaser moved into view.
+- "Say it aloud" buttons hide after answering; practice result wording clarified.
+
 ## v0.1.0 — 2026-12-16 (first version under GitHub)
 
 The app as it stood when it was put under version control, after a day of work:

@@ -899,7 +899,7 @@ async function finishSession(chat, out) {
 let didiChat = null, didiMode = 'free', didiScen = 'rickshaw';
 function mountDidi(el) {
   el.innerHTML = `<div class="a-didi">
-    <div class="a-didi-top"><div class="av">${avatarSvg('didi')}</div><div><h2>Didi</h2><p>Your neighbour and Bangla partner. Tap the mic and talk to her in Bangla. She tells you if she understood, fixes one thing at a time, and keeps the conversation going. Tap any line to hear it.</p></div></div>
+    <div class="a-didi-top"><div class="av">${avatarSvg('didi')}</div><div><h2>Didi</h2><p>Your neighbour and Bangla partner. Talk to her in Bangla: she says if she understood and fixes one thing at a time.<span class="a-more"> She keeps the conversation going. Tap any line to hear it.</span></p></div></div>
     <div class="a-modes" role="group" aria-label="Conversation type">
       ${[['free', 'Free chat'], ['stall', 'Today\'s customer'], ['scenario', 'Scenarios'], ['boss', 'Boss test'], ['shadow', 'Shadowing']].map(([k, l]) => `<button type="button" class="a-chip" data-m="${k}" aria-pressed="${k === didiMode}">${l}</button>`).join('')}
     </div>
