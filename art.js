@@ -846,5 +846,9 @@ function sceneFor(item){
   return 'talk';
 }
 
-window.Art={stall,character,avatar,scene,sceneKeys:KEYS,sceneFor,icon,characters:IDS,lessonCard,lessonThumb,_inject:inject};
+// v2 plugin hooks: art-world.js and art-scenes-*.js register drawings here (see STYLE-GUIDE.md)
+const PAL={ink:'#2B2421',inkSoft:'#5E524A',paper:'#F6EFE3',paperDeep:'#E3D6C1',paperLight:'#FFFBF5',green:'#2F6F5E',greenDeep:'#22564A',greenLight:'#CFE3DA',marigold:'#E8A33D',marigoldDeep:'#C17F1F',marigoldLight:'#F8E2B6',rose:'#C9506A',roseDeep:'#A23A52',roseLight:'#F3D3DA',brick:'#B5603F',brickDeep:'#8E4630',brickLight:'#EBC9B8',leaf:'#6F8F4E',leafDeep:'#50703A',leafLight:'#D9E3C6',sky:'#A9C9CC',skyDeep:'#6E9EA3',skyLight:'#E1EEEE',denim:'#4E6A86',denimDeep:'#3A5068',denimLight:'#D3DCE6',cream:'#EFE4CF',creamDeep:'#D6C6A8',white:'#F8F4EC',whiteDeep:'#DCD3C4',steel:'#9AA3A3',steelDeep:'#737C7D',wood:'#8A5A3A',woodDeep:'#6B432A',skin:[['#D9A47C','#BE8660'],['#C08559','#A06A43'],['#9C6440','#7E4D30'],['#75472D','#5C3621']],hair:'#2B2421',grey:'#9A938C',greyDeep:'#7C756E',beard:'#EDE7DD'};
+function register(key,bg,fn){if(!SC[key])KEYS.push(key);SC[key]=[bg,fn];}
+const kit={PAL,O,F,S,R,Rn,C,Cn,E,En,P,Pw,Pn,L,G,T,d,org,uid,dk,person,sp,wrap,solid,thin,bubble,sun,moon,star,sparkle,cloud,heart,house,ground,road,steam,cup,kettle,plate,rice,coin,note,qmark,check,crossm,calendar,grid,arrowR,rickshaw,bench,chilli,flame,mango,banana,fishG,phoneG,clockG,book,box,tag,lamp,counter,bunting,garland,lantern,sweetbox,scales,hills,BG,SKY,IDS};
+window.Art={stall,character,avatar,scene,sceneKeys:KEYS,sceneFor,icon,characters:IDS,lessonCard,lessonThumb,_inject:inject,kit,register};
 })();
