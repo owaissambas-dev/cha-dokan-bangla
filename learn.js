@@ -101,11 +101,11 @@ const SOUNDS = [
     pairs: [['কাল', 'kal', 'tomorrow'], ['খাল', 'khal', 'canal'], ['বাড়ি', 'baRi', 'house'], ['ভারী', 'bhari', 'heavy']]},
   {t: 'Teeth t/d or curled T/D', how: 'Dental t and d: tongue tip touches the back of the upper teeth, softer than English. Retroflex T and D: tongue tip further back, behind the gum ridge.',
     pairs: [['পাতা', 'pata', 'leaf'], ['পাটা', 'paTa', 'grinding stone'], ['দাম', 'dam', 'price'], ['ডাল', 'Dal', 'lentils']]},
-  {t: 'The hidden "o"', how: 'Every consonant carries a rounded "o" (as in "law"), never "a". At the end of a word it is usually silent: নাম is "nam", not "namo".',
+  {t: 'The hidden "o"', how: 'Every consonant carries a rounded "o" (as in "law"), never "a". At the end of a word it is usually silent: "nam" (name), not "namo".',
     pairs: [['কথা', 'kotha', 'word, talk'], ['মন', 'mon', 'mind'], ['নাম', 'nam', 'name'], ['বলো', 'bolo', 'say! (familiar)']]},
   {t: 'Nasal vowels', how: 'Let air out through the nose while you say the vowel. There is no n sound after it.',
     pairs: [['কাদা', 'kada', 'mud'], ['কাঁদা', 'kãda', 'to cry'], ['পাঁচ', 'pãch', 'five'], ['চাঁদ', 'chãd', 'moon']]},
-  {t: 'bh is not v', how: 'ভ is b plus breath. Bangladeshis often type "valo" in chat, but say bhalo.',
+  {t: 'bh is not v', how: 'bh is b plus a puff of breath. Bangladeshis often type "valo" in chat, but say bhalo.',
     pairs: [['ভালো', 'bhalo', 'good'], ['ভাই', 'bhai', 'brother']]},
   {t: 'Stress and questions', how: 'Stress the first syllable and keep the rest flat. Yes/no questions rise at the end, and ki can mark them.',
     pairs: [['আপনি কি চা খাবেন?', 'apni ki cha khaben?', 'Will you have tea?'], ['কেমন আছেন?', 'kemon achhen?', 'How are you?']]}
@@ -113,7 +113,7 @@ const SOUNDS = [
 
 const BDK = [
   ['Hello', 'আসসালামু আলাইকুম', 'assalamu alaikum (also adab)', 'নমস্কার', 'nomoshkar'],
-  ['Goodbye', 'আল্লাহ হাফেজ', 'allah hafez / khoda hafez', 'আসি', 'ashi (both sides say it)'],
+  ['Goodbye', 'আল্লাহ হাফেজ', 'Allah hafez / Khoda hafez', 'আসি', 'ashi (both sides say it)'],
   ['Water', 'পানি', 'pani', 'জল', 'jol'],
   ['Salt', 'লবণ', 'lobon', 'নুন', 'nun'],
   ['Chili', 'মরিচ', 'morich', 'লঙ্কা', 'lonka'],
@@ -136,7 +136,7 @@ const YOU = [
 ];
 
 const CULTURE = [
-  {t: 'Greet by community', b: 'Most people in Bangladesh are Muslim and greet with *assalamu alaikum*; the reply is *walaikum assalam*. *adab* is a neutral hello, and *nomoshkar* is the Hindu greeting, common in Kolkata. Say goodbye with *allah hafez* or simply *ashi* ("I\'ll come again").', say: 'আসসালামু আলাইকুম'},
+  {t: 'Greet by community', b: 'Most people in Bangladesh are Muslim and greet with *assalamu alaikum*; the reply is *walaikum assalam*. *adab* is a neutral hello, and *nomoshkar* is the Hindu greeting, common in Kolkata. Say goodbye with *Allah hafez* or simply *ashi* ("I\'ll come again").', say: 'আসসালামু আলাইকুম'},
   {t: 'Call people brother and sister', b: 'Use family words, not names. In Bangladesh call a man your age or a bit older *bhai* or *bhaiya*, and a woman *apa* or *apu*. An older woman is *khala* (auntie), and a rickshaw driver or tea seller is often *mama* (uncle). In Kolkata you\'ll hear *dada* and *didi* instead.', say: 'ভাইয়া'},
   {t: '"Have you eaten?" means "I care"', b: '*kheyechhen?* is asked by friends, landlords and new acquaintances almost as a hello. Answer *hã, kheyechhi* (yes, I have) and ask back: *apni?*', say: 'খেয়েছেন?'},
   {t: 'Politeness lives in the verb', b: 'Bangla rarely uses "please", and *dhonnobad* (thank you) is said less than in English. Politeness comes from *apni*, the softener *ekTu* (a little) and polite verb forms: *ekTu pani deben?* (could I have a little water?), *abar bolben?* (would you say it again?).', say: 'একটু পানি দেবেন?'},
@@ -188,7 +188,7 @@ const CSS = `
 .lm{--lm-bn:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif;font-family:"Hind Siliguri",system-ui,sans-serif;color:var(--ink,#1d1a17);padding-bottom:40px}
 .lm *{box-sizing:border-box;min-width:0}
 .lm h2,.lm h3{font-family:"Baloo Da 2","Hind Siliguri",system-ui,sans-serif;line-height:1.08;margin:0}
-.lm-nav{position:sticky;top:0;z-index:5;background:var(--bg,#fff);border-bottom:1px solid var(--line,#ddd);margin:0 -16px 18px;padding:10px 16px}
+.lm-nav{position:sticky;top:0;z-index:5;background:var(--bg,#fff);border-bottom:1px solid var(--line,#ddd);margin:0 calc(-1 * max(14px,env(safe-area-inset-left))) 18px;padding:10px max(14px,env(safe-area-inset-left))}
 .lm-pills{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:2px}
 .lm-pills::-webkit-scrollbar{display:none}
 @media(min-width:1000px){.lm-pills{flex-wrap:wrap;overflow:visible}}
@@ -216,9 +216,9 @@ const CSS = `
 .lm-search svg{width:22px;height:22px;color:var(--muted,#777);flex:none}
 .lm-search input{flex:1;border:0;background:transparent;color:inherit;font:16px "Hind Siliguri",sans-serif;min-height:48px;outline:none}
 .lm-chips{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 6px}
-@media(max-width:700px){.lm-chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding:2px 16px}.lm-chips::-webkit-scrollbar{display:none}.lm-chip{flex:none}}
-.lm-chip{min-height:36px;padding:6px 12px;border-radius:999px;border:1.5px solid var(--line,#ddd);background:transparent;color:var(--ink,#222);font:500 14px "Hind Siliguri",sans-serif;cursor:pointer}
-.lm-chip[aria-pressed=true]{background:var(--pink,#e8417a);border-color:var(--pink,#e8417a);color:#fff}
+@media(max-width:700px){.lm-chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-14px;padding:2px 14px}.lm-chips::-webkit-scrollbar{display:none}.lm-chip{flex:none}}
+.lm-chip{min-height:44px;padding:6px 12px;border-radius:999px;border:1.5px solid var(--line,#ddd);background:transparent;color:var(--ink,#222);font:500 14px "Hind Siliguri",sans-serif;cursor:pointer}
+.lm-chip[aria-pressed=true]{background:#c2255c;border-color:#c2255c;color:#fff}
 .lm-count{font-size:14px;color:var(--muted,#777);margin:10px 0}
 .lm-list{display:grid;gap:10px}
 .lm-row{padding:12px 12px 12px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;cursor:pointer}
@@ -269,9 +269,13 @@ const CSS = `
 .lm-sound p{margin:6px 0 12px;font-size:15px}
 .lm-mp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .lm-mpi{display:flex;align-items:center;gap:8px;padding:8px;border-radius:12px;background:var(--tea,#f6e7cf);color:var(--ink,#2a1f1a)}
+.lm .a-say{width:44px;height:44px;color:light-dark(#0f5c4d,#7fd6c2);border-color:light-dark(#167a66,#5fc4ae)}
+.lm .a-say.playing{color:#2a1f1a;border-color:var(--gold,#f5b82e)}
+.lm-yc:first-child .a-say,.lm-ex-panel .a-say{color:#fff;border-color:#bdf1e6}
+.lm-tag .a-say{color:#0f5c4d;border-color:#167a66}
 .lm-mpi .lm-bn{font-size:22px}
 .lm-mpi .lm-en{font-size:13px}
-.lm-mpi .lm-say{width:40px;height:40px}
+.lm-mpi .lm-say{width:44px;height:44px}
 .lm-verbs .lm-search{margin-bottom:12px}
 .lm-vtable td:first-child .lm-bn{font-size:22px}
 .lm-vf{font-style:italic;white-space:nowrap}
@@ -300,7 +304,7 @@ const CSS = `
 .lm-yc{padding:18px;display:grid;gap:6px;align-content:start}
 .lm-yc .lm-bn{font-size:44px;line-height:1}
 .lm-yc h3{font-size:20px}
-.lm-yc .lm-t{justify-self:start;font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--pink,#e8417a);color:#fff}
+.lm-yc .lm-t{justify-self:start;font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;background:#c2255c;color:#fff}
 .lm-yc:first-child{background:var(--green,#0f5c4d);color:#fff;border-color:var(--green,#0f5c4d)}
 .lm-yc:first-child .lm-ro{color:#bdf1e6}.lm-yc:first-child .lm-en{color:#e8f5f1}
 .lm-yc:first-child .lm-t{background:var(--gold,#f5b82e);color:#2a1f1a}
@@ -323,7 +327,7 @@ const CSS = `
 .lm-day{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 10px;border-radius:12px;background:var(--tea,#f6e7cf);color:var(--ink,#2a1f1a);font-size:15px}
 .lm-day .lm-dn{font:700 15px "Baloo Da 2",sans-serif}
 .lm-day .lm-dt{color:var(--muted,#6b5a48);font-size:13px}
-.lm-day.boss{background:var(--pink,#e8417a);color:#fff}
+.lm-day.boss{background:#c2255c;color:#fff}
 .lm-day.boss .lm-dt{color:#ffe1ec}
 .lm-day.done{opacity:.7}
 .lm-day.today{outline:3px solid var(--gold,#f5b82e);background:#fff4d6;color:#2a1f1a}
@@ -334,7 +338,7 @@ const CSS = `
 .lm-lamps svg{width:52px;height:52px;color:var(--gold,#f5b82e);filter:drop-shadow(0 0 10px rgba(245,184,46,.7))}
 .lm-bar{height:10px;border-radius:6px;background:rgba(255,255,255,.2);overflow:hidden;margin-top:8px}
 .lm-bar i{display:block;height:100%;background:var(--gold,#f5b82e)}
-.lm-st-lit{color:var(--ok,#1f9d55);font-weight:700}.lm-st-weak{color:var(--bad,#d64545);font-weight:700}.lm-st-due{color:var(--pink,#e8417a);font-weight:700}
+.lm-st-lit{color:light-dark(#157a41,#6fdc9c);font-weight:700}.lm-st-weak{color:light-dark(#b42f2f,#ff8a8a);font-weight:700}.lm-st-due{color:light-dark(#b8235a,#ff8fb5);font-weight:700}
 .lm-empty{padding:24px;text-align:center;color:var(--muted,#6b625a)}
 .lm-key{margin-top:26px}
 @media(max-width:600px){.lm-stack thead{display:none}.lm-stack tr{display:grid;padding:10px 0;border-bottom:1px solid var(--line,#e4d9c8)}.lm-stack td{border:0;padding:3px 0}.lm-stack td[data-l]::before{content:attr(data-l);display:block;font-size:12px;font-weight:700;color:var(--muted,#777)}}
@@ -356,51 +360,121 @@ const CSS = `
 .lm-sbn{font-size:15px;font-weight:500}
 .lm.lm-ns .lm-opt{display:none!important}
 .lm-exl{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0}
-.lm-ri{color:var(--green2,#167a66);font-weight:600}
-:root[data-theme=dark] .lm-ri,:root[data-theme=dark] .lm-ro1{color:inherit}
+.lm-ri{color:light-dark(#0f5c4d,#7fd6c2);font-weight:600}
 .lm-yc:first-child .lm-ro1{color:#fff}.lm-yc:first-child .lm-tri .lm-en,.lm-yc:first-child .lm-tri .lm-bn{color:#e8f5f1}
 .lm-tag .lm-ro1{color:#0f5c4d;font-size:28px}.lm-tag .lm-bn{color:#6b5a48}
 .lm-num .lm-ro1{font-size:18px}.lm-num .lm-bn{font-size:14px;color:var(--muted,#777)}
-.lm-mpi .lm-ro1{color:#2a1f1a}.lm-mpi .lm-tri .lm-en{color:#6b5a48}.lm-mpi .lm-tri .lm-bn{color:#6b5a48}
+.lm-mpi .lm-ro1{color:var(--ink)}.lm-mpi .lm-tri .lm-en,.lm-mpi .lm-tri .lm-bn{color:var(--muted)}
 .lm-rules{padding:16px 18px;margin-bottom:16px;background:var(--green,#0f5c4d);color:#fff;border:0}
 .lm-rules ol{margin:8px 0 0;padding-left:22px;display:grid;gap:4px}
 .lm-rules b{color:var(--gold,#f5b82e)}
-.lm-les{grid-template-columns:minmax(0,1fr) auto;align-items:start}
-.lm-les .lm-lst{grid-row:auto;align-self:start}
-.lm-ldn{font:700 13px "Hind Siliguri",sans-serif;color:var(--pink,#e8417a)}
+.lm-ldn{font:700 13px "Hind Siliguri",sans-serif;color:light-dark(#b8235a,#ff8fb5)}
 .lm-lt{font:700 21px/1.15 "Baloo Da 2","Hind Siliguri",sans-serif;margin:2px 0}
-.lm-lg{font-size:14px;margin-top:4px;color:var(--green2,#167a66);font-weight:600}
-:root[data-theme=dark] .lm-lg{color:var(--teal,#2bb3b1)}
-.lm-lst{font:700 12px/1 "Hind Siliguri",sans-serif;padding:6px 10px;border-radius:999px;background:var(--tea,#f6e7cf);color:var(--ink,#3d2a0c);border:1.5px solid var(--tea2,#ead2ac);white-space:nowrap}
-.lm-s-done{background:var(--ok,#1f9d55);color:#fff}.lm-s-today{background:var(--gold,#f5b82e);color:#2a1f1a}.lm-s-later{background:transparent;color:var(--muted);border-color:var(--line)}.lm-s-done,.lm-s-today{border-color:transparent}
-.lm-les.lm-today{outline:3px solid var(--gold,#f5b82e)}
+.lm-lg{font-size:14px;margin-top:4px;color:light-dark(#0f5c4d,#7fd6c2);font-weight:600}
 .lm-cards{display:grid;gap:12px;width:100%}
 .lm-row.open .lm-detail{grid-template-columns:minmax(0,1fr)}
-.lm-lc{padding:12px 14px;border-radius:14px;background:var(--tea,#f6e7cf);color:#2a1f1a}
-.lm-lc .lm-ro1{color:#2a1f1a}.lm-lc .lm-en,.lm-lc .lm-bn{color:#6b5a48}
-.lm-lc p{margin:4px 0 6px;font-size:15.5px}
+.lm-lc{padding:12px 14px;border-radius:14px;background:var(--tea,#f6e7cf);color:var(--ink,#2a1f1a)}
+.lm-lc .lm-ro1{color:var(--ink,#2a1f1a)}.lm-lc .lm-en,.lm-lc .lm-bn{color:var(--muted,#6b5a48)}
+.lm-lc p{margin:4px 0 6px;font-size:16px;line-height:1.5}
 .lm-lc h4{margin:2px 0 4px;font:700 19px/1.15 "Baloo Da 2",sans-serif}
-.lm-lct{font:700 12px/1 "Hind Siliguri",sans-serif;color:var(--pink,#e8417a);margin-bottom:4px}
-.lm-lc-grammar{background:#e3f3ef}.lm-lc-tip{background:#fff4d6}
-.lm-pat{font:600 17px/1.3 "Hind Siliguri",sans-serif;background:#fff;border:2px dashed var(--green,#0f5c4d);border-radius:10px;padding:8px 12px;margin:6px 0;color:#0f5c4d}
-.lm-cmpr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 14px;padding:6px 0;border-top:1px solid rgba(0,0,0,.08)}
-.lm-cmpn{grid-column:1/-1;font-size:14px;color:#6b5a48}
+.lm-lct{font:700 12px/1 "Hind Siliguri",sans-serif;color:light-dark(#b8235a,#ff8fb5);margin-bottom:4px;letter-spacing:.02em;text-transform:uppercase}
+.lm-lc-grammar{background:light-dark(#e3f3ef,#173a33)}.lm-lc-tip{background:light-dark(#fff4d6,#3a3120)}
+.lm-pat{font:600 17px/1.3 "Hind Siliguri",sans-serif;background:light-dark(#fff,#14201d);border:2px dashed light-dark(#0f5c4d,#7fd6c2);border-radius:10px;padding:8px 12px;margin:6px 0;color:light-dark(#0f5c4d,#7fd6c2);overflow-wrap:anywhere}
+.lm-cmpr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 14px;padding:6px 0;border-top:1px solid var(--line)}
+.lm-cmpn{grid-column:1/-1;font-size:14px;color:var(--muted)}
 @media(max-width:520px){.lm-cmpr{grid-template-columns:minmax(0,1fr)}}
 .lm-dlg{display:grid;gap:6px}
-.lm-dl{background:#fff;border-radius:12px;padding:4px 10px;margin-right:18%}
-.lm-dl.me{margin:0 0 0 18%;background:#d9efe9}
-.lm-who{font:700 12px "Hind Siliguri",sans-serif;color:var(--green,#0f5c4d)}
-.lm-ans summary{cursor:pointer;font-weight:700;color:var(--green,#0f5c4d);min-height:36px;display:flex;align-items:center}
+.lm-dl{background:light-dark(#fff,#24342f);border-radius:12px;padding:4px 10px;margin-right:12%}
+.lm-dl.me{margin:0 0 0 12%;background:light-dark(#d9efe9,#1f4a40)}
+.lm-who{font:700 12px "Hind Siliguri",sans-serif;color:light-dark(#0f5c4d,#7fd6c2)}
+.lm-ans summary{cursor:pointer;font-weight:700;color:light-dark(#0f5c4d,#7fd6c2);min-height:44px;display:flex;align-items:center}
 .lm-vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:0 18px}
 .lm-gs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:12px}
 .lm-gc{padding:12px}
 .lm-gc .lm-lc{background:transparent;color:inherit;padding:4px 0 0}
 .lm-gc .lm-lc .lm-ro1{color:inherit}.lm-gc .lm-lc .lm-en,.lm-gc .lm-lc .lm-bn{color:var(--muted,#6b625a)}
 .lm-gc .lm-pat{background:transparent}
-:root[data-theme=dark] .lm-gc .lm-pat{color:var(--teal,#2bb3b1);border-color:var(--teal,#2bb3b1)}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .lm-gc .lm-pat{color:var(--teal,#2bb3b1);border-color:var(--teal,#2bb3b1)}}
 .lm-num .lm-d .lm-opt{display:inline}
 .lm.lm-ns .lm-num .lm-d .lm-opt{display:none!important}
+/* v3: lesson gallery */
+.lm-vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.lm-lprog{padding:16px;margin-bottom:8px;background:var(--green,#0f5c4d);color:#fff;border:0;display:grid;gap:10px}
+.lm-lpt{display:flex;align-items:baseline;gap:10px;font-size:18px;flex-wrap:wrap}
+.lm-lpt .lm-big{font:800 44px/1 "Baloo Da 2",sans-serif;color:var(--gold,#f5b82e)}
+.lm-pbar{display:block;flex:1;height:10px;border-radius:6px;background:light-dark(#e9dfcf,#2c3b36);overflow:hidden}
+.lm-pbar i{display:block;height:100%;border-radius:6px;background:light-dark(#167a66,#2bb3b1)}
+.lm-lprog .lm-pbar{background:rgba(255,255,255,.22)}.lm-lprog .lm-pbar i{background:var(--gold,#f5b82e)}
+.lm-pbar-big{height:14px;flex:none}
+.lm-lvbars{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:4px 14px}
+.lm-lvb{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 6px;margin:0 -6px;border:0;border-radius:10px;background:transparent;color:#fff;font:600 15px "Hind Siliguri",sans-serif;cursor:pointer;text-align:left}
+.lm-lvb:hover{background:rgba(255,255,255,.1)}
+.lm-lvbn{font-weight:700;width:24px}.lm-lvbc{font-size:14px;color:#dff3ec;min-width:34px;text-align:right}
+.lm-go{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:52px;padding:10px 16px;border:0;border-radius:14px;background:var(--gold,#f5b82e);color:#2a1f1a;font:700 17px/1.2 "Baloo Da 2","Hind Siliguri",sans-serif;cursor:pointer;text-align:left}
+.lm-go svg{width:22px;height:22px;flex:none}
+.lm-go-sm{width:auto;min-height:48px;font-size:16px;margin-top:10px}
+.lm-alldone{margin:0;color:#dff3ec}
+.lm-lprog .lm-lvb:focus-visible,.lm-lprog .lm-go:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.lm-lsec{margin:28px 0 8px;scroll-margin-top:76px}
+.lm-lsh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.lm-lsh h3{font-size:24px;color:var(--ink)}
+.lm-lsh .lm-when{margin-left:0}
+.lm-cando{margin:6px 0 8px;color:var(--ink);font-size:15.5px;max-width:66ch}
+.lm-cando b{color:light-dark(#0f5c4d,#7fd6c2)}
+.lm-lsp{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--muted);margin-bottom:12px;max-width:420px}
+.lm-lsp span:last-child{white-space:nowrap}
+.lm-lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+@media(min-width:700px){.lm-lgrid{grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}}
+.lm-lcard{display:flex;flex-direction:column;padding:0;border-radius:16px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:inherit;text-align:left;cursor:pointer;overflow:hidden;box-shadow:0 2px 0 var(--line);transition:transform .15s ease,box-shadow .15s ease}
+.lm-lcard:hover{transform:translateY(-2px);box-shadow:0 6px 14px rgba(0,0,0,.12)}
+.lm-lcard:focus-visible{outline:3px solid var(--gold,#f5b82e);outline-offset:2px}
+.lm-thumb{position:relative;display:block;aspect-ratio:5/4;background:var(--tea,#f6e7cf);overflow:hidden}
+.lm-thumb svg{display:block;width:100%;height:100%}
+.lm-lgrid .lm-thumb *{animation-play-state:paused!important}
+.lm-thumb .lm-lst{position:absolute;left:6px;top:6px}
+.lm-lcb{display:flex;flex-direction:column;gap:2px;padding:8px 10px 12px}
+.lm-lcard .lm-lt{font-size:17px;line-height:1.15;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.lm-lcard .lm-lg{font-size:13px;margin-top:2px;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.lm-lcard .lm-ldn{font-size:12.5px}
+.lm-lst{display:inline-flex;align-items:center;gap:4px;font:700 12.5px/1 "Hind Siliguri",sans-serif;padding:5px 9px 5px 7px;border-radius:999px;white-space:nowrap;border:1.5px solid transparent;box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.lm-lst svg{width:14px;height:14px;flex:none}
+.lm-s-done{background:#157a41;color:#fff}
+.lm-s-today{background:var(--gold,#f5b82e);color:#2a1f1a;border-color:#2a1f1a}
+.lm-s-tomorrow{background:#fff4d6;color:#2a1f1a;border-color:#c98b1a}
+.lm-s-open{background:#fff;color:#0f5c4d;border-color:#167a66}
+.lm-s-later{background:light-dark(#f3ece2,#2b3a35);color:light-dark(#4f453d,#e6dccd);border-color:light-dark(#d9cbb5,#4d6159)}
+.lm-c-today.lm-lcard{border:3px solid var(--gold,#f5b82e);box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 30%,transparent)}
+.lm-c-done.lm-lcard{border-color:color-mix(in srgb,#157a41 45%,var(--line))}
+.lm-c-later.lm-lcard{border-style:dashed;box-shadow:none;background:light-dark(#fdfaf5,#19251f)}
+.lm-c-later .lm-thumb svg{filter:saturate(.45);opacity:.78}
+.lm-c-later .lm-lt{color:light-dark(#4f453d,#e1d8ca)}
+.lm-ld{display:grid;gap:12px}
+.lm-ldbar{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.lm-back{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:6px 16px 6px 10px;border-radius:999px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:600 15px "Hind Siliguri",sans-serif;cursor:pointer}
+.lm-back svg{width:20px;height:20px}
+.lm-back2{justify-self:center;margin-top:6px}
+.lm-banner{border-radius:18px;overflow:hidden;aspect-ratio:400/160;background:var(--tea,#f6e7cf);border:1.5px solid var(--line)}
+.lm-banner svg{display:block;width:100%;height:100%}
+.lm-ld.lm-c-later .lm-banner svg{filter:saturate(.6)}
+.lm-ldh h2{font-size:clamp(26px,7vw,38px);color:var(--ink);line-height:1.1;margin:2px 0 4px}
+.lm-ldh h2:focus{outline:none}
+.lm-goal{margin:0;font-size:16px;color:var(--muted)}
+.lm-prev{margin:10px 0 0;padding:10px 12px;border-radius:12px;border:1.5px dashed var(--line);font-size:15px;color:var(--ink)}
+.lm-ldnav{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+.lm-nb{display:flex;align-items:center;gap:8px;min-height:56px;padding:8px 12px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:600 15px/1.2 "Hind Siliguri",sans-serif;text-align:left;cursor:pointer}
+.lm-nb-next{justify-content:flex-end;text-align:right}
+.lm-nb svg{width:20px;height:20px;flex:none}
+.lm-nb small{display:block;font-size:12.5px;font-weight:700;color:light-dark(#b8235a,#ff8fb5)}
+.lm-lc-culture{position:relative;background:light-dark(#fff1e0,#3a2618);border:2px dashed light-dark(#e3a35a,#b9733a);padding:14px 16px 12px}
+.lm-lc-culture::after{content:"";position:absolute;inset:5px;border-radius:10px;border:1px solid light-dark(rgba(232,65,122,.18),rgba(255,143,181,.18));pointer-events:none}
+.lm-cbadge{display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 4px;border-radius:999px;background:light-dark(#fde2c4,#5a3a22);color:light-dark(#7a3510,#ffd9b0);font:700 12.5px/1 "Hind Siliguri",sans-serif;letter-spacing:.03em;text-transform:uppercase;margin-bottom:6px}
+.lm-cbadge svg{width:22px;height:22px;flex:none}
+.lm-lc-culture h4{color:light-dark(#7a3510,#ffd9b0)}
+.lm-src{margin:8px 0 0!important;font-size:13.5px!important;color:var(--muted)}
+.lm-src a{color:light-dark(#0f5c4d,#7fd6c2);font-weight:600;text-underline-offset:2px;padding:4px 0}
+.lm-src a:focus-visible{outline:3px solid var(--gold,#f5b82e);outline-offset:2px;border-radius:4px}
+.lm-ff{display:grid;gap:8px;align-content:start}
+.lm-ffo{margin:0;justify-self:start}
+@media (prefers-reduced-motion:reduce){.lm-lcard:hover{transform:none}}
 @media (prefers-reduced-motion:reduce){.lm *{animation:none!important;transition:none!important}}
 `;
 
@@ -563,15 +637,20 @@ R.you = el => {
 };
 
 R.culture = el => {
+  const facts = [];
+  lessons().forEach(l => (l.cards || []).forEach(c => { if (c && c.type === 'culture') facts.push({day: l.day, c}); }));
   el.innerHTML = `<div class="lm-head"><h2>Customs that shape the words</h2><p>A few things every Bangladeshi will assume you know. They make your Bangla sound warm instead of textbook.</p></div>
-  <div class="lm-cult">${CULTURE.map(c => `<div class="lm-card lm-cc"><h3><span>${esc(c.t)}</span>${speak(c.say)}</h3><p>${esc(c.b).replace(/\*([^*]+)\*/g, '<i class="lm-ri">$1</i>')}</p></div>`).join('')}</div>`;
+  <div class="lm-cult">${CULTURE.map(c => `<div class="lm-card lm-cc"><h3><span>${esc(c.t)}</span>${speak(c.say)}</h3><p>${esc(c.b).replace(/\*([^*]+)\*/g, '<i class="lm-ri">$1</i>')}</p></div>`).join('')}</div>
+  ${facts.length ? `<section class="lm-group" aria-labelledby="lm-ffh"><h3 id="lm-ffh">Fun facts from the lessons</h3><p class="lm-note">Every culture card from the 30 lessons, in the order you meet them.</p>
+  <div class="lm-cult">${facts.map(f => `<div class="lm-ff">${cultureCard(f.c, f.day)}<button type="button" class="lm-more lm-ffo" data-open-lesson="${f.day}">Open the Day ${f.day} lesson</button></div>`).join('')}</div></section>` : ''}`;
+  el.addEventListener('click', e => { const b = e.target.closest('[data-open-lesson]'); if (b) { jumpLesson = +b.dataset.openLesson; Learn.show('lessons'); } });
 };
 
 R.path = el => {
   const p = progress() || {};
   const day = p.day || 1, done = new Set(p.episodesDone || []);
   const eps = W.EPISODES || [];
-  el.innerHTML = `<div class="lm-head"><h2>Your 30-day path</h2><p>Five levels, from your first word to a five-minute chat on Day 30. Each level ends with a boss conversation that tests speaking, not tapping. ${p.doneToday ? `Today's day is done; <b>day ${day}</b> opens tomorrow.` : `You're on <b>day ${day}</b>.`}</p></div>
+  el.innerHTML = `<div class="lm-head"><h2>Your 30-day path</h2><p>Five levels, from your first word to a five-minute chat on Day 30. Each level ends with a boss conversation that tests speaking, not tapping. ${p.doneToday ? `Today's day is done; <b>Day ${day}</b> opens tomorrow.` : `You're on <b>Day ${day}</b>.`}</p></div>
   <div class="lm-path">${LEVELS.map(L => {
     const now = day >= L.days[0] && day <= L.days[1];
     const days = []; for (let d = L.days[0]; d <= L.days[1]; d++) days.push(d);
@@ -668,6 +747,7 @@ const WHO = {you: 'You', didi: 'Didi', rahim: 'Rahim', rina: 'Rina', khala: 'Kha
 const exLine = x => x ? `<div class="lm-exl">${tri(x.bn, x.ro, x.en, 'm')}${x.bn ? speak(clean(x.bn)) : ''}</div>` : '';
 function renderCard(c) {
   if (!c || !c.type) return '';
+  if (c.type === 'culture') return cultureCard(c);
   const T = {intro: 'Why it matters', vocab: 'Words', grammar: 'Grammar', compare: 'Compare', dialogue: 'Dialogue', tip: 'Tip', try: 'Your turn'}[c.type] || c.type;
   let b = '';
   if (c.type === 'intro' || c.type === 'tip') b = `<p>${prose(c.text)}</p>`;
@@ -680,27 +760,127 @@ function renderCard(c) {
   return `<div class="lm-lc lm-lc-${esc(c.type)}"><div class="lm-lct">${esc(c.title && c.type !== 'grammar' && c.type !== 'compare' ? c.title : T)}</div>${(c.type === 'grammar' || c.type === 'compare') && c.title ? `<h4>${esc(c.title)}</h4>` : ''}${b}</div>`;
 }
 
+/* small SVG motifs (no emoji) */
+const MOTIF = {
+  rosette: '<svg viewBox="0 0 32 32" aria-hidden="true">' + [0, 45, 90, 135, 180, 225, 270, 315].map((a, i) => `<ellipse cx="16" cy="7.5" rx="3.6" ry="6.2" fill="${i % 2 ? '#2bb3b1' : '#e8417a'}" stroke="#2a1f1a" stroke-width="1.2" transform="rotate(${a} 16 16)"/>`).join('') + '<circle cx="16" cy="16" r="4.6" fill="#f5b82e" stroke="#2a1f1a" stroke-width="1.4"/></svg>',
+  check: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  star: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6-4.5-4.2 6.1-.7z" fill="currentColor"/></svg>',
+  clock: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
+  open: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6c3-1 6-1 9 1v12c-3-2-6-2-9-1zM21 6c-3-1-6-1-9 1v12c3-2 6-2 9-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
+  back: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  next: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+};
+const STATUS = {
+  done: ['Done', MOTIF.check], today: ['Today', MOTIF.star], tomorrow: ['Tomorrow', MOTIF.clock], open: ['Open', MOTIF.open], later: ['Coming up', MOTIF.clock]
+};
+/* make an Art SVG fill its box (crop rather than letterbox) */
+const svgFit = (svg, mode) => String(svg || '').replace(/<svg\b(?![^>]*preserveAspectRatio)/, `<svg preserveAspectRatio="${mode || 'xMidYMid slice'}"`);
+function firstVocab(l) {
+  const v = (l.cards || []).find(c => c.type === 'vocab' && c.items && c.items.length);
+  const it = v ? vocabItems(v.items)[0] : null;
+  if (it) return it;
+  const ep = (W.EPISODES || [])[(l.day || 1) - 1];
+  return (ep && ep.items && ep.items[0]) || {en: l.title || 'talk'};
+}
+function lessonThumb(l) {
+  try { if (W.Art && typeof W.Art.lessonThumb === 'function') { const s = W.Art.lessonThumb(l.day); if (s) return svgFit(s); } } catch (e) {}
+  return svgFit(sceneSvg(firstVocab(l)));
+}
+function lessonBanner(l) {
+  try { if (W.Art && typeof W.Art.lessonCard === 'function') { const s = W.Art.lessonCard(l.day); if (s) return svgFit(s); } } catch (e) {}
+  return svgFit(sceneSvg(firstVocab(l)));
+}
+let jumpLesson = null; /* set by other sections to open a lesson directly */
+
+/* 'culture' lesson card: {type:'culture', title, text, sources:[{name,url}]} */
+function cultureCard(c, day) {
+  const src = (c.sources || []).filter(x => x && (x.name || x.url)).map(x => {
+    const u = String(x.url || ''); const name = esc(x.name || u.replace(/^https?:\/\/(www\.)?/, '').split('/')[0]);
+    return /^https?:\/\//i.test(u) ? `<a href="${esc(u)}" target="_blank" rel="noopener">${name}<span class="lm-vh"> (opens in a new tab)</span></a>` : name;
+  });
+  return `<aside class="lm-lc lm-lc-culture" aria-label="Culture fun fact"><div class="lm-cbadge">${MOTIF.rosette}<span>Culture${day ? ` · Day ${day}` : ''}</span></div>
+    ${c.title ? `<h4>${esc(c.title)}</h4>` : ''}${c.text ? `<p>${prose(c.text)}</p>` : ''}
+    ${src.length ? `<p class="lm-src">${src.length > 1 ? 'Sources' : 'Source'}: ${src.join(', ')}</p>` : ''}</aside>`;
+}
+
 R.lessons = (el, st) => {
   const L = lessons();
   const p = progress() || {}; const cur = p.day || 1;
   if (!L.length) { el.innerHTML = `<div class="lm-head"><h2>Lessons</h2><p>Each day starts with a short lesson: a few words, one grammar point and a mini-dialogue.</p></div><div class="lm-card lm-empty">The lessons are still loading.</div>`; return; }
-  el.innerHTML = `<div class="lm-head"><h2>Lessons</h2><p>Every day of the challenge starts with a short lesson: the day's words, one small grammar point and a mini-dialogue. They build slowly from your first hello to a five-minute chat. Tap any lesson to read it again. ${p.doneToday ? `Today's lesson is done; <b>day ${cur}</b> opens tomorrow.` : `You're on <b>day ${cur}</b>.`}</p></div>
-  ${LEVELS.map(Lv => { const ls = L.filter(l => lessonLevel(l) === Lv.lv); if (!ls.length) return '';
-    return `<section class="lm-group"><h3>${esc(Lv.name)} <span class="lm-when">Days ${Lv.days[0]}–${Lv.days[1]}</span></h3><p class="lm-note">${esc(Lv.goal)}</p><div class="lm-list">${ls.map(l => {
-      const stt = lessonStatus(l.day); const g = (l.cards || []).find(c => c.type === 'grammar');
-      const lab = {done: 'Done', today: p.doneToday ? 'Tomorrow' : 'Today', open: 'Open', later: 'Coming up'}[stt];
-      return `<div class="lm-card lm-row lm-les lm-${stt}" data-day="${l.day}" tabindex="0" role="button" aria-expanded="false">
-        <div><div class="lm-ldn">Day ${l.day}${l.minutes ? ` · ${l.minutes} min` : ''}</div><div class="lm-lt">${esc(l.title || '')}</div><div class="lm-en">${esc(l.goal || '')}</div>${g && g.title ? `<div class="lm-lg">Grammar: ${esc(g.title)}</div>` : ''}</div>
-        <span class="lm-lst lm-s-${stt}">${lab}</span><div class="lm-detail"></div></div>`; }).join('')}</div></section>`; }).join('')}`;
-  const open = row => {
-    const on = !row.classList.contains('open'); row.classList.toggle('open', on); row.setAttribute('aria-expanded', String(on));
-    if (!on) return; const d = row.querySelector('.lm-detail'); if (d.dataset.done) return; d.dataset.done = '1';
-    const l = L.find(x => String(x.day) === row.dataset.day) || {};
-    d.innerHTML = `<div class="lm-cards">${(l.cards || []).map(renderCard).join('')}</div>`;
+  const jumped = !!jumpLesson;
+  if (jumpLesson) { st.view = jumpLesson; jumpLesson = null; }
+  const done = new Set(p.episodesDone || []);
+  const statusOf = d => { const s = lessonStatus(d); return s === 'today' && p.doneToday ? 'tomorrow' : s; };
+  const pill = s => `<span class="lm-lst lm-s-${s}">${STATUS[s][1]}<span>${STATUS[s][0]}</span></span>`;
+  const bar = (n, of, cls) => `<span class="lm-pbar${cls ? ' ' + cls : ''}" role="img" aria-label="${n} of ${of} done"><i style="width:${of ? Math.round(n / of * 100) : 0}%"></i></span>`;
+  const lvOf = Lv => L.filter(l => lessonLevel(l) === Lv.lv);
+  const total = L.length, nDone = L.filter(l => done.has(l.day)).length;
+  const next = L.find(l => l.day === cur) || null;
+
+  const cardHtml = l => {
+    const s = statusOf(l.day); const g = (l.cards || []).find(c => c.type === 'grammar');
+    return `<button type="button" class="lm-lcard lm-c-${s}" data-day="${l.day}" aria-label="Day ${l.day}: ${esc(l.title || '')}. ${STATUS[s][0]}">
+      <span class="lm-thumb" aria-hidden="true">${lessonThumb(l)}${pill(s)}</span>
+      <span class="lm-lcb"><span class="lm-ldn">Day ${l.day}${l.minutes ? ` · ${l.minutes} min` : ''}</span>
+      <span class="lm-lt">${esc(l.title || '')}</span>
+      ${g && g.title ? `<span class="lm-lg">${esc(g.title)}</span>` : ''}</span></button>`;
   };
-  el.addEventListener('click', e => { if (e.target.closest('button,a,input,summary,details')) return; const r = e.target.closest('.lm-les'); if (r && !e.target.closest('.lm-detail')) open(r); });
-  el.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('lm-les')) { e.preventDefault(); open(e.target); } });
-  const t = el.querySelector('.lm-les.lm-today'); if (t && !st.opened) { st.opened = 1; }
+
+  const drawList = () => {
+    el.innerHTML = `<div class="lm-head"><h2>Lessons</h2><p>Every day of the challenge starts with a short lesson: the day's words, one small grammar point and a mini-dialogue. Tap any lesson to read it again, or peek ahead.</p></div>
+    <div class="lm-card lm-lprog">
+      <div class="lm-lpt"><span class="lm-big">${nDone}</span><span>of ${total} lessons done</span></div>
+      ${bar(nDone, total, 'lm-pbar-big')}
+      <div class="lm-lvbars">${LEVELS.map(Lv => { const ls = lvOf(Lv); if (!ls.length) return ''; const n = ls.filter(l => done.has(l.day)).length;
+        return `<button type="button" class="lm-lvb" data-jump="${Lv.lv}"><span class="lm-lvbn">L${Lv.lv}</span>${bar(n, ls.length)}<span class="lm-lvbc">${n}/${ls.length}</span></button>`; }).join('')}</div>
+      ${next ? `<button type="button" class="lm-go" data-day="${next.day}">${p.doneToday ? 'Peek at tomorrow' : 'Today'}: Day ${next.day} · ${esc(next.title || '')}${MOTIF.next}</button>` : `<p class="lm-alldone">All ${total} lessons done. Re-read any of them below.</p>`}
+    </div>
+    ${LEVELS.map(Lv => { const ls = lvOf(Lv); if (!ls.length) return ''; const n = ls.filter(l => done.has(l.day)).length;
+      return `<section class="lm-lsec lm-lsec${Lv.lv}" id="lm-lv-${Lv.lv}" aria-labelledby="lm-lvh-${Lv.lv}">
+        <div class="lm-lsh"><h3 id="lm-lvh-${Lv.lv}">${esc(Lv.name)}</h3><span class="lm-when">Days ${Lv.days[0]}–${Lv.days[1]}</span></div>
+        <p class="lm-cando"><b>You'll be able to:</b> ${esc(Lv.goal)}</p>
+        <div class="lm-lsp">${bar(n, ls.length)}<span>${n} of ${ls.length} done</span></div>
+        <div class="lm-lgrid">${ls.map(cardHtml).join('')}</div></section>`; }).join('')}`;
+  };
+
+  const drawDetail = day => {
+    const i = L.findIndex(x => x.day === day); const l = L[i];
+    if (!l) { st.view = null; return drawList(); }
+    const s = statusOf(l.day); const lv = LEVELS.find(x => x.lv === lessonLevel(l));
+    const prev = L[i - 1], nx = L[i + 1];
+    const navBtn = (x, dir) => x ? `<button type="button" class="lm-nb lm-nb-${dir}" data-day="${x.day}">${dir === 'prev' ? MOTIF.back : ''}<span><small>Day ${x.day}</small>${esc(x.title || '')}</span>${dir === 'next' ? MOTIF.next : ''}</button>` : '<span></span>';
+    el.innerHTML = `<article class="lm-ld lm-c-${s}">
+      <div class="lm-ldbar"><button type="button" class="lm-back">${MOTIF.back}<span>All lessons</span></button>${pill(s)}</div>
+      <div class="lm-banner" aria-hidden="true">${lessonBanner(l)}</div>
+      <header class="lm-ldh"><div class="lm-ldn">Day ${l.day}${lv ? ` · L${lv.lv}` : ''}${l.minutes ? ` · ${l.minutes} min` : ''}</div>
+        <h2 tabindex="-1">${esc(l.title || '')}</h2>${l.goal ? `<p class="lm-goal">${esc(l.goal)}</p>` : ''}
+        ${s === 'later' ? `<p class="lm-prev">Preview: this is the Day ${l.day} lesson. Read ahead if you like; it starts properly in the Daily Game on that day.</p>` : ''}
+        ${s === 'today' ? `<button type="button" class="lm-go lm-go-sm" data-app-go="game">Do today's lesson in the Daily Game${MOTIF.next}</button>` : ''}</header>
+      <div class="lm-cards">${(l.cards || []).map(renderCard).join('')}</div>
+      <nav class="lm-ldnav" aria-label="Other lessons">${navBtn(prev, 'prev')}${navBtn(nx, 'next')}</nav>
+      <button type="button" class="lm-back lm-back2">${MOTIF.back}<span>All lessons</span></button>
+    </article>`;
+  };
+
+  const top = () => { const r = el.closest('.lm') || el; try { const y = r.getBoundingClientRect().top + W.scrollY; if (W.scrollY > y) W.scrollTo({top: y, behavior: 'auto'}); } catch (e) {} };
+  const draw = (focus) => {
+    if (st.view) {
+      drawDetail(st.view);
+      if (focus) { top(); const h = el.querySelector('.lm-ldh h2'); if (h) h.focus({preventScroll: true}); }
+    } else {
+      drawList();
+      if (focus) { const c = el.querySelector(`.lm-lcard[data-day="${focus}"]`); if (c) { c.focus({preventScroll: true}); try { c.scrollIntoView({block: 'center'}); } catch (e) {} } }
+    }
+  };
+  el.addEventListener('click', e => {
+    if (e.target.closest('a,input,summary,details,[data-say],[data-lm-say]')) return;
+    const go = e.target.closest('[data-app-go]'); if (go) { try { W.App && W.App.go && W.App.go(go.dataset.appGo); } catch (err) {} return; }
+    const j = e.target.closest('[data-jump]'); if (j) { const sec = el.querySelector('#lm-lv-' + j.dataset.jump); if (sec) { sec.scrollIntoView({block: 'start', behavior: 'smooth'}); const c = sec.querySelector('.lm-lcard'); if (c) c.focus({preventScroll: true}); } return; }
+    if (e.target.closest('.lm-back')) { const from = st.view; st.view = null; draw(from || true); return; }
+    const c = e.target.closest('.lm-lcard,.lm-go[data-day],.lm-nb'); if (c) { st.view = +c.dataset.day; draw(true); }
+  });
+  el.addEventListener('keydown', e => { if (e.key === 'Escape' && st.view) { const from = st.view; st.view = null; draw(from); } });
+  draw(jumped);
 };
 
 R.grammar = el => {
@@ -738,7 +918,7 @@ const Learn = {
     const show = (id, scroll) => {
       cur = id; store('lm-section', id);
       pills.querySelectorAll('.lm-pill').forEach(b => b.setAttribute('aria-selected', String(b.dataset.s === id)));
-      const fresh = body.cloneNode(false); body.replaceWith(fresh); bodyRef = fresh;
+      const fresh = bodyRef.cloneNode(false); bodyRef.replaceWith(fresh); bodyRef = fresh;
       state[id] = state[id] || {};
       try { R[id](fresh, state[id]); } catch (e) { fresh.innerHTML = `<div class="lm-empty">This section couldn't load.</div>`; console.error(e); }
       const btn = pills.querySelector(`[data-s="${id}"]`);

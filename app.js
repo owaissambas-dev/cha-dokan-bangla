@@ -66,7 +66,7 @@ function normalize(p) {
   return o;
 }
 let P = normalize(LS.get(PKEY, null));
-let voiceSet = Object.assign({ engine: 'auto', voiceURI: '', rate: 1 }, LS.get(VKEY, {}));
+let voiceSet = Object.assign({ engine: 'auto', voiceURI: '', rate: 1, cast: true }, LS.get(VKEY, {}));
 let dbRef = null, dbReady = false, saveTimer = null, saving = false, saveAgain = false;
 
 function save() {
@@ -177,12 +177,15 @@ function dueItems(max = 40) {
 
 /* ---------- audio ---------- */
 let bnVoices = [], ttsCap = null, settingsEls = [];
+/* voice gender from well-known Bangla voice names (Microsoft: Nabanita/Pradeep bn-BD, Tanishaa/Bashkar bn-IN) */
+const voiceGender = v => { const n = (v && v.name || '').toLowerCase(); return /pradeep|bashkar|\bmale\b/.test(n) ? 'm' : /nabanita|tanishaa|female/.test(n) ? 'f' : ''; };
 function loadVoices() {
   if (!('speechSynthesis' in window)) return;
   const all = speechSynthesis.getVoices() || [];
   const rank = v => { const l = (v.lang || '').toLowerCase().replace('_', '-'); return l === 'bn-bd' ? 0 : l === 'bn-in' ? 1 : 2; };
+  const good = v => /nabanita|pradeep/i.test(v.name) ? 3 : /natural|online|neural/i.test(v.name) ? 2 : /google/i.test(v.name) ? 1 : 0;
   bnVoices = all.filter(v => /^bn/i.test(v.lang || '') || /bangla|bengali|বাংলা/i.test(v.name || ''))
-    .sort((a, b) => rank(a) - rank(b) || (/nabanita|pradeep|natural|online|google/i.test(b.name) - /nabanita|pradeep|natural|online|google/i.test(a.name)));
+    .sort((a, b) => rank(a) - rank(b) || good(b) - good(a) || (voiceGender(a) === 'f' ? -1 : 0) - (voiceGender(b) === 'f' ? -1 : 0));
   refreshVoicePanel();
 }
 if ('speechSynthesis' in window) {
@@ -195,6 +198,22 @@ function pickVoice() {
   if (voiceSet.voiceURI) { const v = bnVoices.find(x => x.voiceURI === voiceSet.voiceURI); if (v) return v; }
   return bnVoices[0] || null;
 }
+/* per-speaker voice: Didi warm and a little slower; customers varied. g = preferred voice gender when the device has both. */
+const CAST = {
+  didi: { g: 'f', pitch: 1.04, rate: 0.9 },
+  rahim: { g: 'm', pitch: 0.86, rate: 1.04 }, rina: { g: 'f', pitch: 1.16, rate: 1.06 }, khala: { g: 'f', pitch: 0.94, rate: 0.9 },
+  shafiq: { g: 'm', pitch: 0.92, rate: 0.98 }, tuhin: { g: 'm', pitch: 1.4, rate: 1.08 }, nusrat: { g: 'f', pitch: 1.08, rate: 1.0 },
+  babul: { g: 'm', pitch: 0.98, rate: 1.1 }, tourist: { g: 'm', pitch: 1.0, rate: 0.86 }, dadu: { g: 'm', pitch: 0.76, rate: 0.82 }
+};
+function castFor(who) { return voiceSet.cast === false ? null : CAST[who] || null; }
+function voiceFor(who) {
+  const base = pickVoice(), c = castFor(who);
+  if (!base || !c) return base;
+  if (voiceGender(base) === c.g) return base;
+  // prefer a voice of the wanted gender in the same language, then any language
+  const same = bnVoices.find(v => voiceGender(v) === c.g && v.lang === base.lang) || bnVoices.find(v => voiceGender(v) === c.g);
+  return same || base;
+}
 function engineName() {
   const e = voiceSet.engine;
   if ((e === 'auto' || e === 'browser') && pickVoice()) return 'browser';
@@ -206,26 +225,30 @@ function engineName() {
 function cleanSpeech(t) {
   return String(t || '')
     .replace(/\([^)]*[A-Za-z][^)]*\)/g, ' ')
-    .replace(/\.{2,}|…/g, ' ')
+    .replace(/\.{2,}|…|_{2,}/g, ' ')
     .replace(/\s*\/\s*/g, ', ')
     .replace(/(^|\s)-(?=\S)/g, '$1')
-    .replace(/[A-Za-z]+/g, m => m)
     .replace(/\s+/g, ' ').trim();
 }
 let warnedNoVoice = false, sayToken = 0;
+/* say(text, {slow, who}) — who = speaker id (didi, rahim, ...) for per-character voice; old say(text, {slow}) still works */
 function say(text, opts = {}) {
+  opts = opts || {};
   const slow = !!opts.slow;
   const t = cleanSpeech(text);
   if (!t) return Promise.resolve();
   const my = ++sayToken;
   const eng = engineName();
+  const c = castFor(opts.who);
+  const userRate = voiceSet.rate || 1;
   if (eng === 'browser') {
     return new Promise(res => {
       try {
         speechSynthesis.cancel();
         const u = new SpeechSynthesisUtterance(t);
-        const v = pickVoice(); if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'bn-BD';
-        u.rate = (slow ? 0.65 : 0.95) * (voiceSet.rate || 1);
+        const v = voiceFor(opts.who); if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'bn-BD';
+        u.rate = Math.max(0.5, Math.min(1.6, (slow ? 0.65 : 0.95) * userRate * (c ? (slow ? Math.max(0.9, c.rate) : c.rate) : 1)));
+        u.pitch = c ? c.pitch : 1;
         let done = false; const fin = () => { if (!done) { done = true; res(); } };
         u.onend = fin; u.onerror = fin;
         setTimeout(fin, 4000 + t.length * 350);
@@ -235,9 +258,8 @@ function say(text, opts = {}) {
   }
   if (eng === 'claude') {
     try {
-      if (opts.fromClick === false) {}
-      return ttsCap.speak(t, { language: 'bn', rate: Math.max(0.7, Math.min(1.5, (slow ? 0.7 : 1) * (voiceSet.rate || 1))) })
-        .catch(e => { if (my === sayToken && e && e.code === 'not_granted') { ttsCap = null; toast('Claude voice is turned off for this page.'); } });
+      return Promise.resolve(ttsCap.speak(t, { language: 'bn', rate: Math.max(0.7, Math.min(1.5, (slow ? 0.7 : 1) * userRate * (c ? c.rate : 1))) }))
+        .catch(e => { if (my === sayToken && e && e.code === 'not_granted') { ttsCap = null; toast('Claude voice is turned off for this page.'); refreshVoicePanel(); } });
     } catch (e) { return Promise.resolve(); }
   }
   if (!warnedNoVoice) { warnedNoVoice = true; toast('No Bangla voice on this device yet. Open Settings (gear, top right) for options.'); }
@@ -254,7 +276,7 @@ const ICON = {
 function speakerBtn(bn, opts = {}) {
   const slow = !!opts.slow;
   const lab = opts.label ? '<span>' + esc(opts.label) + '</span>' : '';
-  return '<button type="button" class="a-say' + (opts.label ? ' lbl' : '') + '" data-say="' + esc(bn) + '"' + (slow ? ' data-slow="1"' : '') +
+  return '<button type="button" class="a-say' + (opts.label ? ' lbl' : '') + '" data-say="' + esc(bn) + '"' + (slow ? ' data-slow="1"' : '') + (opts.who ? ' data-who="' + esc(opts.who) + '"' : '') +
     ' aria-label="' + (slow ? 'Play slowly' : 'Play') + '" title="' + (slow ? 'Play slowly' : 'Play') + '">' + (slow ? ICON.slow : ICON.speaker) + lab + '</button>';
 }
 document.addEventListener('click', e => {
@@ -262,7 +284,7 @@ document.addEventListener('click', e => {
   if (!b) return;
   e.preventDefault();
   b.classList.add('playing');
-  say(b.getAttribute('data-say'), { slow: b.getAttribute('data-slow') === '1' }).finally(() => b.classList.remove('playing'));
+  say(b.getAttribute('data-say'), { slow: b.getAttribute('data-slow') === '1', who: b.getAttribute('data-who') || '' }).finally(() => b.classList.remove('playing'));
 });
 
 /* ---------- dictation ---------- */
@@ -271,7 +293,8 @@ let bnDictation = (() => { try { return localStorage.getItem('cd-bndict') === '0
 const App = window.App = window.App || {};
 App.canListen = false;
 use('dictation').then(d => {
-  D = d; if (!d) return;
+  if (!d) { enableWebSpeech(); return; }
+  D = d; clearTimeout(srTimer);
   App.canListen = true;
   try {
     d.onPartial(x => { if (curListen && curListen.onPartial) curListen.onPartial(x.text || ''); });
@@ -281,10 +304,47 @@ use('dictation').then(d => {
   $$('.a-round.mic').forEach(b => b.hidden = false);
   document.dispatchEvent(new CustomEvent('app:listen'));
 });
+/* Web Speech recognition fallback (Chrome, Edge, Safari) when Claude dictation isn't offered: bn-BD first, then bn-IN */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+let srLang = (() => { try { return localStorage.getItem('cd-srlang') || 'bn-BD'; } catch (e) { return 'bn-BD'; } })();
+let srTimer = null;
+function enableWebSpeech() {
+  if (D || !SR || App.canListen) return;
+  App.canListen = true;
+  $$('.a-round.mic').forEach(b => b.hidden = false);
+  document.dispatchEvent(new CustomEvent('app:listen'));
+}
+// wait a moment for Claude dictation; outside claude.ai fall back to the browser's own recognition
+srTimer = setTimeout(enableWebSpeech, 1200);
+function listenWeb(handlers) {
+  let rec;
+  try { rec = new SR(); } catch (e) { return null; }
+  rec.lang = srLang; rec.interimResults = true; rec.continuous = true; rec.maxAlternatives = 1;
+  let ended = false, errCode = '';
+  const end = why => { if (ended) return; ended = true; if (curListen === handlers) curListen = null; handlers.onEnd && handlers.onEnd(why); };
+  rec.onresult = ev => {
+    let interim = '';
+    for (let i = ev.resultIndex; i < ev.results.length; i++) {
+      const r = ev.results[i], txt = (r[0] && r[0].transcript) || '';
+      if (r.isFinal) handlers.onFinal && handlers.onFinal(txt); else interim += txt;
+    }
+    if (interim && handlers.onPartial) handlers.onPartial(interim);
+  };
+  rec.onerror = ev => {
+    errCode = ev && ev.error || 'error';
+    if (errCode === 'language-not-supported' && srLang !== 'bn-IN') { srLang = 'bn-IN'; try { localStorage.setItem('cd-srlang', srLang); } catch (e) {} toast('Bangla (Bangladesh) listening isn\u2019t offered here; switched to Bangla (India). Tap the mic again.'); }
+    else if (errCode === 'not-allowed' || errCode === 'service-not-allowed') { App.canListen = false; $$('.a-round.mic').forEach(b => b.hidden = true); document.dispatchEvent(new CustomEvent('app:listen')); toast('Microphone is blocked here. You can keep typing.'); }
+    else if (errCode === 'network') toast('Listening needs an internet connection. You can type instead.');
+  };
+  rec.onend = () => end(errCode || 'done');
+  try { rec.start(); } catch (e) { curListen = null; return null; }
+  return { stop() { try { rec.stop(); } catch (e) {} } };
+}
 function listen(handlers = {}) {
-  if (!D) return null;
+  if (!D && !(SR && App.canListen)) return null;
   if (curListen && curListen.onEnd) { try { curListen.onEnd('replaced'); } catch (e) {} }
   curListen = handlers;
+  if (!D) return listenWeb(handlers);
   let p;
   // ask for Bangla speech-to-text first, so "bhalo achhi" comes back as Bangla rather than English look-alikes
   const useBn = bnDictation !== false;
@@ -385,6 +445,106 @@ function completeDay(info = {}) {
   document.dispatchEvent(new CustomEvent('app:progress'));
 }
 
+/* ---------- local sound check (no AI) ----------
+   Speech recognition gives back Bangla script, romanized Bangla, or English look-alikes ("Paulo Archie" for bhalo achhi).
+   bnToRo turns heard Bangla script into this app's romanization; skey reduces any spelling to rough sounds
+   (same idea as games.js soundKey) so words can be lined up; soundHint then names ONE Bangla sound to fix. */
+const BN_C = { 'ক': 'k', 'খ': 'kh', 'গ': 'g', 'ঘ': 'gh', 'ঙ': 'ng', 'চ': 'ch', 'ছ': 'chh', 'জ': 'j', 'ঝ': 'jh', 'ঞ': 'n', 'ট': 'T', 'ঠ': 'Th', 'ড': 'D', 'ঢ': 'Dh', 'ণ': 'n',
+  'ত': 't', 'থ': 'th', 'দ': 'd', 'ধ': 'dh', 'ন': 'n', 'প': 'p', 'ফ': 'ph', 'ব': 'b', 'ভ': 'bh', 'ম': 'm', 'য': 'j', 'র': 'r', 'ল': 'l', 'শ': 'sh', 'ষ': 'sh', 'স': 's', 'হ': 'h',
+  'ড়': 'R', 'ঢ়': 'Rh', 'য়': 'y', 'ৎ': 't' };
+const BN_V = { 'অ': 'o', 'আ': 'a', 'ই': 'i', 'ঈ': 'i', 'উ': 'u', 'ঊ': 'u', 'ঋ': 'ri', 'এ': 'e', 'ঐ': 'oi', 'ও': 'o', 'ঔ': 'ou' };
+const BN_S = { 'া': 'a', 'ি': 'i', 'ী': 'i', 'ু': 'u', 'ূ': 'u', 'ৃ': 'ri', 'ে': 'e', 'ৈ': 'oi', 'ো': 'o', 'ৌ': 'ou' };
+function bnToRo(t) {
+  t = String(t || '').normalize('NFC').replace(/\u09a1\u09bc/g, 'ড়').replace(/\u09a2\u09bc/g, 'ঢ়').replace(/\u09af\u09bc/g, 'য়').replace(/\u09cd\u09af/g, '');
+  return t.split(/\s+/).map(w => {
+    const ch = Array.from(w); let o = '';
+    for (let i = 0; i < ch.length; i++) {
+      const c = ch[i], n = ch[i + 1];
+      if (BN_C[c]) {
+        o += BN_C[c];
+        if (n === '্') { i++; continue; }
+        if (BN_S[n]) { o += BN_S[n]; i++; if (ch[i + 1] === 'ঁ') { o += '~'; i++; } continue; }
+        if (n === 'ঁ') { o += 'a~'; i++; continue; }
+        if (n && (BN_C[n] || n === 'ং')) o += 'o';
+      } else if (BN_V[c]) { o += BN_V[c]; if (n === 'ঁ') { o += '~'; i++; } }
+      else if (c === 'ং') o += 'ng'; else if (c === 'ঃ') o += 'h'; else if (c === 'ঁ') o += '~';
+      else if (/[A-Za-z]/.test(c)) o += c;
+    }
+    return o.replace(/([aeiou])~/g, (m, v) => ({ a: 'ã', e: 'ẽ', i: 'ĩ', o: 'õ', u: 'ũ' }[v]));
+  }).filter(Boolean).join(' ');
+}
+function skey(str) {
+  let x = String(str || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, '');
+  const R = [[/chh|ch|tch/g, 'C'], [/sh|ss/g, 's'], [/ph|f/g, 'p'], [/th/g, 't'], [/dh/g, 'd'], [/bh|v/g, 'b'], [/kh|ck|q|c/g, 'k'], [/gh/g, 'g'], [/jh|z/g, 'j'],
+    [/x/g, 'ks'], [/au|aw/g, 'a'], [/ar(?![aeiou])/g, 'a'], [/er$/g, 'a'], [/ee|ea|ie|ey/g, 'i'], [/oo|ou/g, 'u'], [/ay|ai/g, 'e'], [/w/g, 'o'], [/y/g, 'i'], [/h/g, ''],
+    [/p/g, 'b'], [/t/g, 'd'], [/k/g, 'g'], [/C/g, 'j'], [/o/g, 'a'], [/(.)\1+/g, '$1']];
+  for (const [a, b] of R) x = x.replace(a, b);
+  return x;
+}
+function lev(a, b) {
+  const m = a.length, n = b.length; if (!m) return n; if (!n) return m;
+  let prev = Array.from({ length: n + 1 }, (_, j) => j);
+  for (let i = 1; i <= m; i++) { const cur = [i]; for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = cur; }
+  return prev[n];
+}
+const simK = (a, b) => (a || b) ? 1 - lev(a, b) / Math.max(a.length, b.length, 1) : 0;
+const roWords = s => String(s || '').replace(/\.{2,}|…|_{2,}/g, ' ').split(/\s+/).map(w => w.replace(/[^A-Za-zãẽĩõũ]/g, '')).filter(Boolean);
+function heardWords(heard) {
+  const h = String(heard || '');
+  const isBn = /[\u0980-\u09ff]/.test(h);
+  return { isBn, words: roWords(isBn ? bnToRo(h) : h) };
+}
+/* how close the heard text is to an expected romanized line, 0..1, by sound */
+function soundScore(expectedRo, heard) {
+  const hw = heardWords(heard).words; if (!hw.length) return 0;
+  return simK(skey(roWords(expectedRo).join('')), skey(hw.join('')));
+}
+const ASP = /(chh|bh|kh|th|dh|ph|gh|jh|Th|Dh)/;
+/* App.soundHint(expectedRo, heard) -> one short tip about a Bangla sound, or '' when it sounded fine or can't be judged */
+function soundCheck(expectedRo, heard) {
+  const R = (tip, word) => ({ tip, word: word || '' });
+  const exp = roWords(expectedRo); const { isBn, words: hw } = heardWords(heard);
+  if (!exp.length || !hw.length) return R('');
+  // line up each expected word with the closest heard word, or two heard words joined ("Archie" / "ar chee")
+  const cands = [];
+  hw.forEach((w, i) => { cands.push(w); if (hw[i + 1]) cands.push(w + hw[i + 1]); });
+  let missed = null;
+  for (const e of exp) {
+    const ek = skey(e); if (ek.length < 2 && !/[ãẽĩõũ]/.test(e)) continue;
+    let best = '', bs = 0;
+    cands.forEach(c => { const sc = simK(ek, skey(c)); if (sc > bs) { bs = sc; best = c; } });
+    if (bs < 0.5) { missed = missed || e; continue; }
+    const el = e.toLowerCase(), hl = best.toLowerCase();
+    // aspiration: bh, kh, chh, th, dh, ph, gh, jh need a puff of air
+    const am = e.match(ASP);
+    if (am) {
+      const asp = am[1].toLowerCase();
+      // Bangla script shows aspiration directly; English look-alikes only reveal it when the sound changed letter (bhalo -> "Paulo", "valo")
+      const lost = isBn ? !hl.includes(asp) && !(asp === 'chh' && /chh/.test(hl))
+        : ({ bh: /^[pvf]/, dh: /^t/, gh: /^k/, jh: /^ch/ }[asp] || /$^/).test(hl.slice(Math.max(0, el.indexOf(asp) - 1)).replace(/^[aeiou]/, '')) && !hl.includes(asp);
+      if (lost) {
+        const how = { bh: '"b" with a puff of air (not "p" or "v")', kh: '"k" with a strong puff of air', gh: '"g" with a breathy puff', dh: 'a soft "d" (tongue on the top teeth) with a puff of air',
+          th: 'a soft "t" (tongue on the top teeth) with a puff of air', jh: '"j" with a puff of air', ph: '"p" with a puff of air (not "f")', chh: '"ch" with a puff of air' }[asp] || 'said with a puff of air';
+        return R('In “' + e + '”, ' + am[1] + ' is ' + how + '.', e);
+      }
+    }
+    // retroflex T / D: only judgeable when recognition gave Bangla script
+    if (isBn && /[TD]/.test(e) && !/[TD]/.test(best)) return R('In “' + e + '”, capital ' + (e.match(/[TD]/)[0]) + ': curl the tongue tip back and touch the roof of the mouth.', e);
+    if (isBn && /(^|[^A-Z])[td]/.test(e.replace(/th|dh/g, '')) && /[TD]/.test(best) && !/[TD]/.test(e)) return R('In “' + e + '”, ' + (e.match(/[td]/)[0]) + ' is soft: tongue touching the back of the top teeth, not curled.', e);
+    // nasal vowel
+    if (/[ãẽĩõũ]/.test(e) && isBn && !/[ãẽĩõũ]/.test(best)) return R('In “' + e + '”, the vowel with ~ goes through the nose.', e);
+    // short rounded o (English "a" or "oh" heard instead)
+    const oi = el.indexOf('o');
+    if (oi >= 0 && !/o[iu]/.test(el) && !/o/.test(hl) && /a|u/.test(hl)) return R('In “' + e + '”, the o is short and rounded, as in "hot".', e);
+    // long open a heard as English "ay"/"ey"
+    if (/a/.test(el) && !/a/.test(hl) && /ey|ay|e/.test(hl) && !/e/.test(el)) return R('In “' + e + '”, a is open, as in "father".', e);
+  }
+  if (missed) return R('Didi didn’t catch “' + missed + '”. Hear it slowly, then say it on its own, then the whole line.', missed);
+  return R('');
+}
+const soundHint = (expectedRo, heard) => soundCheck(expectedRo, heard).tip;
+
+
 /* ---------- Didi: prompt ---------- */
 const ROMAN = 'o = অ, a = আ, i, u, e, ae = অ্যা (aek = one), oi, ou; bh ch chh th dh kh gh jh ph for aspirated sounds; capital T Th D Dh for ট ঠ ড ঢ and R for ড়; sh for শ/ষ/স; ng for ং/ঙ; y for য/য়; a tilde for nasal vowels (pãch, hã). Romanization starts lowercase: capitals only mark retroflex sounds.';
 function learnerState(opts) {
@@ -454,7 +614,7 @@ BN: <Bangla script, so the app can pronounce it>
 EN: <English meaning>
 Coaching or explanation in English goes on its own line starting with TIP:
 Always write all three lines (RO, BN, EN) for every Bangla sentence, at every level; the app decides what to show.
-No markdown, asterisks, bullets, numbering or emoji. No other line prefixes except CHECK, FIX, FIXRO, FIXBN described in <feedback>. Keep the reply short enough to read on a phone: at most 3 RO blocks and 2 TIP lines (L4 may use up to 5 RO blocks).
+No markdown, asterisks, bullets, numbering or emoji. No other line prefixes except CHECK, FIX, FIXRO, FIXBN and SAY described in <feedback>. Keep the reply short enough to read on a phone: at most 3 RO blocks and 2 TIP lines (L4 may use up to 5 RO blocks).
 Romanization scheme: ${ROMAN}
 </format>
 
@@ -488,7 +648,10 @@ First time you see that mistake, the FIX is a hint that lets them try again (do 
 FIXRO: <the corrected sentence, romanized>
 FIXBN: <the same sentence in Bangla script>
 Never more than one FIX per reply. If nothing needs fixing, no FIX line. Then continue the conversation normally (RO/BN/EN blocks and TIP lines).
-Messages starting with [spoken] came from speech recognition: they may be messy, in Bangla script, romanized, or English sound-alike words ("Amy bubble at she" = ami bhalo achhi). Interpret generously, say in CHECK what you heard, and never correct spelling or punctuation of a spoken message; only correct the Bangla itself. Because English look-alike words show how the learner actually sounded, also give one short pronunciation pointer when a sound was clearly off (in FIX or after CHECK): which sound, and how to say it (e.g. "bh needs a puff of air", "capital T: curl the tongue back", "o is short as in hot").
+Messages starting with [spoken] came from speech recognition: they may be messy, in Bangla script, romanized, or English sound-alike words ("Amy bubble at she" = ami bhalo achhi). Interpret generously, say in CHECK what you heard, and never correct spelling or punctuation of a spoken message; only correct the Bangla itself.
+Judge a spoken message by its Bangla SOUNDS, not by the English words it looks like: "Paulo Archie" is bhalo achhi said with p for bh, not a sentence about someone named Paulo. When the transcript suggests ONE Bangla sound came out wrong, add one line after CHECK/FIX:
+SAY: <the word, romanized> | <the word in Bangla script> | <one short pointer on that Bangla sound>
+Pointers to use: aspiration ("bh needs a puff of air: b and h together, not p or v"; the same for kh, gh, chh, th, dh, ph, jh), retroflex ("capital T: curl the tongue tip back"), dental t/d ("small t: tongue touching the top teeth"), the short rounded o ("o is short, as in hot"), the open a ("a as in father"), nasal vowels ("ã: let the vowel go through your nose"). Only use SAY when the transcript gives real evidence (a letter that changed, a Bangla-script letter that differs, a missing syllable); speech recognition cannot show tone or accent, so never invent a problem. At most one SAY per reply, and never for typed messages. If the message starts with [spoken] and a line "(app sound check: ...)" follows, that is the app's own word-by-word comparison: use it as a clue, not as the truth.
 </feedback>
 
 <corrections>
@@ -543,6 +706,15 @@ BN: খুব ভালো! আপনার নাম কী?
 EN: Great! What is your name?
 </example>
 <example>
+Learner (L0): [spoken] Amy Paulo Archie
+Didi:
+CHECK: understood — "ami bhalo achhi", I am well.
+SAY: bhalo | ভালো | bh needs a puff of air: b and h together, not p.
+RO: khub bhalo! apnar nam ki?
+BN: খুব ভালো! আপনার নাম কী?
+EN: Very good! What is your name?
+</example>
+<example>
 Learner (L1): [spoken] ami cha khai na bhalo lage
 Didi:
 CHECK: partly — you don't drink tea, and something about liking?
@@ -553,7 +725,7 @@ FIX: Two ideas need two sentences. Try: ami cha khai na. amar ___ bhalo lage.
 /* ---------- Didi: parsing / rendering ---------- */
 const showScript = () => !!(P.settings && P.settings.script);
 function parseReply(text) {
-  const out = []; let cur = null; let check = null, fix = null;
+  const out = []; let cur = null; let check = null, fix = null, sayFix = null;
   const flags = { goal: false, pass: false, fail: false };
   String(text || '').split(/\r?\n/).forEach(raw => {
     let l = raw.trim(); if (!l) return;
@@ -561,13 +733,24 @@ function parseReply(text) {
     if (/\[GOAL MET\]/i.test(l)) { flags.goal = true; l = l.replace(/\[GOAL MET\]/ig, '').trim(); if (!l) return; }
     if (/\[BOSS PASSED\]/i.test(l)) { flags.pass = true; flags.goal = true; l = l.replace(/\[BOSS PASSED\]/ig, '').trim(); if (!l) return; }
     if (/\[BOSS NOT YET\]/i.test(l)) { flags.fail = true; l = l.replace(/\[BOSS NOT YET\]/ig, '').trim(); if (!l) return; }
-    const m = l.match(/^(BN|RO|EN|TIP|CHECK|FIXRO|FIXBN|FIX)\s*[:：]\s*(.*)$/i);
+    const m = l.match(/^(BN|RO|EN|TIP|CHECK|FIXRO|FIXBN|FIX|SAY)\s*[:：]\s*(.*)$/i);
     if (m) {
       const k = m[1].toUpperCase(), v = m[2].trim();
       if (k === 'CHECK') {
         const mm = v.match(/^(not understood|partly|understood)\s*[—–\-:,.]*\s*(.*)$/i);
         const st = mm ? mm[1].toLowerCase() : 'understood';
         check = { st: st === 'not understood' ? 'no' : st === 'partly' ? 'part' : 'ok', text: mm ? mm[2] : v };
+        cur = null; return;
+      }
+      if (k === 'SAY') {
+        if (!sayFix) {
+          const bits = v.split(/\s*\|\s*/);
+          let ro = '', bn = '', tip = v;
+          if (bits.length >= 3) { ro = bits[0]; bn = bits[1]; tip = bits.slice(2).join(' | '); }
+          else if (bits.length === 2) { if (/[ঀ-৿]/.test(bits[0])) bn = bits[0]; else ro = bits[0]; tip = bits[1]; }
+          if (!/[ঀ-৿]/.test(bn) && /[ঀ-৿]/.test(ro)) { const x = ro; ro = bn; bn = x; }
+          sayFix = { ro: ro.replace(/^["“(]+|["”)]+$/g, ''), bn: bn.replace(/^["“(]+|["”)]+$/g, ''), tip };
+        }
         cur = null; return;
       }
       if (k === 'FIX') { fix = fix || { note: '', ro: '', bn: '' }; fix.note = v; cur = null; return; }
@@ -583,13 +766,13 @@ function parseReply(text) {
       } else { out.push({ t: 'plain', v: l }); cur = null; }
     }
   });
-  return { parts: out, flags, check, fix };
+  return { parts: out, flags, check, fix, say: sayFix };
 }
-function lineEl(p, lv) {
+function lineEl(p, lv, who) {
   const d = document.createElement('div'); d.className = 'a-line';
   const ctl = document.createElement('div'); ctl.className = 'ctl';
   const sayText = p.bn || '';
-  if (sayText) ctl.innerHTML = speakerBtn(sayText) + speakerBtn(sayText, { slow: true });
+  if (sayText) ctl.innerHTML = speakerBtn(sayText, { who }) + speakerBtn(sayText, { slow: true, who });
   d.appendChild(ctl);
   const main = document.createElement('div'); main.className = 'b ro';
   main.textContent = p.ro || p.bn; d.appendChild(main);
@@ -610,12 +793,23 @@ function fixEl(fix) {
   if (fix.note) { const n = document.createElement('div'); n.className = 'n'; n.textContent = fix.note; d.appendChild(n); }
   if (fix.ro || fix.bn) {
     const row = document.createElement('div'); row.className = 'row';
-    if (fix.bn) row.innerHTML = speakerBtn(fix.bn) + speakerBtn(fix.bn, { slow: true });
+    if (fix.bn) row.innerHTML = speakerBtn(fix.bn, { who: 'didi' }) + speakerBtn(fix.bn, { slow: true, who: 'didi' });
     const t = document.createElement('div'); t.className = 'fs';
     const r = document.createElement('div'); r.className = 'b ro'; r.textContent = fix.ro || fix.bn; t.appendChild(r);
     if (fix.ro && fix.bn && showScript()) { const b = document.createElement('div'); b.className = 'bs'; b.lang = 'bn'; b.textContent = fix.bn; t.appendChild(b); }
     row.appendChild(t); d.appendChild(row);
   }
+  return d;
+}
+/* pronunciation chip: the word to practise, a slow speaker button, and one pointer on the Bangla sound */
+function pronEl(p, local) {
+  const d = document.createElement('div'); d.className = 'a-pron' + (local ? ' local' : '');
+  if (p.bn) d.innerHTML = speakerBtn(p.bn, { slow: true, who: 'didi' }).replace('aria-label="Play slowly"', 'aria-label="Hear ' + esc(p.ro || 'it') + ' slowly"');
+  const t = document.createElement('div'); t.className = 'pt';
+  const h = document.createElement('b'); h.textContent = local ? 'Sound check' : 'Sound to practise'; t.appendChild(h);
+  if (p.ro) { const w = document.createElement('span'); w.className = 'pw'; w.textContent = p.ro; t.appendChild(w); }
+  if (p.tip) { const n = document.createElement('span'); n.className = 'pn'; n.textContent = p.tip; t.appendChild(n); }
+  d.appendChild(t);
   return d;
 }
 const CHECK_LABEL = { ok: 'Didi understood', part: 'Didi partly understood', no: 'Didi didn\'t understand' };
@@ -625,12 +819,13 @@ function checkEl(check) {
   if (check.text) { const s = document.createElement('span'); s.textContent = check.text; d.appendChild(s); }
   return d;
 }
-function renderBubble(bub, text, lv, mode) {
+function renderBubble(bub, text, lv, mode, who) {
   const r = parseReply(text);
   bub.textContent = '';
   if (r.fix) bub.appendChild(fixEl(r.fix));
+  if (r.say && (r.say.tip || r.say.ro)) bub.appendChild(pronEl(r.say));
   r.parts.forEach(p => {
-    if (p.t === 'line') bub.appendChild(lineEl(p, lv));
+    if (p.t === 'line') bub.appendChild(lineEl(p, lv, who));
     else { const x = document.createElement('div'); x.className = p.t === 'tip' ? 'a-tip' : 'a-plain'; x.textContent = p.v; bub.appendChild(x); }
   });
   if (!bub.childNodes.length && r.check) bub.innerHTML = '<div class="a-typing"><i></i><i></i><i></i></div>';
@@ -645,9 +840,39 @@ function avatarSvg(id) {
   return '<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="32" fill="#f5b82e"/><circle cx="32" cy="28" r="13" fill="#a8683f" stroke="#2a1f1a" stroke-width="2.5"/><path d="M14 60c2-12 10-17 18-17s16 5 18 17" fill="#167a66" stroke="#2a1f1a" stroke-width="2.5"/><path d="M19 27c0-10 6-15 13-15s13 5 13 15c-3-5-8-7-13-7s-10 2-13 7z" fill="#2a1f1a"/><circle cx="27" cy="29" r="1.8" fill="#2a1f1a"/><circle cx="37" cy="29" r="1.8" fill="#2a1f1a"/><path d="M27 35q5 4 10 0" fill="none" stroke="#2a1f1a" stroke-width="2" stroke-linecap="round"/></svg>';
 }
 
+/* ---------- Didi offline: set questions with a local sound check (used when Claude isn't reachable) ---------- */
+const L = (ro, bn, en) => ({ ro, bn, en });
+const OFF_Q = [
+  { q: L('assalamu alaikum! apni kemon achhen?', 'আসসালামু আলাইকুম! আপনি কেমন আছেন?', 'Hello! How are you?'),
+    a: [L('ami bhalo achhi', 'আমি ভালো আছি', 'I am well'), L('bhalo achhi. apni?', 'ভালো আছি। আপনি?', 'I\'m fine. And you?'), L('alhamdulillah, bhalo achhi', 'আলহামদুলিল্লাহ, ভালো আছি', 'Thank God, I\'m well')],
+    next: L('khub bhalo!', 'খুব ভালো!', 'Very good!') },
+  { q: L('apnar nam ki?', 'আপনার নাম কী?', 'What is your name?'), a: [L('amar nam ...', 'আমার নাম ...', 'My name is ...')], next: L('shundor nam!', 'সুন্দর নাম!', 'Lovely name!') },
+  { q: L('apnar baRi kothay?', 'আপনার বাড়ি কোথায়?', 'Where are you from? Literally: where is your home?'), a: [L('amar baRi ...', 'আমার বাড়ি ...', 'My home is in ...')], next: L('accha!', 'আচ্ছা!', 'I see!') },
+  { q: L('cha khaben?', 'চা খাবেন?', 'Will you have tea?'), a: [L('hã, khabo', 'হ্যাঁ, খাবো', 'Yes, I will'), L('na, dhonnobad', 'না, ধন্যবাদ', 'No, thank you')], next: L('thik ache.', 'ঠিক আছে।', 'All right.') },
+  { q: L('chini lagbe?', 'চিনি লাগবে?', 'Do you need sugar?'), a: [L('hã, ekTu', 'হ্যাঁ, একটু', 'Yes, a little'), L('na, lagbe na', 'না, লাগবে না', 'No, I don\'t need it')], next: L('accha.', 'আচ্ছা।', 'Okay.') },
+  { q: L('apni ki bangla bolen?', 'আপনি কি বাংলা বলেন?', 'Do you speak Bangla?'), a: [L('ami ekTu ekTu bangla boli', 'আমি একটু একটু বাংলা বলি', 'I speak a little Bangla')], next: L('darun!', 'দারুণ!', 'Great!') },
+  { q: L('abar dekha hobe!', 'আবার দেখা হবে!', 'See you again!'), a: [L('khoda hafez', 'খোদা হাফেজ', 'Goodbye'), L('abar dekha hobe', 'আবার দেখা হবে', 'See you again')], next: L('khoda hafez!', 'খোদা হাফেজ!', 'Goodbye!') }
+];
+const blankRo = ro => /\.\.\.|…|_{2,}/.test(ro);
+/* score heard text against a model answer; answers with a blank ("amar nam ...") only need the words before the blank */
+function answerScore(ans, heard) {
+  if (!blankRo(ans.ro)) return soundScore(ans.ro, heard);
+  const pre = ans.ro.split(/\.\.\.|…|_{2,}/)[0].trim();
+  const hw = heardWords(heard).words, n = roWords(pre).length;
+  return hw.length < n ? soundScore(pre, heard) * 0.8 : Math.max(soundScore(pre, hw.slice(0, n).join(' ')), soundScore(pre, hw.slice(0, n + 1).join(' ')) * 0.95);
+}
+/* the Bangla-script word that goes with romanized word w in a line (same position), or the whole line */
+function bnWordFor(line, w) {
+  const rw = roWords(line.ro), bw = String(line.bn || '').replace(/[।?!,.…]/g, ' ').split(/\s+/).filter(x => x && x !== '...');
+  const i = rw.indexOf(w);
+  return i >= 0 && rw.length === bw.length ? bw[i] : line.bn || '';
+}
+const fmtLine = x => 'RO: ' + x.ro + '\nBN: ' + x.bn + '\nEN: ' + x.en;
+
 /* ---------- Didi: chat component ---------- */
 const sessions = {};
 const SPOKEN = '[spoken] ';
+const CMDS = /^(eng|slow|again|hint|level up|level down)$/i;
 function sessionKey(o) { return [o.mode, o.scenario || '', o.episode ? o.episode.day : ''].join('|'); }
 function createChat(host, opts) {
   opts = Object.assign({ mode: 'free' }, opts || {});
@@ -681,7 +906,27 @@ function createChat(host, opts) {
     send(c);
   });
 
-  function scroll() { log.scrollTop = log.scrollHeight; }
+  /* keep the whole chat (log, chips, mic, input) between the sticky header and the bottom nav on phones */
+  function fit(talked, scrollPage) {
+    if (!root.isConnected || !root.offsetParent) return;
+    const head = $('.a-head'), nav = $('.a-tabs');
+    const ns = nav ? getComputedStyle(nav).position : '';
+    const headH = head ? head.getBoundingClientRect().height : 0, navH = nav && (ns === 'fixed' || ns === 'sticky') ? nav.getBoundingClientRect().height : 0;
+    const other = root.getBoundingClientRect().height - log.getBoundingClientRect().height;
+    const avail = Math.floor(innerHeight - headH - navH - other - 20);
+    // before the learner has said anything, the chat should fit below the intro without scrolling
+    const below = Math.floor(innerHeight - (ns === 'fixed' ? navH : 0) - root.getBoundingClientRect().top - other - 12);
+    log.style.maxHeight = Math.max(170, talked ? avail : Math.min(avail, below)) + 'px';
+    log.style.minHeight = Math.max(170, Math.min(280, avail, below)) + 'px';
+    if (scrollPage) {
+      const r = root.getBoundingClientRect(), limit = innerHeight - (ns === 'fixed' ? navH : 0) - 8;
+      if (r.bottom > limit) window.scrollBy(0, Math.ceil(r.bottom - limit));
+    }
+  }
+  const talked = () => S.shown.some(x => x.role === 'user');
+  function scroll() { const t = talked(); fit(t, t); log.scrollTop = log.scrollHeight; }
+  const onResize = () => fit(talked(), false);
+  window.addEventListener('resize', onResize);
   function addMe(entry) {
     const m = document.createElement('div'); m.className = 'a-msg me';
     const col = document.createElement('div'); col.className = 'a-mecol';
@@ -691,6 +936,7 @@ function createChat(host, opts) {
     col.appendChild(bub); m.appendChild(col); log.appendChild(m); scroll();
     entry._el = col;
     if (entry.check) col.appendChild(checkEl(entry.check));
+    if (entry.snd) col.appendChild(pronEl(entry.snd, true));
     return col;
   }
   function setCheck(entry, check) {
@@ -709,9 +955,10 @@ function createChat(host, opts) {
 
   function replay() {
     log.textContent = '';
+    if (S.off) offNote();
     S.shown.forEach(x => {
       if (x.role === 'user') addMe(x);
-      else { const bub = addDidi(); renderBubble(bub, x.text, lvl(), opts.mode); }
+      else { const bub = addDidi(); renderBubble(bub, x.text, lvl(), opts.mode, speakerId); }
     });
   }
   replay();
@@ -728,31 +975,35 @@ function createChat(host, opts) {
     busy = true; form.querySelector('[type=submit]').disabled = true; mic.disabled = true;
     let entry = null;
     if (userText != null) {
-      S.hist.push({ role: 'user', content: (spoken ? SPOKEN : '') + userText });
-      entry = { role: 'user', text: userText, spoken: !!spoken }; S.shown.push(entry); addMe(entry);
+      entry = { role: 'user', text: userText, spoken: !!spoken };
+      const snd = spoken && !CMDS.test(userText.trim()) ? localSound(userText) : null;
+      if (snd) entry.snd = snd;
+      S.hist.push({ role: 'user', content: (spoken ? SPOKEN : '') + userText + (snd ? '\n(app sound check: ' + snd.tip + ')' : '') });
+      S.shown.push(entry); addMe(entry);
     }
     const bub = addDidi();
-    if (!sample) sample = await use('sample');
+    if (!sample && !S.off) sample = await use('sample');
     if (!sample) {
       bub.closest('.a-msg').remove();
-      if (userText != null) { S.hist.pop(); }
-      fallbackNote(); busy = false; form.querySelector('[type=submit]').disabled = false; mic.disabled = false; return;
+      offlineTurn(userText, spoken, entry);
+      busy = false; form.querySelector('[type=submit]').disabled = false; mic.disabled = false; return;
     }
     ctrl = new AbortController();
     let text = '';
     try {
       const res = await sample(messages(), { cache: false, modelTier: 'default', signal: ctrl.signal,
-        onText: ({ text: t }) => { text = t || ''; if (text && text !== 'Thinking...') { const r = renderBubble(bub, text, lvl(), opts.mode); if (entry && r.check) setCheck(entry, r.check); scroll(); } } });
+        onText: ({ text: t }) => { text = t || ''; if (text && text !== 'Thinking...') { const r = renderBubble(bub, text, lvl(), opts.mode, speakerId); if (entry && r.check) setCheck(entry, r.check); scroll(); } } });
       text = (res && res.text) || text;
       if (!text.trim()) throw { code: 'empty', message: 'Didi did not answer.' };
-      const r = renderBubble(bub, text, lvl(), opts.mode);
+      const r = renderBubble(bub, text, lvl(), opts.mode, speakerId);
       if (entry) setCheck(entry, r.check);
+      if (entry && entry.snd && r.say) { entry.snd = null; const lc = entry._el && entry._el.querySelector('.a-pron'); if (lc) lc.remove(); }
       S.hist.push({ role: 'assistant', content: text }); S.shown.push({ role: 'assistant', text });
       if (userText != null) { markPlayed(); save(); refreshHeader(); }
       if (P.settings.autoplay !== false) {
         const first = r.parts.find(p => p.t === 'line' && p.bn);
         const target = r.fix && r.fix.bn ? r.fix.bn : first && first.bn;
-        if (target) say(target);
+        if (target) say(target, { who: r.fix && r.fix.bn ? 'didi' : speakerId });
       }
       if (r.flags.goal && !S.goal) { S.goal = true; celebrate(); opts.onGoal && opts.onGoal({ passed: r.flags.pass }); }
       if (r.flags.fail) { opts.onBoss && opts.onBoss({ passed: false }); }
@@ -771,9 +1022,97 @@ function createChat(host, opts) {
     }
     busy = false; ctrl = null; const sb = form.querySelector('[type=submit]'); if (sb) sb.disabled = false; mic.disabled = false;
   }
-  function fallbackNote() {
-    const n = note('<b>Didi needs Claude to reply.</b> Live chat works when this app is opened inside claude.ai or the Claude app. If you are there and still see this, reload the page. You can also copy Didi\'s full instructions into a Claude chat. <div style="margin-top:8px"><button type="button" class="a-btn small ghost">' + ICON.copy + ' Copy Didi prompt</button></div>', true);
+  /* likely target lines for a spoken message: Didi's last lines and fixes, the offline question's answers, today's phrases */
+  function likelyLines() {
+    const out = [];
+    const lastD = [...S.shown].reverse().find(x => x.role === 'assistant');
+    if (lastD) {
+      const r = parseReply(lastD.text);
+      r.parts.forEach(p => { if (p.t === 'line' && p.ro) out.push(p); });
+      if (r.fix && r.fix.ro) out.push({ ro: r.fix.ro, bn: r.fix.bn });
+      // romanized suggestions inside TIP lines ("Try answering: ami bhalo achhi (I am well)") matched to known phrases
+      r.parts.filter(p => p.t === 'tip').forEach(p => (p.v.match(/:\s*([a-zãẽĩõũ][a-zA-Zãẽĩõũ ,.?!]+?)\s*(\(|$)/g) || []).forEach(m => {
+        const ro = m.replace(/^:\s*/, '').replace(/\s*\($/, '').trim().toLowerCase();
+        const it = ITEMS.find(x => x.ro && x.ro.toLowerCase().replace(/[.?!]/g, '') === ro.replace(/[.?!]/g, ''));
+        out.push(it || { ro, bn: '' , loose: true });
+      }));
+    }
+    if (S.off) { const q = offQ(S.off.i); if (q) out.push(...(q.a || [])); }
+    const ep = opts.episode || (window.EPISODES || [])[currentDay() - 1];
+    if (ep) { (ep.items || []).forEach(it => { out.push(it); if (it.ex) out.push(it.ex); }); if (ep.greeting) out.push(ep.greeting); }
+    Object.keys(P.items).forEach(id => { const it = IMAP[id]; if (it) out.push(it); });
+    const lv = lvl(); ITEMS.forEach(it => { if ((it.lv || 0) <= lv && it.cat === 'phrase') out.push(it); });
+    return out.filter(x => x && x.ro && (x.bn || x.loose));
+  }
+  function localSound(heard) {
+    let best = null, bs = 0;
+    likelyLines().forEach(l => { const sc = (blankRo(l.ro) ? answerScore(l, heard) : soundScore(l.ro, heard)) * (l.bn ? 1 : 0.97); if (sc > bs) { bs = sc; best = l; } });
+    if (!best || bs < 0.55) return null;
+    const ro = blankRo(best.ro) ? best.ro.split(/\.\.\.|…|_{2,}/)[0].trim() : best.ro;
+    const c = soundCheck(ro, heard); if (!c.tip) return null;
+    return { ro: c.word, bn: bnWordFor(best, c.word), tip: c.tip };
+  }
+  /* offline Didi: set questions, then today's phrases to say after her; checks by sound, never a dead end */
+  function offQ(i) {
+    if (i < OFF_Q.length) return OFF_Q[i];
+    const ep = opts.episode || (window.EPISODES || [])[currentDay() - 1];
+    const pool = ((ep && ep.items) || []).filter(it => it.bn && it.ro && !blankRo(it.ro));
+    const src = pool.length ? pool : OFF_Q.map(x => x.a[0]).filter(x => !blankRo(x.ro));
+    const it = src[(i - OFF_Q.length) % src.length];
+    return { rep: true, q: { ro: it.ro, bn: it.bn, en: it.en }, a: [{ ro: it.ro, bn: it.bn, en: it.en }], next: L('khub bhalo!', 'খুব ভালো!', 'Very good!') };
+  }
+  function offNote() {
+    const n = note('<b>Offline practice.</b> Live chat needs Claude (open the app in claude.ai). Here, answer Didi\'s set questions; the app checks your Bangla sounds. <button type="button" class="a-btn small ghost">' + ICON.copy + ' Copy Didi prompt</button>');
+    n.classList.add('a-offnote');
     n.querySelector('button').onclick = () => copyText(buildPrompt(Object.assign({}, opts, { level: lvl() })));
+  }
+  function askText(q, lead) {
+    const A = q.a[0];
+    return (lead ? lead + '\n' : '') + (q.rep ? 'TIP: Say after me, then tap the mic (or type it).\n' + fmtLine(q.q) :
+      fmtLine(q.q) + '\nTIP: You can answer: ' + q.a.map(x => x.ro + ' (' + x.en + ')').join(' or ') + (blankRo(A.ro) ? '. Fill in your own word.' : '.'));
+  }
+  function offReply(text) {
+    S.hist.push({ role: 'assistant', content: text }); S.shown.push({ role: 'assistant', text });
+    const bub = addDidi(); const r = renderBubble(bub, text, lvl(), opts.mode, 'didi'); scroll();
+    if (P.settings.autoplay !== false) { const t = r.fix && r.fix.bn ? r.fix.bn : (r.parts.find(p => p.t === 'line' && p.bn) || {}).bn; if (t) say(t, { who: 'didi' }); }
+    return r;
+  }
+  function offlineTurn(userText, spoken, entry) {
+    if (!S.off) { S.off = { i: 0, tries: 0 }; offNote(); }
+    const q = offQ(S.off.i);
+    if (userText == null) { offReply(askText(q)); return; }
+    const cmd = userText.trim().toLowerCase();
+    if (cmd === 'hint') { offReply('TIP: Try: ' + q.a[0].ro + ' (' + q.a[0].en + ')\n' + fmtLine(q.a[0])); return; }
+    if (cmd === 'eng') { offReply('TIP: Didi asked "' + q.q.en + '". ' + (q.rep ? 'Say the same line back.' : 'Answer with: ' + q.a.map(x => x.ro + ' = ' + x.en).join('; ') + '.')); return; }
+    if (cmd === 'slow' || cmd === 'again') { offReply(askText(q)); return; }
+    let best = q.a[0], bs = 0;
+    q.a.forEach(x => { const sc = answerScore(x, userText); if (sc > bs) { bs = sc; best = x; } });
+    const said = '"' + (/[ঀ-৿]/.test(userText) ? bnToRo(userText) : userText) + '"';
+    let check, out = '';
+    if (bs >= 0.68) {
+      check = { st: 'ok', text: 'you said ' + (blankRo(best.ro) ? said : best.ro + ' (' + best.en + ')') };
+      const c = spoken ? soundCheck(blankRo(best.ro) ? best.ro.split(/\.\.\.|…/)[0] : best.ro, userText) : { tip: '' };
+      if (c.tip && !(entry && entry.snd)) out += 'SAY: ' + c.word + ' | ' + bnWordFor(best, c.word) + ' | ' + c.tip.replace(/^In “[^”]+”, /, '') + '\n';
+      S.off.i++; S.off.tries = 0;
+      out = 'CHECK: understood — ' + check.text + '\n' + out + fmtLine(q.next || L('khub bhalo!', 'খুব ভালো!', 'Very good!'));
+      if (S.off.i % 10 === 0) out += '\nTIP: Nice run. Open this app in claude.ai for a free conversation with Didi.';
+      offReply(askText(offQ(S.off.i), out));
+    } else {
+      S.off.tries++;
+      const part = bs >= 0.42;
+      out = 'CHECK: ' + (part ? 'partly — close to ' + best.ro + ', some sounds were different' : 'not understood — I heard ' + said) + '\n';
+      if (S.off.tries >= 2) {
+        out += 'FIX: Here it is. Listen slowly, say it once, then we go on.\nFIXRO: ' + best.ro + '\nFIXBN: ' + best.bn;
+        S.off.i++; S.off.tries = 0;
+        offReply(askText(offQ(S.off.i), out));
+      } else {
+        const c = spoken && part ? soundCheck(best.ro, userText) : { tip: '' };
+        out += 'FIX: ' + (c.tip || (q.rep ? 'Listen again and copy the sounds.' : 'Try again. Tap hint for a model answer.'));
+        offReply(out);
+      }
+    }
+    if (entry) setCheck(entry, parseReply(S.shown[S.shown.length - 1].text).check);
+    scroll(); markPlayed(); save(); refreshHeader();
   }
   function send(text, spoken) {
     text = String(text || '').trim(); if (!text || busy) return;
@@ -836,7 +1175,7 @@ function createChat(host, opts) {
   return {
     root, send,
     session: S,
-    destroy() { dead = true; try { ctrl && ctrl.abort(); } catch (e) {} stopTalk(true); document.removeEventListener('app:listen', onListen); document.removeEventListener('app:settings', onSettings); },
+    destroy() { dead = true; try { ctrl && ctrl.abort(); } catch (e) {} stopTalk(true); document.removeEventListener('app:listen', onListen); document.removeEventListener('app:settings', onSettings); window.removeEventListener('resize', onResize); },
     transcript() { return S.shown.map(x => (x.role === 'user' ? 'Learner' + (x.spoken ? ' (spoken)' : '') + ': ' : 'Didi: ') + x.text).join('\n'); }
   };
 }
@@ -947,33 +1286,51 @@ function openMode(el) {
 }
 
 /* ---------- settings ---------- */
+function voiceLabel(v) { return v ? v.name.replace(/^Microsoft\s+/, '').replace(/\s*\(Natural\)/, '').replace(/\s+Online/, '').replace(/\s*-\s*(Bangla|Bengali|বাংলা).*$/i, '') + (/bn-bd|bn_bd/i.test(v.lang) ? ' (Bangladesh)' : /bn-in|bn_in/i.test(v.lang) ? ' (India)' : '') : ''; }
 function refreshVoicePanel() {
   const eng = engineName();
-  const label = eng === 'browser' ? 'Bangla voice: ' + (pickVoice() ? pickVoice().name : 'device') : eng === 'claude' ? 'Bangla voice: Claude voice' : 'No Bangla voice found on this device';
+  const label = eng === 'browser' ? 'Voice: ' + voiceLabel(pickVoice()) : eng === 'claude' ? 'Voice: Claude (no Bangla voice on this device)' : 'No Bangla voice on this device';
   const vs = $('#a-voicestat'); if (vs) vs.textContent = label;
   settingsEls = settingsEls.filter(x => x.isConnected);
   settingsEls.forEach(el => fillVoice(el));
 }
+function deviceHint() {
+  const ua = navigator.userAgent || '';
+  const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  const android = /Android/.test(ua), edge = /Edg\//.test(ua);
+  if (ios) return 'On iPhone or iPad: Settings > Accessibility > Spoken Content > Voices, pick Bengali (India) if it is listed and download it, then reload this page. For a Bangladeshi accent, open the app in Microsoft Edge on a computer.';
+  if (android) return 'On Android: Settings > Accessibility > Text-to-speech output > Speech Services by Google (gear) > Install voice data > Bangla (Bangladesh), then reload this page. Microsoft Edge on a computer also has Bangladeshi voices.';
+  if (edge) return 'Edge\'s Bangla (Bangladesh) voices, Nabanita and Pradeep, are online voices: check your internet connection and reload the page.';
+  return 'For a Bangladeshi voice, open this app in Microsoft Edge (Windows or Mac): it has free natural Bangla (Bangladesh) voices, Nabanita and Pradeep. On Android, install Google\'s Bangla (Bangladesh) voice data (Settings > Accessibility > Text-to-speech output). On iPhone, look for Bengali in Settings > Accessibility > Spoken Content > Voices.';
+}
 function fillVoice(el) {
   const st = el.querySelector('#s-engine-now'); if (!st) return;
-  const eng = engineName();
-  st.textContent = eng === 'browser' ? 'Using your device voice: ' + (pickVoice() ? pickVoice().name + ' (' + pickVoice().lang + ')' : '') :
-    eng === 'claude' ? 'Using Claude voice (reads Bangla text; quality may vary).' : 'No Bangla voice found yet.';
+  const eng = engineName(), v = pickVoice();
+  const hasBn = bnVoices.length > 0, bd = bnVoices.some(x => /bn[-_]bd/i.test(x.lang));
+  st.className = 'a-vnow ' + (eng === 'browser' ? 'ok' : 'warn');
+  st.innerHTML = '<b>' + (eng === 'browser' ? 'Speaking with: ' + esc(voiceLabel(v)) : eng === 'claude' ? 'Speaking with: Claude voice' : 'No Bangla voice on this device') + '</b>' +
+    '<span>' + (eng === 'browser' ? (bd ? 'A Bangladeshi voice from your device.' : 'A Bangla voice from your device (India accent). ' + esc(deviceHint())) :
+      eng === 'claude' ? 'Claude reads the Bangla, but its voices can\'t take a Bangladeshi accent. ' + esc(deviceHint()) :
+      esc(deviceHint())) + '</span>';
   const sel = el.querySelector('#s-voice');
-  sel.innerHTML = bnVoices.length ? bnVoices.map(v => '<option value="' + esc(v.voiceURI) + '"' + (v.voiceURI === (pickVoice() || {}).voiceURI ? ' selected' : '') + '>' + esc(v.name + ' · ' + v.lang) + '</option>').join('') : '<option value="">None detected</option>';
-  sel.disabled = !bnVoices.length;
-  el.querySelector('#s-claude').textContent = ttsCap ? 'Claude voice is available as a fallback.' : 'Claude voice is not available in this view.';
+  sel.innerHTML = hasBn ? bnVoices.map(x => '<option value="' + esc(x.voiceURI) + '"' + (x.voiceURI === (v || {}).voiceURI ? ' selected' : '') + '>' + esc(voiceLabel(x) + (voiceGender(x) ? (voiceGender(x) === 'm' ? ', male' : ', female') : '')) + '</option>').join('') : '<option value="">None on this device</option>';
+  sel.disabled = !hasBn;
+  const genders = new Set(bnVoices.map(voiceGender).filter(Boolean));
+  const cn = el.querySelector('#s-castnote');
+  if (cn) cn.textContent = genders.size > 1 ? 'Men in the story use a male voice (e.g. Pradeep), women a female one (e.g. Nabanita).' : 'Each character gets their own pitch and speed. With both a male and a female Bangla voice (Edge has Pradeep and Nabanita), men and women also sound different.';
+  el.querySelector('#s-claude').textContent = ttsCap ? 'Claude\'s voice is available as a backup when the device has no Bangla voice.' : '';
 }
 function renderSettings(el) {
   el.innerHTML = `<div class="a-set">
   <div class="a-card"><h3>Voice</h3>
-    <p class="a-muted" id="s-engine-now"></p>
+    <div id="s-engine-now"></div>
+    <label class="row">Bangla voice <select id="s-voice"></select></label>
     <label class="row">Voice engine <select id="s-engine"><option value="auto">Automatic</option><option value="browser">Device voice</option><option value="claude">Claude voice</option></select></label>
-    <label class="row">Device Bangla voice <select id="s-voice"></select></label>
-    <label class="row">Speed <input type="range" id="s-rate" min="0.7" max="1.2" step="0.05"></label>
-    <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="a-btn small" id="s-test">${ICON.speaker} Test voice</button><button type="button" class="a-btn small ghost" id="s-test2">${ICON.slow} Test slowly</button></div>
-    <p class="a-muted" id="s-claude"></p>
-    <p class="a-muted" style="font-size:14px">Best Bangladesh voices: Microsoft Edge on Windows or Mac has natural Bangla (Bangladesh) voices, Nabanita and Pradeep. On Android, Chrome uses Google's Bangla voice (install "Bangla" in Google Speech Services if it's missing). iPhones and some Macs have no Bangla voice, so the app falls back to Claude's voice where it can.</p>
+    <label class="row">Speed <input type="range" id="s-rate" min="0.7" max="1.2" step="0.05" aria-label="Speaking speed"></label>
+    <label class="row"><span>A different voice for each character<br><small class="a-muted" id="s-castnote"></small></span> <input type="checkbox" id="s-cast"></label>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="a-btn small" id="s-test">${ICON.speaker} Test voice</button><button type="button" class="a-btn small ghost" id="s-test2">${ICON.slow} Test slowly</button><button type="button" class="a-btn small ghost" id="s-test3">${ICON.speaker} Hear the customers</button></div>
+    <p class="a-muted" id="s-claude" style="font-size:14px"></p>
+    <p class="a-muted" style="font-size:14px">Why not Claude's own voice? Claude's voices can't be given a Bangladeshi accent, so the app uses your device's Bangla voice whenever there is one.</p>
   </div>
   <div class="a-card"><h3>Learning</h3>
     <label class="row">Auto-play Didi's first Bangla line <input type="checkbox" id="s-auto"></label>
@@ -997,8 +1354,15 @@ function renderSettings(el) {
   q('#s-engine').onchange = e => { voiceSet.engine = e.target.value; sv(); };
   q('#s-voice').onchange = e => { voiceSet.voiceURI = e.target.value; sv(); };
   q('#s-rate').oninput = e => { voiceSet.rate = Number(e.target.value); LS.set(VKEY, voiceSet); };
-  q('#s-test').onclick = () => say('আসসালামু আলাইকুম! আপনি কেমন আছেন? আমি ভালো আছি।');
-  q('#s-test2').onclick = () => say('আসসালামু আলাইকুম! আপনি কেমন আছেন?', { slow: true });
+  q('#s-test').onclick = () => say('আসসালামু আলাইকুম! আপনি কেমন আছেন? আমি ভালো আছি।', { who: 'didi' });
+  q('#s-test2').onclick = () => say('আসসালামু আলাইকুম! আপনি কেমন আছেন?', { slow: true, who: 'didi' });
+  q('#s-cast').checked = voiceSet.cast !== false;
+  q('#s-cast').onchange = e => { voiceSet.cast = e.target.checked; sv(); };
+  q('#s-test3').onclick = async () => {
+    for (const [who, t] of [['rahim', 'মামা, এক কাপ চা দেন।'], ['rina', 'আপু, চা কত?'], ['dadu', 'বাবা, ভালো আছো?']]) {
+      if (!el.isConnected) break; await say(t, { who });
+    }
+  };
   q('#s-auto').onchange = e => { P.settings.autoplay = e.target.checked; save(); };
   q('#s-script').onchange = e => { P.settings.script = e.target.checked; save(); settingsChanged(); };
   q('#s-multi').onchange = e => { P.settings.multi = e.target.checked; save(); document.dispatchEvent(new CustomEvent('app:progress')); };
@@ -1065,7 +1429,7 @@ function refreshAll() {
 
 /* ---------- public API ---------- */
 Object.assign(App, {
-  esc, say, speakerBtn, listen, toast, celebrate, go, dialog, confirm: confirmBox, copyText,
+  esc, say, speakerBtn, listen, soundHint, soundScore, toast, celebrate, go, dialog, confirm: confirmBox, copyText,
   names: NAMES, roles: ROLES, levels: LEVELS, icon: ICON,
   today: todayStr,
   items: () => ITEMS,
@@ -1083,6 +1447,29 @@ Object.assign(App, {
   get level() { return currentLevel(); },
   get day() { return currentDay(); }
 });
+
+/* ---------- styles for voice parts (app-owned, a- prefix) ---------- */
+if (!document.getElementById('a-voice-css')) {
+  const st = document.createElement('style'); st.id = 'a-voice-css';
+  st.textContent = `
+.a-pron{display:flex;gap:10px;align-items:center;border:2px solid var(--teal);background:color-mix(in srgb,var(--teal) 14%,var(--card));border-radius:14px;padding:8px 12px;text-align:start;max-width:100%}
+.a-pron .a-say{width:44px;height:44px;border-color:light-dark(#11706e,#7fe0de);color:light-dark(#11706e,#7fe0de)}
+.a-pron .pt{display:grid;gap:1px;min-width:0}
+.a-pron .pt b{font-family:var(--head);font-size:14px;font-weight:700;color:light-dark(#11706e,#7fe0de)}
+.a-pron .pw{font-family:var(--head);font-size:19px;font-weight:700;color:var(--ink);line-height:1.2}
+.a-pron .pn{font-size:15px;line-height:1.35;color:var(--ink)}
+.a-mecol .a-pron{margin-top:4px;font-size:14px}
+.a-mecol .a-pron .pn{font-size:14px}
+.a-vnow{display:grid;gap:2px;border-radius:12px;padding:10px 12px;border:1.5px solid;margin-bottom:8px;font-size:14px;line-height:1.4;color:var(--ink)}
+.a-vnow b{font-family:var(--head);font-size:16px}
+.a-vnow.ok{background:color-mix(in srgb,var(--ok) 12%,var(--card));border-color:color-mix(in srgb,var(--ok) 50%,transparent)}
+.a-vnow.warn{background:color-mix(in srgb,var(--gold) 18%,var(--card));border-color:var(--gold)}
+.a-offnote{padding:10px 12px;font-size:14px;line-height:1.4}
+.a-offnote .a-btn{display:inline-flex;align-items:center;gap:6px;margin-top:6px;min-height:44px}
+.a-offnote .a-btn svg{width:18px;height:18px}
+`;
+  document.head.appendChild(st);
+}
 
 /* ---------- boot ---------- */
 rebuildItems();

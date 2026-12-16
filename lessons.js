@@ -12,6 +12,7 @@ window.LESSONS = [
   { type: 'tip', title: 'An "h" means a puff of air', text: 'bh, kh, chh, th, dh: say the first letter with a little breath after it. bhalo is b + breath, never "valo".', examples: [x('ভালো', 'bhalo', 'good, fine'), x('খান', 'khan', 'eat (polite)'), x('আছি', 'achhi', 'I am (doing)')] },
   { type: 'tip', title: 'Capital T and D, and the tilde', text: 'A capital T or D: curl the tongue back (Taka). Small t and d touch the teeth (tumi, din). A tilde (ã) means say the vowel through your nose.', examples: [x('টাকা', 'Taka', 'money (taka)'), x('তুমি', 'tumi', 'you (friendly)'), x('হ্যাঁ', 'hã', 'yes')] },
   { type: 'vocab', items: ids(1, 6) },
+  { type: 'culture', title: 'Many faiths, one neighbourhood', text: 'About nine in ten people in Bangladesh are Muslim, and Hindu, Buddhist, Christian and indigenous communities live here too. So greetings, festivals and food customs vary from family to family, and these culture cards point out the differences as you go.', sources: [{ name: 'Wikipedia: Religion in Bangladesh (2022 census, Bangladesh Bureau of Statistics)', url: 'https://en.wikipedia.org/wiki/Religion_in_Bangladesh' }, { name: 'Banglapedia: Customs and Traditions', url: 'https://en.banglapedia.org/index.php/Customs_and_Traditions' }] },
   { type: 'grammar', title: 'No word for "am" or "is"', text: 'In Bangla you simply drop "am / is / are" in short sentences: "ami bhalo" is literally "I fine", and it is a perfect sentence. To say how you are doing, Bangla adds achhi ("I am, I\'m doing"): bhalo achhi = I\'m doing well. Asking someone else uses achhen: kemon achhen?', pattern: 'ami + bhalo  =  I (am) fine', examples: [x('আমি ভালো।', 'ami bhalo.', 'I am fine.'), x('চা ভালো।', 'cha bhalo.', 'The tea is good.'), x('ভালো আছি।', 'bhalo achhi.', "I'm doing well.")] },
   { type: 'dialogue', title: 'Didi stops by your new stall', lines: [
     l('didi', 'আসসালামু আলাইকুম!', 'assalamu alaikum!', 'Hello!'),
@@ -27,6 +28,7 @@ window.LESSONS = [
 { day: 2, title: 'Names, yes and no, and a cup of tea', goal: 'By the end you can ask a name, give yours, and serve one cup of tea.', minutes: 5, cards: [
   { type: 'intro', text: 'Today Rahim, a rickshaw driver, wants tea. You need two things: names and a polite way to ask for something.' },
   { type: 'vocab', items: ids(2, 7) },
+  { type: 'culture', title: 'The tea stall', text: 'A 2021 national survey counted about 344,000 roadside tea stalls (Tong) in Bangladesh. Office workers, students and rickshaw drivers stop for a cup and a long, wandering chat, called aDDa.', sources: [{ name: 'The Daily Star: Seven unique facts about tea culture in Bangladesh', url: 'https://www.thedailystar.net/news/bangladesh/news/seven-unique-facts-about-tea-culture-bangladesh-3626521' }, { name: 'Prothom Alo: A cup of tea and a thousand conversations', url: 'https://en.prothomalo.com/lifestyle/izzwdh2cv2' }] },
   { type: 'grammar', title: '"ki" asks "what"', text: 'Put "ki" where the answer goes, usually near the end. "amar" means my, "apnar" means your (polite). Again no "is".', pattern: 'apnar nam ki?  →  amar nam ___', examples: [x('আপনার নাম কী?', 'apnar nam ki?', "What's your name?"), x('আমার নাম রাহিম।', 'amar nam rahim.', 'My name is Rahim.'), x('এটা কী?', 'eTa ki?', 'What is this?')] },
   { type: 'grammar', title: 'Asking politely with "din"', text: '"din" is the polite "please give". Put the thing first, then "din". Bangla rarely uses "please" as a word; the verb ending is what makes it polite.', pattern: '[thing] + din', examples: [x('এক কাপ চা দিন।', 'aek kap cha din.', 'One cup of tea, please.'), x('পানি দিন।', 'pani din.', 'Water, please.')] },
   { type: 'dialogue', title: 'Rahim at the counter', lines: [
@@ -42,6 +44,7 @@ window.LESSONS = [
 { day: 3, title: 'Counting to five, and "please say it again"', goal: 'By the end you can count 1 to 5 and slow a fast talker down.', minutes: 5, cards: [
   { type: 'intro', text: 'Tuhin talks very fast. Survival phrases are your safety net: with them, you can never get completely lost in a conversation.' },
   { type: 'vocab', items: ids(3, 7) },
+  { type: 'culture', title: 'Right hand, please', text: 'When you hand over biscuits, money or a cup, use your right hand or both hands. Many people eat rice with the right hand too; the left is kept for washing.', sources: [{ name: 'Cultural Atlas: Bangladeshi Culture, Etiquette', url: 'https://theculturalatlas.org/bangladeshi-culture/bangladeshi-culture-etiquette' }, { name: 'CIEE: Bangladesh orientation guide', url: 'https://www.ciee.org/sites/default/files/documents/hsib-orientation/bangladesh.pdf' }] },
   { type: 'grammar', title: 'Counting things: add -Ta', text: 'When you count objects, add -Ta to the number. A few change a little: aek → ekTa, dui → duiTa, tin → tinTe, char → charTe, pãch → pãchTa. Then the thing.', pattern: '[number]-Ta + [thing]', examples: [x('একটা বিস্কুট', 'ekTa biskuT', 'one biscuit'), x('দুইটা বিস্কুট দিন।', 'duiTa biskuT din.', 'Two biscuits, please.'), x('পাঁচটা চা', 'pãchTa cha', 'five teas')] },
   { type: 'compare', title: 'Polite command endings', rows: [
     { a: x('বলুন', 'bolun', 'say (polite)'), b: x('বলবেন?', 'bolben?', 'would you say?'), note: '-un is a polite request; -ben? is even softer, like "would you".' },
@@ -59,6 +62,7 @@ window.LESSONS = [
 { day: 4, title: 'Introducing yourself', goal: 'By the end you can say where you are from, what you do and that you are learning Bangla.', minutes: 6, cards: [
   { type: 'intro', text: 'Level 1 starts. Bengalis ask about you early: where your home is, what you do. Today you learn the answers.' },
   { type: 'vocab', items: ids(4, 7) },
+  { type: 'culture', title: 'Students who stood up for Bangla', text: 'On 21 February 1952, police in Dhaka fired on students demanding Bangla as a state language, and several were killed. UNESCO later made 21 February International Mother Language Day, observed worldwide since 2000.', sources: [{ name: 'Banglapedia: Language Movement', url: 'https://en.banglapedia.org/index.php/Language_Movement' }, { name: 'Banglapedia: International Mother Language Day', url: 'https://en.banglapedia.org/index.php/International_Mother_Language_Day' }] },
   { type: 'grammar', title: 'Verb at the end', text: 'Bangla puts the verb last: "I Bangla learning". The ending of the verb shows who does it: ami → -i, apni → -en.', pattern: 'ami + [thing] + [verb-i]', examples: [x('আমি বাংলা শিখছি।', 'ami bangla shikhchhi.', "I'm learning Bangla."), x('আমি একটু বাংলা বলি।', 'ami ekTu bangla boli.', 'I speak a little Bangla.'), x('আপনি কী করেন?', 'apni ki koren?', 'What do you do?')] },
   { type: 'compare', title: 'Same verb, two people', rows: [
     { a: x('আমি করি', 'ami kori', 'I do'), b: x('আপনি করেন', 'apni koren', 'you do (polite)'), note: 'ami takes -i, apni takes -en.' },
@@ -75,8 +79,9 @@ window.LESSONS = [
 { day: 5, title: 'Family: who do you have?', goal: 'By the end you can ask about someone’s family and talk about yours.', minutes: 6, cards: [
   { type: 'intro', text: 'Family comes up in almost every first conversation in Bangladesh. Khala from upstairs will ask, so get ready.' },
   { type: 'vocab', items: ids(5, 7) },
+  { type: 'culture', title: 'Families live close', text: 'Especially in villages, one household often spans several generations: parents, unmarried children, married sons with their families, sometimes grandparents. In cities many families now live as smaller units, but relatives stay close.', sources: [{ name: 'Cultural Atlas: Bangladeshi Culture, Family', url: 'https://theculturalatlas.org/bangladeshi-culture/bangladeshi-culture-family' }, { name: 'Banglapedia: Family', url: 'https://en.banglapedia.org/index.php/Family' }] },
   { type: 'grammar', title: '"have" = achhe', text: 'Bangla has no verb "to have". You say "my brother exists": amar + [person] + achhe. "Not have" is nei.', pattern: 'amar + [thing] + achhe / nei', examples: [x('আমার এক ভাই আছে।', 'amar aek bhai achhe.', 'I have a brother.'), x('আমার বোন নেই।', 'amar bon nei.', "I don't have a sister."), x('আপনার ছেলেমেয়ে আছে?', 'apnar chhelemeye achhe?', 'Do you have children?')] },
-  { type: 'grammar', title: '"of" = -r / -er', text: 'Add -r after a vowel or -er after a consonant to say whose: ma → mar (mother\'s), Rahim → Rahimer.', pattern: '[person]-r / -er + [thing]', examples: [x('মায়ের নাম', 'mayer nam', "mother's name"), x('রাহিমের রিকশা', 'rahimer rikshа'.replace('а','a'), "Rahim's rickshaw"), x('আমার মেয়ের বাচ্চা', 'amar meyer bachcha', "my daughter's baby")] },
+  { type: 'grammar', title: '"of" = -r / -er', text: 'Add -r after a vowel or -er after a consonant to say whose: ma → mar (mother\'s), Rahim → Rahimer.', pattern: '[person]-r / -er + [thing]', examples: [x('মায়ের নাম', 'mayer nam', "mother's name"), x('রাহিমের রিকশা', 'rahimer riksha', "Rahim's rickshaw"), x('আমার মেয়ের বাচ্চা', 'amar meyer bachcha', "my daughter's baby")] },
   { type: 'dialogue', title: 'Khala wants milk tea', lines: [
     l('khala', 'কী খবর? এক কাপ দুধ চা দিন।', 'ki khobor? aek kap dudh cha din.', "What's new? A cup of milk tea, please."),
     l('you', 'জি। আপনার বাড়িতে কে কে আছে?', 'ji. apnar baRite ke ke achhe?', 'Sure. Who is in your family?'),
@@ -89,6 +94,7 @@ window.LESSONS = [
 { day: 6, title: 'What you like', goal: 'By the end you can say what you like and ask others.', minutes: 5, cards: [
   { type: 'intro', text: 'Liking things is said "backwards" in Bangla: the thing feels good TO you. Once you get it, it is one of the most useful patterns in the language.' },
   { type: 'vocab', items: ids(6, 7) },
+  { type: 'culture', title: 'Lungi and panjabi', text: 'Many men wear a lungi, a sewn cotton wrap, for daily life and at home, and a long panjabi shirt for festivals and cultural events. Workers like Rahim often tie a cotton gamchha round the head against sun and sweat.', sources: [{ name: 'Banglapedia: Dress', url: 'https://en.banglapedia.org/index.php/Dress' }, { name: 'The Daily Star: The life cycle of gamcha', url: 'https://www.thedailystar.net/lifestyle/cover-story/the-life-cycle-gamcha-1566922' }] },
   { type: 'grammar', title: 'amar ... bhalo lage', text: 'Literally "to me, [thing] feels good". The person takes -r (amar, apnar) and the verb "lage" never changes.', pattern: 'amar + [thing] + bhalo lage', examples: [x('আমার চা ভালো লাগে।', 'amar cha bhalo lage.', 'I like tea.'), x('আপনার কী ভালো লাগে?', 'apnar ki bhalo lage?', 'What do you like?'), x('আমার মাছ ভালো লাগে না।', 'amar machh bhalo lage na.', "I don't like fish.")] },
   { type: 'compare', title: 'Two ways to like', rows: [
     { a: x('আমার চা ভালো লাগে', 'amar cha bhalo lage', 'I like tea'), b: x('আমার চা পছন্দ', 'amar cha pochhondo', 'tea is my favourite / I like tea'), note: 'Both work. "pochhondo" sounds like "my choice".' },
@@ -109,6 +115,7 @@ window.LESSONS = [
     { a: x('আমি ভালো', 'ami bhalo', 'I (am) fine'), b: x('আপনার নাম কী?', 'apnar nam ki?', "what's your name?"), note: 'No "is"; ki for questions.' },
     { a: x('আমি করি', 'ami kori', 'I do'), b: x('আপনি করেন', 'apni koren', 'you do'), note: 'Verb last, ending shows the person.' },
     { a: x('আমার ভাই আছে', 'amar bhai achhe', 'I have a brother'), b: x('আমার চা ভালো লাগে', 'amar cha bhalo lage', 'I like tea'), note: 'Both start with amar.' } ] },
+  { type: 'culture', title: 'Guests come first', text: 'Hosts nearly always offer guests tea and snacks, and a visitor at mealtime is usually invited to eat. You may say no, but expect a kind "ekTu khan" (just have a little) more than once.', sources: [{ name: 'CIEE: Bangladesh orientation guide', url: 'https://www.ciee.org/sites/default/files/documents/hsib-orientation/bangladesh.pdf' }, { name: 'Cultural Atlas: Bangladeshi Culture, Etiquette', url: 'https://theculturalatlas.org/bangladeshi-culture/bangladeshi-culture-etiquette' }, { name: 'The Daily Star: Have you eaten? Finding echoes of China in Bangladesh', url: 'https://online92.thedailystar.net/slow-reads/wisdom/news/have-you-eaten-finding-echoes-china-bangladesh-4194961' }] },
   { type: 'dialogue', title: 'Preview: the welcome party', lines: [
     l('didi', 'সবাই এসেছে! নিজের সম্পর্কে একটু বলুন।', 'shobai eshechhe! nijer shomporke ekTu bolun.', "Everyone's here! Tell us a little about yourself."),
     l('you', 'আসসালামু আলাইকুম। আমার নাম মোমো। আমি আমেরিকা থেকে এসেছি।', 'assalamu alaikum. amar nam momo. ami amerika theke eshechhi.', "Hello. My name is Momo. I'm from America."),
@@ -120,6 +127,7 @@ window.LESSONS = [
 { day: 8, title: 'tumi: talking to friends, and your first price', goal: 'By the end you can switch to friendly "tumi" and say a price in Taka.', minutes: 6, cards: [
   { type: 'intro', text: 'Week 2 is market week. Babul the vegetable seller is your age and treats you like a friend, so he uses "tumi", the friendly you.' },
   { type: 'vocab', items: ids(8, 7) },
+  { type: 'culture', title: 'Tea from Sylhet', text: 'Bangladesh grows its own tea, mostly on estates in Moulvibazar, Habiganj, Sylhet and Chattogram. Commercial growing in Sylhet began in 1857, and the country is now the world\'s 12th-largest tea producer.', sources: [{ name: 'The Daily Star: Seven unique facts about tea culture in Bangladesh', url: 'https://www.thedailystar.net/news/bangladesh/news/seven-unique-facts-about-tea-culture-bangladesh-3626521' }] },
   { type: 'compare', title: 'apni (polite) vs tumi (friendly)', rows: [
     { a: x('আপনি কেমন আছেন?', 'apni kemon achhen?', 'how are you? (polite)'), b: x('তুমি কেমন আছো?', 'tumi kemon achho?', 'how are you? (friendly)'), note: 'apni → -en, tumi → -o.' },
     { a: x('আপনি চা খাবেন?', 'apni cha khaben?', 'will you have tea?'), b: x('তুমি চা খাবে?', 'tumi cha khabe?', 'will you have tea?'), note: 'Use apni with elders and strangers; tumi with friends your age.' },
@@ -137,6 +145,7 @@ window.LESSONS = [
 { day: 9, title: 'Bargaining at the market', goal: 'By the end you can say "too expensive", bargain, and buy or say no.', minutes: 6, cards: [
   { type: 'intro', text: 'Bargaining is normal at markets in Bangladesh, and doing it in Bangla gets you a smile and a better price.' },
   { type: 'vocab', items: ids(9, 7) },
+  { type: 'culture', title: 'The weekly haT', text: 'Besides daily bajar markets, rural areas have the haT: an open-air market held on fixed days, often once to three times a week. It is also a meeting place, and many towns grew up around one.', sources: [{ name: 'Wikipedia: Haat bazaar', url: 'https://en.wikipedia.org/wiki/Haat' }] },
   { type: 'grammar', title: '"not" goes after the verb', text: 'To make a sentence negative, put "na" AFTER the verb. "lagbe" (will be needed) becomes "lagbe na" (no need).', pattern: '[verb] + na', examples: [x('লাগবে না।', 'lagbe na.', "I don't need it."), x('আমি চা খাই না।', 'ami cha khai na.', "I don't drink tea."), x('আমি এটা নেবো না।', 'ami eTa nebo na.', "I won't take this.")] },
   { type: 'compare', title: 'Polite requests', rows: [
     { a: x('কম করুন', 'kom korun', 'lower it (polite)'), b: x('একটু কম করুন', 'ekTu kom korun', 'lower it a little'), note: '"ekTu" (a little) softens any request.' },
@@ -155,6 +164,7 @@ window.LESSONS = [
 { day: 10, title: 'Numbers 6 to 10 and "how many?"', goal: 'By the end you can count to ten and order several of something.', minutes: 5, cards: [
   { type: 'intro', text: 'Tuhin brings his whole class. Time to count higher and talk about groups: we, everyone.' },
   { type: 'vocab', items: ids(10, 7) },
+  { type: 'culture', title: 'A sweet for every town', text: 'Many towns are famous for one sweet: chomchom from Porabari in Tangail, doi (sweet yoghurt) from Bogura, monDa from Muktagachha. Boxes of mishTi are shared for births, weddings and good exam results.', sources: [{ name: 'Banglapedia: Sweetmeats', url: 'https://en.banglapedia.org/index.php/Sweetmeats' }] },
   { type: 'grammar', title: 'koyTa? = how many?', text: 'Ask "koyTa?" for objects. Answer with number + -Ta: chhoyTa, shatTa, aTTa, noyTa, doshTa.', pattern: 'koyTa [thing]?  →  [number]-Ta [thing]', examples: [x('কয়টা বিস্কুট লাগবে?', 'koyTa biskuT lagbe?', 'How many biscuits do you need?'), x('সাতটা বিস্কুট দিন।', 'shatTa biskuT din.', 'Seven biscuits, please.'), x('দশটা চা।', 'doshTa cha.', 'Ten teas.')] },
   { type: 'compare', title: 'People counter: -jon', rows: [
     { a: x('কয়টা?', 'koyTa?', 'how many (things)?'), b: x('কয়জন?', 'koyjon?', 'how many (people)?'), note: 'Use -jon for people.' },
@@ -171,6 +181,7 @@ window.LESSONS = [
 { day: 11, title: 'Hungry, thirsty, tired', goal: 'By the end you can say how you feel and offer food and water.', minutes: 5, cards: [
   { type: 'intro', text: 'Feelings like hunger "happen to you" in Bangla, just like liking things. Rina is up late studying and needs food.' },
   { type: 'vocab', items: ids(11, 7) },
+  { type: 'culture', title: 'Iftar at sunset', text: 'During Ramadan many Muslims fast from before dawn to sunset, then break the fast at iftar, often with dates and a cool drink, while roadside stalls sell iftar treats. The month ends with Eid ul-Fitr, when many city people travel home to their villages.', sources: [{ name: 'Banglapedia: Ramadan', url: 'https://en.banglapedia.org/index.php/Ramadan' }, { name: 'Banglapedia: Eid-ul Fitr', url: 'https://en.banglapedia.org/index.php/Eid-ul_Fitr' }] },
   { type: 'grammar', title: 'amar ... peyechhe', text: 'Hunger and thirst "have come" to you: amar khide peyechhe (to me hunger has come). The person takes -r.', pattern: 'amar + khide / teshTa + peyechhe', examples: [x('আমার খিদে পেয়েছে।', 'amar khide peyechhe.', "I'm hungry."), x('আপনার তেষ্টা পেয়েছে?', 'apnar teshTa peyechhe?', 'Are you thirsty?'), x('আমি ক্লান্ত।', 'ami klanto.', "I'm tired.")] },
   { type: 'compare', title: 'Polite offers and asks', rows: [
     { a: x('কী খাবেন?', 'ki khaben?', 'what will you have?'), b: x('কী খাবে?', 'ki khabe?', 'what will you have? (tumi)'), note: '-ben for apni, -be for tumi.' },
@@ -187,6 +198,7 @@ window.LESSONS = [
 { day: 12, title: 'Ordering lunch and paying', goal: 'By the end you can order a meal, ask for less spice and handle the bill.', minutes: 6, cards: [
   { type: 'intro', text: 'Lunch rush! Rice and lentils (bhat-Dal) is the heart of a Bangladeshi meal, and most people want to control the spice.' },
   { type: 'vocab', items: ids(12, 7) },
+  { type: 'culture', title: 'Fish and rice', text: 'An old saying, "machhe bhate bangali", means a Bengali is made of fish and rice. Great rivers like the Padma (Ganges), Jamuna and Meghna made fish such as ilish and rui an everyday food.', sources: [{ name: 'Dhaka Tribune: The story behind "maache bhathe Bengali"', url: 'https://www.dhakatribune.com/business/330560/flavours-of-bengal-the-story-behind-maache' }] },
   { type: 'grammar', title: 'The "the" ending: -Ta', text: 'Add -Ta to a noun to mean "the" (that specific one): bil → bilTa (the bill), cha → chaTa (the tea).', pattern: '[thing]-Ta + din', examples: [x('বিলটা দিন।', 'bilTa din.', 'The bill, please.'), x('চাটা খুব মজা।', 'chaTa khub moja.', 'The tea is really tasty.'), x('ভাত আর ডাল দিন।', 'bhat ar Dal din.', 'Rice and lentils, please.')] },
   { type: 'compare', title: 'Bigger numbers', rows: [
     { a: x('বিশ', 'bish', '20'), b: x('ত্রিশ', 'trish', '30'), note: 'Learn the tens first.' },
@@ -203,6 +215,7 @@ window.LESSONS = [
 { day: 13, title: 'Age, home, and respecting elders', goal: 'By the end you can ask an elder’s age politely and say where you live.', minutes: 5, cards: [
   { type: 'intro', text: 'Dadu is in his eighties. With elders, always use apni. Today: where people live, and how old they are.' },
   { type: 'vocab', items: ids(13, 7) },
+  { type: 'culture', title: 'Greeting an elder', text: 'Many Muslims greet an elder with "assalamu alaikum" and the right hand raised to the forehead; many Hindus say "nomoshkar" with folded palms. The eldest people of a family are shown special respect and consulted on big decisions.', sources: [{ name: 'Banglapedia: Customs and Traditions', url: 'https://en.banglapedia.org/index.php/Customs_and_Traditions' }, { name: 'Banglapedia: Kinship', url: 'https://en.banglapedia.org/index.php/Kinship' }] },
   { type: 'grammar', title: 'In / at: -e, -y, -te', text: 'Add -e (after a consonant) or -y / -te (after a vowel) to a place to mean "in": Dhaka → Dhakay, gram → grame, baRi → baRite.', pattern: 'ami + [place]-e/-y + thaki', examples: [x('আমি ঢাকায় থাকি।', 'ami Dhakay thaki.', 'I live in Dhaka.'), x('আমার নানি গ্রামে থাকেন।', 'amar nani grame thaken.', 'My grandmother lives in the village.'), x('আপনি কোথায় থাকেন?', 'apni kothay thaken?', 'Where do you live?')] },
   { type: 'compare', title: 'Age', rows: [
     { a: x('আপনার বয়স কত?', 'apnar boyosh koto?', 'how old are you?'), b: x('আমার বয়স ত্রিশ বছর', 'amar boyosh trish bochhor', "I'm thirty years old"), note: 'Literally "my age is thirty years".' },
@@ -225,6 +238,7 @@ window.LESSONS = [
   { type: 'compare', title: 'Saying no', rows: [
     { a: x('লাগবে', 'lagbe', 'needed'), b: x('লাগবে না', 'lagbe na', 'not needed'), note: 'na after the verb.' },
     { a: x('আমি খাই', 'ami khai', 'I eat'), b: x('আমি খাই না', 'ami khai na', "I don't eat"), note: '' } ] },
+  { type: 'culture', title: 'Everyone is bhai or apa', text: 'Strangers are often addressed like family: "bhai" (brother) for a man, "apa" or "apu" (sister) for a woman, even when bargaining or asking the way. Older people may become "khala" (auntie) or "chacha" (uncle).', sources: [{ name: 'Five College Center for World Languages: Greetings and partings in Bangladesh', url: 'https://www.langmedia.fivecolleges.edu/resources/bangladesh/basic-communications/greetings-and-partings' }, { name: 'Cultural Atlas: Bangladeshi Culture, Greetings', url: 'https://theculturalatlas.org/bangladeshi-culture/bangladeshi-culture-greetings' }, { name: 'Banglapedia: Kinship', url: 'https://en.banglapedia.org/index.php/Kinship' }, { name: 'The Daily Star: How to address whom in Bangla', url: 'https://www.thedailystar.net/news/how-to-address-whom-in-bangla' }] },
   { type: 'dialogue', title: 'Preview: rush hour', lines: [
     l('babul', 'ভাই, তাড়াতাড়ি! দুইটা দুধ চা আর একটা রং চা!', 'bhai, taRataRi! duiTa dudh cha ar ekTa rong cha!', 'Quick, brother! Two milk teas and one black tea!'),
     l('you', 'আচ্ছা। মোট চল্লিশ টাকা।', 'achchha. moT chollish Taka.', 'OK. Forty Taka in total.'),
@@ -236,6 +250,7 @@ window.LESSONS = [
 { day: 15, title: 'Directions: left, right, straight', goal: 'By the end you can ask where something is and follow directions.', minutes: 6, cards: [
   { type: 'intro', text: 'Week 3, and bad news: the stall may have to move. You need to find a new place, so today is all about where things are.' },
   { type: 'vocab', items: ids(15, 7) },
+  { type: 'culture', title: 'Shoes off', text: 'People take their shoes off before entering mosques and temples, and usually before walking on the rugs inside a home. Look for the row of sandals at the door and add yours.', sources: [{ name: 'CIEE: Bangladesh orientation guide', url: 'https://www.ciee.org/sites/default/files/documents/hsib-orientation/bangladesh.pdf' }, { name: 'Wikipedia: Removal of footwear indoors', url: 'https://en.wikipedia.org/wiki/Removal_of_footwear_indoors' }] },
   { type: 'grammar', title: 'Where-words go after the place', text: 'Bangla uses "after-words": the place first, then pashe (next to), kachhe (near), shamne (in front). The place takes -r/-er.', pattern: '[place]-er + pashe / kachhe / shamne', examples: [x('মসজিদের পাশে', 'mosjider pashe', 'next to the mosque'), x('বাজারের কাছে', 'bajarer kachhe', 'near the market'), x('দোকানের সামনে', 'dokaner shamne', 'in front of the shop')] },
   { type: 'compare', title: 'Directions', rows: [
     { a: x('ডানে যান', 'Dane jan', 'go right'), b: x('বাঁয়ে যান', 'bãye jan', 'go left'), note: 'jan = go (polite command).' },
@@ -252,6 +267,7 @@ window.LESSONS = [
 { day: 16, title: 'Big news: the everyday past', goal: 'By the end you can share and react to news that just happened.', minutes: 6, cards: [
   { type: 'intro', text: 'Khala\'s grandson is born! To talk about news you need the "has happened" past, the most common past tense in speech.' },
   { type: 'vocab', items: ids(16, 7) },
+  { type: 'culture', title: 'shaRi and salwar kameez', text: 'Many women wear a shaRi (sari) for festivals, weddings and work, while the salwar kameez with an oRna (scarf) is everyday wear for many students and working women. Some Muslim women also choose a hijab or burqa.', sources: [{ name: 'Banglapedia: Dress', url: 'https://en.banglapedia.org/index.php/Dress' }, { name: 'UNESCO: Traditional art of Jamdani weaving (2013)', url: 'https://ich.unesco.org/en/RL/traditional-art-of-jamdani-weaving-00879' }, { name: 'The Daily Star: What women wear', url: 'https://www.thedailystar.net/shout/news/what-women-wear-2979406' }, { name: 'CIEE: Bangladesh orientation guide', url: 'https://www.ciee.org/sites/default/files/documents/hsib-orientation/bangladesh.pdf' }] },
   { type: 'grammar', title: 'Has done: -echhi / -echhen', text: 'For things that just happened (or "have happened"), the ending is -echhi (I) and -echhen (you, polite). hoyechhe = has happened.', pattern: 'ami + [verb]-echhi', examples: [x('আমি মিষ্টি এনেছি।', 'ami mishTi enechhi.', "I've brought sweets."), x('বাচ্চা হয়েছে!', 'bachcha hoyechhe!', 'The baby has been born!'), x('আপনি খেয়েছেন?', 'apni kheyechhen?', 'Have you eaten?')] },
   { type: 'compare', title: 'Asking when', rows: [
     { a: x('কখন?', 'kokhon?', 'when?'), b: x('কখন হলো?', 'kokhon holo?', 'when did it happen?'), note: '' },
@@ -268,6 +284,7 @@ window.LESSONS = [
 { day: 17, title: 'Taking a rickshaw', goal: 'By the end you can hire a rickshaw, agree the fare and tell the driver where to stop.', minutes: 6, cards: [
   { type: 'intro', text: 'Rickshaws are how Dhaka moves. The driver is "mama". You ask if he will go first, THEN agree on the price before you sit down.' },
   { type: 'vocab', items: ids(17, 7) },
+  { type: 'culture', title: 'Rickshaw art', text: 'Dhaka\'s cycle rickshaws are painted with flowers, birds, film stars, heroes and village scenes. In 2023 UNESCO listed rickshaws and rickshaw painting in Dhaka as intangible cultural heritage of humanity.', sources: [{ name: 'UNESCO: Rickshaws and rickshaw painting in Dhaka (2023)', url: 'https://ich.unesco.org/en/RL/rickshaws-and-rickshaw-painting-in-dhaka-01589' }, { name: 'Banglapedia: Rickshaw', url: 'https://en.banglapedia.org/index.php/Rickshaw' }] },
   { type: 'grammar', title: 'Commands: -un (polite)', text: 'Polite commands end in -un or -en: thamun (stop), cholun (let\'s go), bolun (say). With a rickshaw mama people also say the casual "rakhen".', pattern: '[verb]-un', examples: [x('এখানে থামুন।', 'ekhane thamun.', 'Stop here.'), x('চলুন যাই।', 'cholun jai.', "Let's go."), x('আস্তে চালান।', 'aste chalan.', 'Drive slowly.')] },
   { type: 'compare', title: 'Going to a place', rows: [
     { a: x('বাজারে যাবেন?', 'bajare jaben?', 'will you go to the market?'), b: x('ভাড়া কত?', 'bhaRa koto?', "what's the fare?"), note: 'Ask both before you get on.' },
@@ -285,6 +302,7 @@ window.LESSONS = [
 { day: 18, title: 'Yesterday and telling the time', goal: 'By the end you can say what you did yesterday and ask the time.', minutes: 6, cards: [
   { type: 'intro', text: 'Rina passed her exam! Stories about yesterday use the simple past. You will also learn to ask what time it is.' },
   { type: 'vocab', items: ids(18, 7) },
+  { type: 'culture', title: 'Six seasons, not four', text: 'The Bangla calendar has six seasons of about two months each, including grishsho (summer), borsha (the monsoon) and bosonto (spring). The monsoon brings roughly 70 to 85 percent of the year\'s rain.', sources: [{ name: 'Banglapedia: Season', url: 'https://en.banglapedia.org/index.php/Season' }] },
   { type: 'grammar', title: 'Simple past: -lam / -len', text: 'For finished events (yesterday, last week), use -lam (I) and -len (you, polite). Some verbs change: jai → gelam (I went).', pattern: 'ami + [verb]-lam', examples: [x('আমি পড়লাম।', 'ami poRlam.', 'I studied.'), x('গতকাল আমি বাজারে গেলাম।', 'gotokal ami bajare gelam.', 'Yesterday I went to the market.'), x('গতকাল কী করলেন?', 'gotokal ki korlen?', 'What did you do yesterday?')] },
   { type: 'compare', title: 'Two pasts', rows: [
     { a: x('আমি পাস করেছি', 'ami pash korechhi', 'I have passed'), b: x('আমি পড়লাম', 'ami poRlam', 'I studied'), note: '-echhi = just happened / has; -lam = finished story.' },
@@ -301,6 +319,7 @@ window.LESSONS = [
 { day: 19, title: 'Not feeling well', goal: 'By the end you can say you are unwell and give caring advice.', minutes: 5, cards: [
   { type: 'intro', text: 'Nusrat is exhausted and has a headache. Health phrases follow the same "to me" pattern you already know.' },
   { type: 'vocab', items: ids(19, 7) },
+  { type: 'culture', title: 'piTha season', text: 'In winter, after the rice harvest, date-palm juice and molasses arrive and many families make piTha: rice cakes like steamed bhapa piTha and chitoi piTha. Banglapedia calls winter piTha the most delicious of all.', sources: [{ name: 'Banglapedia: Pitha', url: 'https://en.banglapedia.org/index.php/Pitha' }] },
   { type: 'grammar', title: 'Giving advice: polite commands', text: 'The polite command ends in -n / -un: khan (have, eat), dekhan (show, see a doctor), thakben (stay, future-polite: "take care").', pattern: '[thing] + [verb]-n', examples: [x('আদা চা খান।', 'ada cha khan.', 'Have some ginger tea.'), x('ডাক্তার দেখান।', 'DakTar dekhan.', 'See a doctor.'), x('ভালো থাকবেন।', 'bhalo thakben.', 'Take care.')] },
   { type: 'compare', title: 'How you feel', rows: [
     { a: x('আমার শরীর ভালো না', 'amar shorir bhalo na', "I don't feel well"), b: x('আমার মাথা ব্যথা', 'amar matha byatha', 'I have a headache'), note: 'Literally "my body isn\'t good", "my head pain".' },
@@ -317,6 +336,7 @@ window.LESSONS = [
 { day: 20, title: 'Keeping a story going', goal: 'By the end you can follow a story and say what you think.', minutes: 5, cards: [
   { type: 'intro', text: 'Dadu loves telling stories. Little reaction words keep a conversation alive, even when you only understand half.' },
   { type: 'vocab', items: ids(20, 7) },
+  { type: 'culture', title: 'Victory Day', text: 'Elders like Dadu remember 1971: on 16 December that year Pakistani forces surrendered in Dhaka, and Bangladesh marks the day as Victory Day (bijoy dibosh). People lay flowers at the National Memorial in Savar.', sources: [{ name: 'Banglapedia: National Days', url: 'https://en.banglapedia.org/index.php/National_Days' }] },
   { type: 'grammar', title: 'Linking ideas: tarpor, karon, tai', text: 'tarpor = after that; karon = because; tai = so. Put them at the start of the second part.', pattern: '[idea], karon [reason]', examples: [x('আমি খুশি, কারণ চা ভালো।', 'ami khushi, karon cha bhalo.', "I'm happy because the tea is good."), x('তারপর কী হলো?', 'tarpor ki holo?', 'Then what happened?'), x('বৃষ্টি হলো, তাই আমি এলাম না।', 'brishTi holo, tai ami elam na.', "It rained, so I didn't come.")] },
   { type: 'compare', title: 'Reaction words', rows: [
     { a: x('তাই নাকি?', 'tai naki?', 'is that so?'), b: x('সত্যি?', 'shotti?', 'really?'), note: 'Use these every few sentences.' },
@@ -337,6 +357,7 @@ window.LESSONS = [
     { a: x('আমি করেছি', 'ami korechhi', 'I have done'), b: x('আমি করলাম', 'ami korlam', 'I did'), note: 'Two pasts.' },
     { a: x('কয়টা বাজে?', 'koyTa baje?', 'what time is it?'), b: x('ভাড়া কত?', 'bhaRa koto?', "what's the fare?"), note: '' } ] },
   { type: 'grammar', title: 'Giving directions in steps', text: 'Chain directions with "tarpor" (then). End with near or far.', pattern: '[direction] jan, tarpor [direction]. [place] kachhe / dure', examples: [x('সোজা যান, তারপর বাঁয়ে।', 'shoja jan, tarpor bãye.', 'Go straight, then left.'), x('জাদুঘর বেশি দূরে না।', 'jadughor beshi dure na.', "The museum isn't far."), x('রিকশায় যান।', 'rikshay jan.', 'Go by rickshaw.')] },
+  { type: 'culture', title: 'Durga Puja', text: 'Durga Puja, in autumn, is the most popular festival of Bengali Hindus, with images of the goddess in decorated pandals open to all. On the tenth day the images are carried to rivers and ponds; in Dhaka, to the Buriganga.', sources: [{ name: 'Banglapedia: Durga Puja', url: 'https://en.banglapedia.org/index.php/Durga_Puja' }] },
   { type: 'dialogue', title: 'Preview: the lost tourist', lines: [
     l('tourist', 'মাফ করবেন... আমি হারিয়ে গেছি। জাদুঘর কোথায়?', 'maf korben... ami hariye gechhi. jadughor kothay?', "Excuse me... I'm lost. Where is the museum?"),
     l('you', 'চিন্তা করবেন না। সোজা যান, তারপর ডানে।', 'chinta korben na. shoja jan, tarpor Dane.', "Don't worry. Go straight, then right."),
@@ -348,6 +369,7 @@ window.LESSONS = [
 { day: 22, title: 'Talking about plans: the future', goal: 'By the end you can say what you will do and ask about plans.', minutes: 6, cards: [
   { type: 'intro', text: 'The stall stays! Week 4 is festival prep for Pohela Boishakh, the Bengali New Year. Plans need the future tense.' },
   { type: 'vocab', items: ids(22, 7) },
+  { type: 'culture', title: 'New Year at dawn', text: 'On Pohela Boishakh (14 April) crowds gather at dawn under the banyan tree in Ramna Park, Dhaka, where Chhayanaut singers welcome the new year. Many traders open a new account book, the halkhata, and offer customers sweets.', sources: [{ name: 'Banglapedia: Pahela Baishakh', url: 'https://en.banglapedia.org/index.php/Pahela_Baishakh' }] },
   { type: 'grammar', title: 'Future: -bo / -ben', text: 'Add -bo for "I will" and -ben for "you will" (polite), -be for tumi. jabo = I will go, korben = you will do.', pattern: 'ami + [verb]-bo', examples: [x('আমি মেলায় যাবো।', 'ami melay jabo.', "I'll go to the fair."), x('কাল কী করবেন?', 'kal ki korben?', 'What will you do tomorrow?'), x('আমরা দোকান সাজাবো।', 'amra dokan shajabo.', "We'll decorate the stall.")] },
   { type: 'compare', title: 'Now, past, future', rows: [
     { a: x('আমি যাই', 'ami jai', 'I go'), b: x('আমি যাবো', 'ami jabo', 'I will go'), note: '' },
@@ -365,6 +387,7 @@ window.LESSONS = [
 { day: 23, title: 'Need, but, then', goal: 'By the end you can say what you need, add "but", and close a deal.', minutes: 5, cards: [
   { type: 'intro', text: 'Shopping for the festival. You already know "lagbe" from saying no; today you use it to say what you need.' },
   { type: 'vocab', items: ids(23, 7) },
+  { type: 'culture', title: 'Jamdani', text: 'Jamdani is a fine, sheer cotton cloth handwoven around Dhaka, with the patterns made right on the loom, slowly and by hand. It is mostly made into saris, and UNESCO listed the weaving art in 2013.', sources: [{ name: 'UNESCO: Traditional art of Jamdani weaving (2013)', url: 'https://ich.unesco.org/en/RL/traditional-art-of-jamdani-weaving-00879' }] },
   { type: 'grammar', title: 'amar ... lagbe = I need', text: 'Another "to me" pattern: amar + [thing] + lagbe (to me, it will be needed).', pattern: 'amar + [thing] + lagbe', examples: [x('আমার মাছ লাগবে।', 'amar machh lagbe.', 'I need fish.'), x('আপনার কী লাগবে?', 'apnar ki lagbe?', 'What do you need?'), x('এটা মেলার জন্য।', 'eTa melar jonno.', 'This is for the fair.')] },
   { type: 'compare', title: 'kintu and tahole', rows: [
     { a: x('ইলিশ ভালো, কিন্তু দাম বেশি', 'ilish bhalo, kintu dam beshi', 'hilsa is good, but expensive'), b: x('তাহলে আমি এটা নেবো', 'tahole ami eTa nebo', "then I'll take this"), note: 'kintu = but; tahole = then / in that case.' } ] },
@@ -382,6 +405,7 @@ window.LESSONS = [
 { day: 24, title: 'If ... then, and encouraging a friend', goal: 'By the end you can make "if" sentences and cheer someone on.', minutes: 6, cards: [
   { type: 'intro', text: 'Tuhin has stage fright before singing at the fair. Use tumi with a child, plus a new pattern: if ... then.' },
   { type: 'vocab', items: ids(24, 7) },
+  { type: 'culture', title: 'Baul songs', text: 'Bauls are wandering mystic singers in rural Bangladesh who sing about finding God within the human body, often with a one-string ektara. UNESCO lists Baul songs as intangible cultural heritage of humanity.', sources: [{ name: 'UNESCO: Baul songs', url: 'https://ich.unesco.org/en/RL/baul-songs-00107' }] },
   { type: 'grammar', title: 'jodi ... tahole', text: '"jodi" (if) starts the condition, "tahole" (then) starts the result. The verbs are often present or future.', pattern: 'jodi [condition], tahole [result]', examples: [x('যদি ভালো গাও, তাহলে মিষ্টি পাবে।', 'jodi bhalo gao, tahole mishTi pabe.', "If you sing well, you'll get a sweet."), x('যদি বৃষ্টি হয়, তাহলে আমি আসবো না।', 'jodi brishTi hoy, tahole ami ashbo na.', "If it rains, I won't come."), x('তুমি পারবে।', 'tumi parbe.', 'You can do it.')] },
   { type: 'grammar', title: 'Do one thing and then another: -e', text: 'To say "having done X, do Y", put -e on the first verb: kheye ashi = having eaten, I come (I\'ll eat and come back).', pattern: '[verb1]-e + [verb2]', examples: [x('খেয়ে আসি।', 'kheye ashi.', "I'll eat and come back."), x('চা খেয়ে যান।', 'cha kheye jan.', 'Have tea before you go.')] },
   { type: 'dialogue', title: 'Tuhin’s stage fright', lines: [
@@ -396,6 +420,7 @@ window.LESSONS = [
 { day: 25, title: 'On the phone', goal: 'By the end you can handle a short phone call.', minutes: 5, cards: [
   { type: 'intro', text: 'Phone calls are hard in any language: no face, no gestures. A few fixed phrases make them manageable.' },
   { type: 'vocab', items: ids(25, 7) },
+  { type: 'culture', title: 'Gaye holud', text: 'A few days before a wedding, each family holds a gaye holud ("turmeric on the body"): mothers and elders, then friends, smear turmeric paste on the bride or groom for blessing and a golden glow. Women often sing teasing songs about the other family.', sources: [{ name: 'Banglapedia: Gaye Halud', url: 'https://en.banglapedia.org/index.php/Gaye_Halud' }, { name: 'The Daily Star: A Bangladeshi wedding journal', url: 'https://www.thedailystar.net/a-bangladeshi-wedding-journal-49457' }] },
   { type: 'grammar', title: 'Right now: -chhi (present continuous)', text: 'For something happening now, add -chhi (I) / -chhen (you): ashchhi = I\'m coming, bolchhen = you are speaking.', pattern: 'ami + [verb]-chhi', examples: [x('আমি আসছি।', 'ami ashchhi.', "I'm coming."), x('কে বলছেন?', 'ke bolchhen?', "Who's speaking?"), x('শুনতে পাচ্ছি না।', 'shunte pachchhi na.', "I can't hear you.")] },
   { type: 'compare', title: 'Phone phrases', rows: [
     { a: x('আমার দেরি হবে', 'amar deri hobe', "I'll be late"), b: x('আমি পরে ফোন করবো', 'ami pore phon korbo', "I'll call later"), note: '' },
@@ -412,6 +437,7 @@ window.LESSONS = [
 { day: 26, title: 'Opinions and blessings', goal: 'By the end you can compliment, bless and say who someone looks like.', minutes: 5, cards: [
   { type: 'intro', text: 'The baby has a name. Visiting a new baby has its own warm phrases: compliments, love and a blessing.' },
   { type: 'vocab', items: ids(26, 7) },
+  { type: 'culture', title: 'akd and biye', text: 'At a Muslim wedding the akd is the marriage contract: a kaji asks the couple, each says "kobul" (I accept), and the kabinnama is signed. Family blessings and the big biye feast follow; Hindu weddings have their own rites, like seven steps together.', sources: [{ name: 'Wikipedia: Bengali Muslim wedding', url: 'https://en.wikipedia.org/wiki/Bengali_Muslim_wedding' }, { name: 'Banglapedia: Marriage', url: 'https://en.banglapedia.org/index.php/Marriage' }, { name: 'The Daily Star: A Bangladeshi wedding journal', url: 'https://www.thedailystar.net/a-bangladeshi-wedding-journal-49457' }] },
   { type: 'grammar', title: 'Wanting to do: -te chai', text: 'To say you want to DO something, put -te on the verb and add chai: dekhte chai (I want to see).', pattern: 'ami + [verb]-te + chai', examples: [x('আমি বাচ্চাটাকে দেখতে চাই।', 'ami bachchaTake dekhte chai.', 'I want to see the baby.'), x('আমি বাংলা শিখতে চাই।', 'ami bangla shikhte chai.', 'I want to learn Bangla.'), x('আমি মেলায় যেতে চাই।', 'ami melay jete chai.', 'I want to go to the fair.')] },
   { type: 'compare', title: 'Kind words', rows: [
     { a: x('খুব সুন্দর', 'khub shundor', 'very beautiful'), b: x('আপনার মতো', 'apnar moto', 'like you'), note: 'moto = like (similar to).' },
@@ -429,6 +455,7 @@ window.LESSONS = [
 { day: 27, title: 'Why? Giving your opinion', goal: 'By the end you can ask why, give an opinion and agree to a plan.', minutes: 5, cards: [
   { type: 'intro', text: 'Shafiq wants to go into business with you. Time to ask "why", give your opinion and agree.' },
   { type: 'vocab', items: ids(27, 7) },
+  { type: 'culture', title: 'Sharing at Eid ul-Adha', text: 'At Eid ul-Adha many Muslim families sacrifice a goat or a cow, and up to seven people can share one cow. Traditionally a third of the meat is kept, a third goes to relatives and a third to the poor.', sources: [{ name: 'Banglapedia: Eid-ul Azha', url: 'https://en.banglapedia.org/index.php/Eid-ul_Azha' }] },
   { type: 'grammar', title: 'Opinion + reason', text: 'Start with "amar mone hoy" (I think), give a reason with "karon" (because).', pattern: 'amar mone hoy [opinion], karon [reason]', examples: [x('আমার মনে হয় এটা ভালো বুদ্ধি।', 'amar mone hoy eTa bhalo buddhi.', "I think it's a good idea."), x('কেন?', 'keno?', 'Why?'), x('কারণ একসাথে কাজ সহজ।', 'karon eksathe kaj shohoj.', 'Because working together is easier.')] },
   { type: 'compare', title: 'Agreeing', rows: [
     { a: x('আমি রাজি', 'ami raji', 'I agree'), b: x('ঠিক আছে', 'Thik achhe', 'all right'), note: '' },
@@ -445,6 +472,7 @@ window.LESSONS = [
 { day: 28, title: 'Telling your own story', goal: 'By the end you can tell a short story about your month.', minutes: 6, cards: [
   { type: 'intro', text: 'One month in. Today you put the past tenses together to tell Didi your own story.' },
   { type: 'vocab', items: ids(28, 6) },
+  { type: 'culture', title: 'bou-bhat', text: 'After the wedding, the groom\'s family hosts the bou-bhat (literally "bride-rice"), a reception that introduces the new bride to their relatives and friends. In the older custom, guests ate food the bride had prepared.', sources: [{ name: 'The Daily Star: A Bangladeshi wedding journal', url: 'https://www.thedailystar.net/a-bangladeshi-wedding-journal-49457' }, { name: 'Wikipedia: Bengali Muslim wedding', url: 'https://en.wikipedia.org/wiki/Bengali_Muslim_wedding' }, { name: 'Banglapedia: Marriage', url: 'https://en.banglapedia.org/index.php/Marriage' }] },
   { type: 'grammar', title: 'Can do: -te pari', text: 'To say you CAN do something, put -te on the verb and add pari (I can) / paren (you can).', pattern: 'ami + [verb]-te + pari', examples: [x('আমি বাংলায় কথা বলতে পারি।', 'ami banglay kotha bolte pari.', 'I can speak in Bangla.'), x('আমি চা বানাতে পারি।', 'ami cha banate pari.', 'I can make tea.'), x('আপনি বুঝতে পারেন?', 'apni bujhte paren?', 'Can you understand?')] },
   { type: 'grammar', title: 'A story in three steps', text: 'First (prothome), then (tarpor), now (ekhon). Use -lam for the story and -te pari for now.', pattern: 'prothome ... · tarpor ... · ekhon ...', examples: [x('প্রথমে আমি কিছু জানতাম না।', 'prothome ami kichhu jantam na.', "At first I didn't know anything."), x('তারপর আমি অনেক মানুষের সাথে দেখা করলাম।', 'tarpor ami onek manusher shathe dekha korlam.', 'Then I met lots of people.'), x('এখন আমি বাংলায় কথা বলতে পারি।', 'ekhon ami banglay kotha bolte pari.', 'Now I can speak in Bangla.')] },
   { type: 'dialogue', title: 'One month later', lines: [
@@ -459,6 +487,7 @@ window.LESSONS = [
 { day: 29, title: 'Getting ready and recognising "tui"', goal: 'By the end you can plan tomorrow morning and wish people a happy New Year.', minutes: 5, cards: [
   { type: 'intro', text: 'Festival eve. You will also meet "tui", the very close "you" that friends and family use. You only need to recognise it.' },
   { type: 'vocab', items: ids(29, 7) },
+  { type: 'culture', title: 'The New Year parade', text: 'On New Year\'s morning, Dhaka University\'s Faculty of Fine Art leads a parade of giant masks and floats, made over about a month. UNESCO listed it in 2016 as Mangal Shobhajatra; since 2025 it is called Ananda Shobhajatra.', sources: [{ name: 'UNESCO: Mangal Shobhajatra on Pahela Baishakh (2016)', url: 'https://ich.unesco.org/en/RL/mangal-shobhajatra-on-pahela-baishakh-01091' }, { name: 'The Daily Star: Mangal Shobhajatra renamed, a return to roots', url: 'https://www.thedailystar.net/life-living/news/mangal-shobhajatra-renamed-return-roots-3869551' }] },
   { type: 'compare', title: 'Three yous', rows: [
     { a: x('আপনি কী করবেন?', 'apni ki korben?', 'what will you do? (polite)'), b: x('তুমি কী করবে?', 'tumi ki korbe?', 'what will you do? (friendly)'), note: '' },
     { a: x('তুই কী করবি?', 'tui ki korbi?', 'what will you do? (very close)'), b: x('তুই কোথায়?', 'tui kothay?', 'where are you? (very close)'), note: 'tui: only between close friends, siblings, with kids. Never use it with strangers.' } ] },
@@ -479,6 +508,7 @@ window.LESSONS = [
     { a: x('আমি করেছি', 'ami korechhi', 'I have done'), b: x('আমি করলাম', 'ami korlam', 'I did'), note: 'two pasts' },
     { a: x('আমি করবো', 'ami korbo', 'I will do'), b: x('আমি করতে পারি', 'ami korte pari', 'I can do'), note: 'future / can' } ] },
   { type: 'grammar', title: 'Topics to talk about', text: 'Be ready for these five. One or two sentences each is plenty.', pattern: 'you · family · likes · yesterday · tomorrow', examples: [x('আমার নাম মোমো। আমি আমেরিকা থেকে এসেছি।', 'amar nam momo. ami amerika theke eshechhi.', "I'm Momo. I'm from America."), x('আমার এক ভাই আছে।', 'amar aek bhai achhe.', 'I have a brother.'), x('আমার চা খুব ভালো লাগে।', 'amar cha khub bhalo lage.', 'I really like tea.'), x('গতকাল আমি দোকান সাজালাম।', 'gotokal ami dokan shajalam.', 'Yesterday I decorated the stall.'), x('কাল আমি বিশ্রাম নেবো।', 'kal ami bishram nebo.', "Tomorrow I'll rest.")] },
+  { type: 'culture', title: 'Next step: the script', text: 'Bangla script grew from the ancient Brahmi script and has 11 vowels and 39 consonants. After day 30, the Script section in Learn More is your next adventure.', sources: [{ name: 'Banglapedia: Bangla Script', url: 'https://en.banglapedia.org/index.php/Bangla_Script' }] },
   { type: 'dialogue', title: 'Preview: the New Year fair', lines: [
     l('didi', 'শুভ নববর্ষ! আজ আপনার দোকানে অনেক ভিড়!', 'shubho noboborsho! aj apnar dokane onek bhiR!', 'Happy New Year! Your stall is so busy today!'),
     l('you', 'শুভ নববর্ষ! হ্যাঁ, আলহামদুলিল্লাহ। গতকাল আমরা দোকান সাজালাম।', 'shubho noboborsho! hã, alhamdulillah. gotokal amra dokan shajalam.', 'Happy New Year! Yes, thank God. Yesterday we decorated the stall.'),

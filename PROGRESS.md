@@ -102,3 +102,9 @@ Issues found:
 Ratings after fixes: UX 9/10 · Learning 8.5/10 · Interface 8.5/10. Version 1797454006-9dfc (app.js, art.js, episodes.js, games.js, index.html, styles.css).
 Next run: art props pass (word-scene objects + the remaining same-picture pairs), then request 2 (design and colour research), D, E, F.
 
+
+## GitHub version control (set up Dec 16, 22:10 UTC)
+Repo: https://github.com/owaissambas-dev/cha-dokan-bangla (private; saved to the project, so new threads get it). It is now the source of truth for the code; this folder stays as a mirror that each run also writes, so nothing breaks if GitHub is unreachable.
+State: branch `claude/initial-import` holds v0.1.0 (state at 20:00 UTC) and v0.2.0 (run 4), with VERSION, README.md (how versions and rollback work) and CHANGELOG.md. This session's git access can't push `main` or tags directly.
+Publishing mode: PENDING momo's answer (see "Keep finishing the Bangla app" thread). Until it says AUTO: each run pushes a branch `claude/vX.Y.Z`, opens a PR into the default branch, and leaves it for momo. If it says AUTO: the run merges its own PR via the API and creates a GitHub release/tag `vX.Y.Z`.
+Each run: bump VERSION (minor per run, patch for small fixes), add a CHANGELOG.md section with the ratings and what changed, commit, then the publishing step above.

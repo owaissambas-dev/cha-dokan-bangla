@@ -130,7 +130,7 @@ const POOL = () => _pool || (_pool = allItems().map(clean).filter(Boolean));
 
 /* ---------- CSS ---------- */
 const CSS = `
-.g-root,.g-panel,.g-foot{--g-ro:light-dark(#167a66,#7fd8c4)}
+.g-root,.g-panel,.g-foot{--g-ro:light-dark(#167a66,#7fd8c4);--g-pinktx:light-dark(#b8235a,#ff7aa8)}
 .g-root{max-width:1100px;margin:0 auto;padding:0 0 40px}
 .g-hero{position:relative;background:var(--green);overflow:hidden;border-radius:0 0 var(--radius) var(--radius)}
 .g-hero>svg{width:100%;height:auto;display:block;max-height:52vh}
@@ -140,7 +140,7 @@ const CSS = `
 @media(min-width:860px){.g-top{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:start}}
 .g-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
 .g-chip{display:inline-flex;align-items:center;gap:6px;padding:3px 12px;border-radius:999px;background:var(--tea);border:1.5px solid var(--tea2);font-size:14px;font-weight:600}
-.g-chip.boss{background:var(--pink);border-color:var(--pink);color:#fff}
+.g-chip.boss{background:#b8235a;border-color:#b8235a;color:#fff}
 .g-title{font-family:var(--head);font-size:clamp(28px,6vw,42px);line-height:1.05;margin:4px 0 6px}
 .g-intro{color:var(--muted);margin:0 0 10px;max-width:60ch}
 .g-week{display:flex;align-items:flex-end;gap:6px;flex-wrap:wrap}
@@ -189,7 +189,7 @@ const CSS = `
 .g-opt .g-ob,.g-mt .g-ob,.g-tile{font-family:var(--head)}
 /* questions */
 .g-q{animation:g-in .25s ease-out}
-.g-kind{font-size:13px;font-weight:700;color:var(--pink);margin:0 0 4px}
+.g-kind{font-size:13px;font-weight:700;color:var(--g-pinktx);margin:0 0 4px}
 .g-prompt{font-family:var(--head);font-size:clamp(22px,5vw,28px);line-height:1.15;margin:0 0 14px}
 .g-bn{font-family:var(--body);font-size:clamp(28px,7vw,40px);font-weight:600;line-height:1.25}
 .g-ro{color:var(--g-ro);font-size:17px;font-style:italic}
@@ -432,7 +432,7 @@ Q.complete = async (stage, c) => {
   // choose blank: token that contains the word (for ex sentences), else a content token (prefer longer)
   let bi = -1;
   if (tokens(c.bn).length < 2) { const w = bareTok(c.bn); bi = s.bt.findIndex(t => bareTok(t).includes(w) || w.includes(bareTok(t)) && bareTok(t).length > 1); }
-  if (bi < 0) { const idx = s.bt.map((t, i) => i).sort((a, b) => bareTok(s.bt[b]).length - bareTok(s.bt[a]).length); bi = pick(idx.slice(0, Math.max(1, Math.ceil(idx.length / 2)))); }
+  if (bi < 0) { let idx = s.bt.map((t, i) => i); const nn = idx.filter(i => !isProperName(s.rt[i])); if (nn.length) idx = nn; idx = idx.sort((a, b) => bareTok(s.bt[b]).length - bareTok(s.bt[a]).length); bi = pick(idx.slice(0, Math.max(1, Math.ceil(idx.length / 2)))); }
   const ans = bareTok(s.bt[bi]); const ansRo = s.rt ? bareTok(s.rt[bi]) : '';
   // distractor tokens from other sentences
   const seen = new Set([ans]); const dt = [];
@@ -523,6 +523,10 @@ function sayScore(heard, c) {
   const snd = sa && sb ? (1 - lev(sa, sb) / Math.max(sa.length, sb.length, 1)) * .95 : 0;
   return Math.max(plain, snd);
 }
+/* proper names are capitalised in romanization; their first capital is not the retroflex T/Th/D/Dh/R.
+   (Dhaka really starts with retroflex ঢ, so it is not listed.) */
+const PROPER = /^(Rahim\w*|Rina\w*|Nusrat\w*|Shafiq\w*|Tuhin\w*|Babul\w*|Momo\w*|Bangla\w*|Amerika\w*|America\w*|Allah|Eid\w*|Pohela|Boishakh\w*|Chattogram\w*|Chittagong\w*|Durga\w*|Ramadan|Romjan|Sylhet\w*|Kolkata\w*)$/;
+const isProperName = w => PROPER.test(String(w || '').replace(/[^A-Za-zãẽĩõũ]/g, ''));
 /* one pronunciation tip: find the first target word whose sound the learner missed and say what to do with it */
 function pronTip(heard, c) {
   const words = String(c.ro || '').split(/\s+/).map(w => w.replace(/[^A-Za-zãẽĩõũ]/g, '')).filter(Boolean);
@@ -530,7 +534,9 @@ function pronTip(heard, c) {
   const miss = words.find(w => { const k = soundKey(w); return k.length > 1 && !hk.includes(k); }) || words[0];
   if (!miss) return '';
   let tip = 'say it slowly, copying the slow audio';
-  if (/[TD]/.test(miss)) tip = 'the capital T or D is said with the tongue curled back';
+  // a capital that starts a proper name (Tuhin, Rahim, Rina, Bangla) is just a name capital, not a retroflex sound
+  const core = isProperName(miss) ? miss.slice(1) : miss;
+  if (/[TD]/.test(core)) tip = 'the capital T or D is said with the tongue curled back';
   else if (/(bh|kh|chh|th|dh|ph|gh|jh)/.test(miss)) tip = `the ${(miss.match(/(chh|bh|kh|th|dh|ph|gh|jh)/) || [''])[0]} has a little puff of air after it`;
   else if (/[ãẽĩõũ]/.test(miss)) tip = 'the vowel with ~ goes through your nose';
   else if (/^o|[^a]o/.test(miss)) tip = 'the o is short, as in "hot"';
@@ -836,12 +842,12 @@ const ENGLISHY = new Set('fish dish wish ship shop shot shut she he me we be by 
 Games.wordBuilder = function (el, word, opts) {
   opts = opts || {};
   const c = clean(word) || { bn: 'কেমন', ro: 'kemon', en: 'how' };
-  const target = syllables(c.ro).map(x => x.toLowerCase() === x ? x : x);
+  const target = syllables(c.ro);
   const n = target.length;
   const keys = [...new Set(target)];
   const cands = shuffle(POOL().filter(x => !isBlanky(x) && x.ro && (x.lv || 0) <= 2).flatMap(x => tokens(x.ro).flatMap(syllables)));
   // distractor tiles that read as English words ("fish", "tin") mislead a beginner, so leave them out
-  for (const g of cands) { if (keys.length >= Math.max(8, n + 4)) break; if (!keys.includes(g) && g.length <= 5 && !ENGLISHY.has(g.toLowerCase())) keys.push(g); }
+  for (const g of cands) { if (keys.length >= Math.max(8, n + 4)) break; if (!keys.some(k => k.toLowerCase() === g.toLowerCase()) && g.length <= 5 && !ENGLISHY.has(g.toLowerCase())) keys.push(g); }
   const kb = shuffle(keys);
   const rows = []; let cur = []; let over = false; const keyState = {};
   el.innerHTML = `<div class="g-q g-center"><p class="g-kind">Word builder</p><h2 class="g-prompt">Build the word you hear</h2>
@@ -985,6 +991,7 @@ Games.mount = function (el) {
 };
 Games.refresh = () => { if (ROOT) render(); };
 document.addEventListener('app:progress', () => { if (ROOT && !RT) { _pool = null; render(); } });
+document.addEventListener('app:settings', () => { if (ROOT && !RT) render(); });
 
 function render() {
   const el = ROOT; if (!el) return;
@@ -1043,9 +1050,17 @@ function render() {
 }
 function freeHtml() {
   return `<h2 class="g-h2">Free play</h2><p class="g-sub">Practise any game, as much as you like, on the words you've met.</p>
-    <div class="g-free">${FREE.map(f => `<button type="button" class="g-fg" data-free="${f[0]}"><span class="g-ic">${I[f[3]]}</span><span><b>${esc(f[1])}</b><small>${esc(f[2])}</small></span></button>`).join('')}</div>`;
+    <div class="g-free">${FREE.map(f => { const lock = SCRIPT_GAMES.includes(f[0]) && !scriptOpen(); return `<button type="button" class="g-fg${lock ? ' locked' : ''}" data-free="${f[0]}"${lock ? ' aria-disabled="true"' : ''}><span class="g-ic">${I[f[3]]}</span><span><b>${esc(f[1])}</b><small>${esc(lock ? 'After day 30, or turn on “Show Bangla script” in Settings' : f[2])}</small></span></button>`; }).join('')}</div>`;
 }
-function bindFree(el) { el.querySelectorAll('[data-free]').forEach(b => b.onclick = () => openRun('free:' + b.dataset.free, null)); }
+/* script games (they need reading Bangla script) open after the 30-day challenge or when the learner turns script on */
+const SCRIPT_GAMES = ['letters', 'akkhor'];
+function scriptOpen() { if (SCR()) return true; const p = progress(); return (p.episodesDone || []).length >= 30 || (p.day || 1) > 30; }
+function bindFree(el) {
+  el.querySelectorAll('[data-free]').forEach(b => b.onclick = () => {
+    if (SCRIPT_GAMES.includes(b.dataset.free) && !scriptOpen()) { try { App().toast && App().toast('Script games open after day 30. To try them now, turn on “Show Bangla script” in Settings.'); } catch (e) {} return; }
+    openRun('free:' + b.dataset.free, null);
+  });
+}
 
 /* ---------- focused panel ---------- */
 function openPanel(title) {
@@ -1131,6 +1146,11 @@ function fuzzyOk(said, answer, accept) {
   return list.some(t => t === a || 1 - lev(a, t) / Math.max(a.length, t.length) >= .8);
 }
 
+const safeUrl = u => /^https?:\/\/[^\s"'<>]+$/i.test(String(u || '').trim()) ? String(u).trim() : '';
+/* culture break motif: a rickshaw-art rosette */
+const CULT_MOTIF = '<svg viewBox="0 0 48 48"><g stroke="#2a1f1a" stroke-width="2.2" stroke-linejoin="round">' +
+  [0, 45, 90, 135, 180, 225, 270, 315].map((a, k) => `<path d="M24 24 C19 16 20 7 24 4 C28 7 29 16 24 24Z" fill="${k % 2 ? '#2bb3b1' : '#e8417a'}" transform="rotate(${a} 24 24)"/>`).join('') +
+  '<circle cx="24" cy="24" r="7" fill="#f5b82e"/><circle cx="24" cy="24" r="2.6" fill="#0f5c4d" stroke="none"/></g></svg>';
 /* expand lesson cards into pages (vocab → one page per item) */
 function lessonPages(lesson) {
   const pages = [];
@@ -1167,7 +1187,7 @@ async function runLesson(ep) {
 }
 async function lessonPage(rt, pg, i, n, ep, st) {
   const S = rt.stage; let said = false;
-  const kind = { intro: 'Today', word: 'New words', grammar: 'Pattern', compare: 'Compare', dialogue: 'Conversation', tip: 'Didi’s tip', try: 'Your turn' }[pg.type] || 'Lesson';
+  const kind = { intro: 'Today', word: 'New words', grammar: 'Pattern', compare: 'Compare', dialogue: 'Conversation', tip: 'Didi’s tip', try: 'Your turn', culture: 'Culture break' }[pg.type] || 'Lesson';
   const head = `<p class="g-kind">${kind}</p>`;
   if (pg.type === 'intro') {
     S.innerHTML = `<div class="g-q g-lcard">${head}<div class="g-lintro"><div class="g-chr">${charSvg('didi', 'talk')}</div><div class="g-bubble g-big1">${esc(pg.text)}</div></div>
@@ -1228,8 +1248,20 @@ async function lessonPage(rt, pg, i, n, ep, st) {
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); check(inp.value.trim()); } });
     S.querySelector('.g-show').onclick = () => reveal(null);
     bindMic(S.querySelector('.g-trymic'), out, txt => { inp.value = txt; check(txt); return ''; });
+  } else if (pg.type === 'culture') {
+    const src = (pg.sources || []).filter(x => x && x.name);
+    S.innerHTML = `<div class="g-q g-lcard g-cult">${head}<div class="g-culthd"><span class="g-cultm" aria-hidden="true">${CULT_MOTIF}</span><h2 class="g-prompt">${esc(pg.title || 'Did you know?')}</h2></div>
+      <p class="g-ltext">${esc(pg.text || '')}</p>
+      ${src.length ? `<p class="g-cultsrc">Source${src.length > 1 ? 's' : ''}: ${src.map(x => safeUrl(x.url) ? `<a href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener">${esc(x.name)}</a>` : esc(x.name)).join(' · ')}</p>` : ''}</div>`;
   } else {
     S.innerHTML = `<div class="g-q g-lcard">${head}<p class="g-ltext">${esc(pg.text || '')}</p></div>`;
+  }
+  // first page: the lesson's illustrated title card, above the lesson title
+  if (i === 0) {
+    const L = lessonFor(ep); let card = '';
+    try { if (window.Art && typeof Art.lessonCard === 'function') card = Art.lessonCard(ep.day) || ''; } catch (e) { card = ''; }
+    const q = S.querySelector('.g-q');
+    if (q) q.insertAdjacentHTML('afterbegin', `${card ? `<div class="g-lbanner">${card}</div>` : ''}<h2 class="g-ltitle">${esc(L.title || ep.title || '')}</h2>`);
   }
   const nav = await navFoot(i, n, i === n - 1 ? 'Finish lesson' : 'Next');
   return { nav, said };
@@ -1516,10 +1548,11 @@ const CSS2 = `
 .g-goal{margin:0 0 10px;color:var(--muted);font-size:17px}
 .g-nowstep{display:grid;gap:2px;margin:6px 0 12px;padding:10px 12px;border-radius:14px;background:var(--tea);border:1.5px solid var(--tea2)}
 .g-nowstep b{font-family:var(--head);font-size:22px;line-height:1.1}
-.g-stepk{font-size:13px;font-weight:700;color:var(--pink)}
+.g-stepk{font-size:13px;font-weight:700;color:var(--g-pinktx)}
 .g-chip.ok{background:var(--ok);border-color:var(--ok);color:#fff}
 .g-h3{font-family:var(--head);font-size:22px;margin:4px 0 4px;line-height:1.15}
 .g-step.locked{opacity:.55;cursor:not-allowed}
+.g-fg.locked b{color:var(--muted)}.g-fg.locked .g-ic{filter:grayscale(1);opacity:.6}
 .g-step.locked .g-num{background:transparent}
 .g-lcard{display:grid;gap:12px}
 .g-lintro{display:grid;grid-template-columns:110px minmax(0,1fr);gap:12px;align-items:end}
@@ -1567,6 +1600,19 @@ const CSS2 = `
 .g-meet .g-rbig{text-align:center}
 .g-wb{width:auto!important;min-width:clamp(56px,16vw,76px);padding:0 6px;font-family:var(--head);font-size:clamp(18px,5vw,24px)!important}
 .g-wbk{font-family:var(--head);font-size:20px}
+.g-lbanner{border-radius:var(--radius);overflow:hidden;border:1.5px solid var(--tea2);background:var(--tea);line-height:0}
+.g-lbanner svg{width:100%;height:auto;display:block}
+.g-ltitle{font-family:var(--head);font-size:clamp(24px,6vw,30px);line-height:1.15;margin:0;color:var(--ink)}
+.g-cult{background:var(--tea);border:2px solid var(--tea2);border-left:6px solid var(--pink);border-radius:var(--radius);padding:16px}
+.g-culthd{display:flex;gap:12px;align-items:center}
+.g-culthd .g-prompt{margin:0}
+.g-cultm{flex:none;width:52px;height:52px}
+.g-cultm svg{width:52px;height:52px;display:block}
+.g-cult .g-ltext{color:var(--ink)}
+.g-cultsrc{margin:0;font-size:14px;color:var(--muted)}
+.g-cultsrc{line-height:1.9}.g-cultsrc a{color:light-dark(#0f5c4d,#7fd8c4);font-weight:600;text-decoration:underline;text-underline-offset:2px;padding:6px 0}
+@media(prefers-reduced-motion:no-preference){.g-cultm svg{animation:g-spin 30s linear infinite}}
+@keyframes g-spin{to{transform:rotate(360deg)}}
 `;
 const _inj = injectCss;
 injectCss = function () { _inj(); if (!document.getElementById('g-css2')) { const s = document.createElement('style'); s.id = 'g-css2'; s.textContent = CSS2; document.head.appendChild(s); } };
