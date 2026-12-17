@@ -417,7 +417,9 @@ function setFoot(state, html, btnLabel) {
     const m = f.querySelector('.g-fmsg');
     if (RT && RT.panel) setTimeout(() => { if (m.isConnected) m.innerHTML = html; }, 40); else m.innerHTML = html;
     const b = f.querySelector('.g-cont');
-    b.addEventListener('click', () => { f.hidden = true; f.innerHTML = ''; afterNav(); res(); }, { once: true });
+    /* one move per footer, like navFoot: a double tap or a held Enter must not skip the next screen too */
+    const born = Date.now(); let done = false;
+    b.addEventListener('click', () => { if (done || Date.now() - born < 300) return; done = true; f.hidden = true; f.innerHTML = ''; afterNav(); res(); });
     setTimeout(() => { try { b.focus({ preventScroll: true }); } catch (e) {} }, 60);
   });
 }
@@ -567,7 +569,8 @@ Q.build = async (stage, c) => {
   q.dataset.done = 1; chk.disabled = true;
   const ok = chosen.map(p => p.t).join(' ') === target.join(' ') || chosen.map(p => p.r.toLowerCase()).join(' ') === parts.map(p => p.r.toLowerCase()).join(' ');
   if (ok) say(s.bn);
-  await setFoot(ok ? 'ok' : 'bad', answerLine({ bn: s.bn, ro: s.ro, en: s.en }, ok ? 'Perfect word order!' : (chosen.filter((p, i) => p.t === target[i]).length >= target.length - 1 ? 'Close. The right order:' : 'Not quite. The right order:')));
+  const yours = ok ? '' : `<div class="g-en g-yours">Your order: ${esc(chosen.map(p => p.r || p.t).join(' '))}</div>`;
+  await setFoot(ok ? 'ok' : 'bad', answerLine({ bn: s.bn, ro: s.ro, en: s.en }, ok ? 'Perfect word order!' : (chosen.filter((p, i) => p.t === target[i]).length >= target.length - 1 ? 'Close. The right order:' : 'Not quite. The right order:')).replace(/<\/div>$/, yours + '</div>'));
   return [{ id: c.id, ok }];
 };
 
@@ -1020,6 +1023,7 @@ function saveDay(ep, st) {
   const v = Object.assign({}, st); if (!v.date) v.date = todayStr();
   DAY_MEM[dayKey(ep)] = v;
   try { LS.set(dayKey(ep), v); } catch (e) {}
+  try { window.dispatchEvent(new CustomEvent('g:step', { detail: { day: ep ? ep.day : 0 } })); } catch (e) {}
 }
 
 function weekInfo() {
@@ -1097,12 +1101,21 @@ Games.mount = function (el) {
   _pool = null;
   render();
 };
-Games.refresh = () => { if (ROOT) render(); };
+Games.refresh = () => { if (ROOT && !RT) render(); };
+/* the app left open overnight: when the local date has changed since the tab was drawn, draw it again
+   (on return to the page, window focus, or the tab being shown). An open panel is never disturbed. */
+let DRAWN_ON = '';
+function dateCheck() { if (ROOT && !RT && DRAWN_ON && DRAWN_ON !== todayStr()) { _pool = null; render(); } }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') dateCheck(); });
+window.addEventListener('focus', dateCheck);
+document.addEventListener('app:tab', e => { if (!e.detail || e.detail === 'game') dateCheck(); });
+window.addEventListener('app:tab', e => { if (!e.detail || e.detail === 'game') dateCheck(); });
 document.addEventListener('app:progress', () => { if (ROOT && !RT) { _pool = null; render(); } });
 document.addEventListener('app:settings', () => { if (ROOT && !RT) render(); });
 
 function render() {
   const el = ROOT; if (!el) return;
+  DRAWN_ON = todayStr();
   let ep = null;
   try { ep = App().todayEpisode ? App().todayEpisode() : (window.EPISODES || [])[progress().day - 1]; } catch (e) {}
   const lamps = lampCount();
@@ -1163,11 +1176,10 @@ function freeItems() {
   return items.filter(Boolean);
 }
 const freeOpen = () => freeItems().length > 0;
-const FREE_LOCKED = 'Opens after your first lesson, so the games use words you know';
 function freeHtml() {
   const open = freeOpen();
   return `<h2 class="g-h2">Free play</h2><p class="g-sub">${open ? 'Practise any game, as much as you like, on the words you’ve met.' : 'Free play opens after today’s lesson: the games only use words you have learned.'}</p>
-    <div class="g-free">${FREE.map(f => { const lock = !open || (SCRIPT_GAMES.includes(f[0]) && !scriptOpen()); return `<button type="button" class="g-fg${lock ? ' locked' : ''}" data-free="${f[0]}"${lock ? ' aria-disabled="true"' : ''}><span class="g-ic">${I[f[3]]}</span><span><b>${esc(f[1])}</b><small>${esc(!open ? FREE_LOCKED : lock ? 'After day 30, or turn on “Show Bangla script” in Settings' : f[2])}</small></span></button>`; }).join('')}</div>`;
+    <div class="g-free">${FREE.map(f => { const lock = !open || (SCRIPT_GAMES.includes(f[0]) && !scriptOpen()); return `<button type="button" class="g-fg${lock ? ' locked' : ''}" data-free="${f[0]}"${!open ? ' disabled' : lock ? ' aria-disabled="true"' : ''}><span class="g-ic">${I[f[3]]}</span><span><b>${esc(f[1])}</b><small>${esc(open && lock ? 'After day 30, or turn on “Show Bangla script” in Settings' : f[2])}</small></span></button>`; }).join('')}</div>`;
 }
 /* script games (they need reading Bangla script) open after the 30-day challenge or when the learner turns script on */
 const SCRIPT_GAMES = ['letters', 'akkhor'];
@@ -1410,10 +1422,12 @@ async function lessonPage(rt, pg, i, n, ep, st) {
       <div class="g-dlg">${lines.map((l, k) => `<div class="g-dl${l.who === 'you' ? ' me' : ''}" data-k="${k}" hidden><span class="g-dav">${avatarSvg(l.who)}</span><div class="g-dbub"><small>${esc(l.who === 'you' ? 'You' : custName(l.who))}</small>${lineHtml(l)}</div>${spk(l.bn || l.ro, spkO(l))}</div>`).join('')}</div></div>`;
     let shown = 0;
     const nextBtn = S.querySelector('.g-nextline');
-    const show = async k => { const d = S.querySelector(`.g-dl[data-k="${k}"]`); if (!d) return; d.hidden = false; d.classList.add('g-q'); shown = Math.max(shown, k + 1); if (shown >= lines.length && nextBtn) { nextBtn.hidden = true; nextBtn.style.display = 'none'; } try { d.scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' }); } catch (e) {} await say(lines[k].bn || lines[k].ro); };
+    const show = async k => { if (ptok !== PAGE_TOK) return; const d = S.querySelector(`.g-dl[data-k="${k}"]`); if (!d) return; d.hidden = false; d.classList.add('g-q'); shown = Math.max(shown, k + 1); if (shown >= lines.length && nextBtn) { nextBtn.hidden = true; nextBtn.style.display = 'none'; } try { d.scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' }); } catch (e) {} await say(lines[k].bn || lines[k].ro); };
     S.querySelector('.g-nextline').onclick = () => { if (shown < lines.length) show(shown); };
     let playing = false;
-    S.querySelector('.g-playall').onclick = async () => { if (playing) return; playing = true; for (let k = 0; k < lines.length && alive(rt); k++) { await show(k); await sleep(500); } playing = false; };
+    // stops when the learner leaves this card (navFoot bumps PAGE_TOK)
+    const ptok = PAGE_TOK;
+    S.querySelector('.g-playall').onclick = async () => { if (playing) return; playing = true; for (let k = 0; k < lines.length && alive(rt) && ptok === PAGE_TOK; k++) { await show(k); if (ptok !== PAGE_TOK) break; await sleep(500); } playing = false; };
     if (lines.length) show(0);
   } else if (pg.type === 'tip') {
     S.innerHTML = `<div class="g-q g-lcard">${head}<div class="g-lintro"><div class="g-chr">${charSvg('didi', 'think')}</div><div class="g-bubble g-big1">${pg.title ? `<b style="display:block;font-family:var(--head);font-size:19px;margin-bottom:4px">${esc(pg.title)}</b>` : ''}${esc(pg.text || '')}</div></div>${(pg.examples || []).length ? `<div class="g-exs" style="display:grid;gap:8px;margin-top:12px">${pg.examples.map(e => `<div class="g-ex">${spk(e.bn || e.ro, spkO(e))}<div>${lineHtml(e)}</div></div>`).join('')}</div>` : ''}</div>`;
@@ -1567,6 +1581,13 @@ function lineScene(line, ep, cast) {
   if (!hasArt()) return { svg: '', c: null };
   try { return { svg: Art.scene(Art.sceneFor({ en: line.en || '', bn: line.bn || '' }), { cast }), c: null }; } catch (e) { return { svg: '', c: null }; }
 }
+/* who the picture shows: [the line's speaker, the other party in the conversation]. "you" is not a character,
+   so it keeps the scene's own figure in that slot; the other party is whoever else talks in this dialogue. */
+function lineCast(lines, who, ep) {
+  const others = [...new Set(lines.map(x => x.who || ep.customer))].filter(w => w !== 'you' && w !== who);
+  const other = others[0] || (who === 'you' ? ep.customer : 'you');
+  return [who, other];
+}
 async function runStory(ep) {
   const rt = openPanel('Story: today’s customer');
   const st = dayState(ep);
@@ -1582,13 +1603,13 @@ async function runStory(ep) {
   for (let k = 0; k < lines.length; k++) {
     if (!alive(rt)) return;
     setProg(.1 + .5 * k / Math.max(1, lines.length));
-    const l = lines[k]; const who = l.who || ep.customer; const sc = lineScene(l, ep, [who !== 'you' ? who : ep.customer]);
+    const l = lines[k]; const who = l.who || ep.customer; const sc = lineScene(l, ep, lineCast(lines, who, ep));
     rt.stage.innerHTML = `<div class="g-q g-story">
       ${sc.svg ? `<div class="g-sceneq">${sc.svg}</div>` : ''}
       <div class="g-cust${who === 'you' ? ' me' : ''}"><div class="g-chr">${who === 'you' ? `<span class="g-you big">You</span>` : charSvg(who, 'talk')}</div>
         <div class="g-bubble"><b style="font-family:var(--head)">${esc(who === 'you' ? 'You' : custName(who))}</b>
           <div style="display:flex;gap:8px;align-items:center;justify-content:space-between"><div>${lineHtml(l)}</div>${spk(l.bn || l.ro, spkO(l, ep.customer))}</div>
-          ${sc.c ? `<p class="g-note" style="text-align:left;margin-top:6px">Key words: <b>${esc(sc.c.ro)}</b> = ${esc(shortEn(sc.c.en))}</p>` : ''}</div></div>
+          ${sc.c && normRo(sc.c.ro) !== normRo(l.ro) ? `<p class="g-note" style="text-align:left;margin-top:6px">Key words: <b>${esc(sc.c.ro)}</b> = ${esc(shortEn(sc.c.en))}</p>` : ''}</div></div>
       <div class="g-dots">${lines.map((_, j) => `<i class="${j <= k ? 'on' : ''}"></i>`).join('')}</div></div>`;
     say(l.bn || l.ro);
     await setFoot('', `<div><b style="color:var(--ink)">Line ${k + 1} of ${lines.length}</b><span class="g-en">Tap the speaker to hear it again.</span></div>`, k + 1 < lines.length ? 'Next line' : 'Now you serve');
@@ -1621,9 +1642,9 @@ async function runStory(ep) {
     if (!live && scriptedServe(box, ep, rt, goal)) {
       // offline: the dialogue log below carries the conversation, so drop the duplicate greeting bubble and the "Didi will help" line
       const tb = rt.stage.querySelector('.g-cust .g-bubble'); if (tb) tb.hidden = true;
-      const me = rt.stage.querySelector('.g-mission .g-en'); if (me && !ep.boss) me.textContent = 'Pick what you would say, then say it out loud.';
+      const me = rt.stage.querySelector('.g-mission .g-en'); if (me && !ep.boss) me.textContent = ep.day >= 8 ? `Type${canListen() ? ' or say' : ''} your reply in romanized Bangla, or pick one. Tap “Hint” for the English.` : 'Pick what you would say. Tap the speaker to hear it, and say it along.';
       // the mission line describes what this scripted conversation actually asks of you
-      const mt = rt.stage.querySelector('.g-mtext'); if (mt) mt.textContent = scriptedMission(ep);
+      const mt = rt.stage.querySelector('.g-mtext'); if (mt) mt.textContent = scriptedMission(ep, ep.day >= 8 || !!ep.boss);
       rt.stage.querySelector('.g-skip').onclick = () => { if (fired) return; fired = true; st.story = true; st.served = false; saveDay(ep, st); res(); }; return; }
     try {
       if (App().mountChat) App().mountChat(box, { mode: ep.boss ? 'boss' : 'stall', episode: ep, compact: true, onGoal: goal });
@@ -1636,9 +1657,12 @@ async function runStory(ep) {
   chain(ep, 'story');
 }
 
-function scriptedMission(ep) {
+function canListen() { try { return !!App().canListen && typeof App().listen === 'function'; } catch (e) { return false; } }
+function scriptedMission(ep, noEnglish) {
   const mine = storyLines(ep).filter(l => l.who === 'you' && (l.ro || l.bn));
   const n = mine.length; const who = custName(ep.customer);
+  // later days: the mission must not hand over the English of every reply (that is what "Hint" is for)
+  if (noEnglish && n) return `Talk with ${who} in Bangla: ${n === 1 ? 'one reply' : n + ' replies'}. Listen to what ${who} says, then answer.`;
   const say1 = l => `“${String(l.en || l.ro || '').replace(/[.!]+$/, '')}”`;
   if (!n) return `Talk with ${who} in Bangla.`;
   if (n <= 3) return `Talk with ${who} in Bangla: say ${mine.map(say1).join(n === 2 ? ' and ' : ', then ')}.`;
@@ -1652,8 +1676,11 @@ function scriptedServe(box, ep, rt, goal) {
   // wrong options come only from days the learner has reached (no "chhoy" on day 2)
   const met = []; (window.EPISODES || []).filter(e => e.day <= ep.day).forEach(e => { try { todaysItems(e).forEach(x => met.push(x)); } catch (err) {} });
   const pool = met.map(clean).filter(c => c && c.ro && !isBlanky(c)).map(c => ({ ro: c.ro, bn: c.bn, en: shortEn(c.en) }));
-  box.innerHTML = `<div class="g-card g-scripted"><div class="g-slog"></div><div class="g-sq"></div></div>`;
-  const log = box.querySelector('.g-slog'), q = box.querySelector('.g-sq');
+  box.innerHTML = `<div class="g-card g-scripted"><div class="g-slog"></div><div class="g-sq"></div><p class="g-vh g-slive" role="status" aria-live="polite"></p></div>`;
+  const log = box.querySelector('.g-slog'), q = box.querySelector('.g-sq'), live = box.querySelector('.g-slive');
+  // from day 8: the English hint is hidden until asked for, and the reply can be typed (or said) instead of picked
+  const hard = (ep.day || 1) >= 8 || !!ep.boss;
+  const canL = canListen();
   const bubble = (l, me) => `<div class="g-dl${me ? ' me' : ''}"><span class="g-dav">${avatarSvg(me ? 'you' : (l.who || ep.customer))}</span><div class="g-dbub"><small>${esc(me ? 'You' : custName(l.who || ep.customer))}</small>${lineHtml(l)}</div>${spk(l.bn || l.ro, (me ? spkO({ ro: l.ro }) : spkO(l, ep.customer)))}</div>`;
   let k = 0, ti = 0;
   const step = () => {
@@ -1664,9 +1691,27 @@ function scriptedServe(box, ep, rt, goal) {
     const other = lines.filter((l, j) => l.who === 'you' && j !== k && l.ro !== right.ro).map(l => ({ ro: l.ro, bn: l.bn, en: l.en }));
     const wrong = shuffle(other).concat(shuffle(pool)).filter((x, j, a) => x.ro !== right.ro && a.findIndex(y => y.ro === x.ro) === j).slice(0, 2);
     const opts = shuffle([{ ro: right.ro, bn: right.bn, en: right.en, ok: true }].concat(wrong));
-    q.innerHTML = `<p class="g-kind" style="margin-top:12px">Your turn ${ti} of ${turns.length}</p><p class="g-sub" style="margin:0 0 8px">What do you say? Hint: “${esc(right.en || '')}”</p>
+    const hint = ep.boss ? '' : hard ? ` <button type="button" class="g-hintb" aria-expanded="false">Hint</button><span class="g-hintt" hidden>“${esc(right.en || '')}”</span>` : ` Hint: “${esc(right.en || '')}”`;
+    q.innerHTML = `<p class="g-kind" style="margin-top:12px">Your turn ${ti} of ${turns.length}</p><p class="g-sub" style="margin:0 0 8px">What do you say?${hint}</p>
+      ${hard ? `<div class="g-styped">${canL ? `<button type="button" class="g-mic g-smic" aria-label="Tap and say your reply">${I.mic}</button>` : ''}<input class="g-in" type="text" aria-label="Your reply, in romanized Bangla" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type your reply"><button type="button" class="a-btn g-scheck">Check</button></div><p class="g-heard g-sheard"></p><p class="g-sub" style="margin:0 0 6px">Or pick one:</p>` : ''}
       <div class="g-opts">${opts.map((o, j) => `<button type="button" class="g-opt" data-j="${j}"><span class="g-k">${j + 1}</span><span><span class="g-ob">${esc(o.ro || '')}</span>${scriptSub(o.bn)}</span></button>`).join('')}</div>`;
     if (ti > 1) { try { q.scrollIntoView({ block: 'end', behavior: reduced() ? 'auto' : 'smooth' }); } catch (e) {} }
+    const hb = q.querySelector('.g-hintb'); if (hb) hb.onclick = () => { const t = q.querySelector('.g-hintt'); t.hidden = false; hb.setAttribute('aria-expanded', 'true'); hb.hidden = true; live.textContent = 'Hint: ' + (right.en || ''); };
+    const inp = q.querySelector('.g-styped .g-in');
+    if (inp) {
+      const heard = q.querySelector('.g-sheard');
+      const tryText = (v, spoken) => {
+        v = String(v || '').trim(); if (!v) { heard.textContent = 'Type your reply first, or pick one below.'; inp.focus(); return; }
+        heard.textContent = spoken ? `You said: “${v}”` : `You wrote: “${v}”`;
+        const rb = q.querySelector(`.g-opt[data-j="${opts.findIndex(o => o.ok)}"]`);
+        if (fuzzyOk(v, right, [])) { rb.click(); return; }
+        let why = q.querySelector('.g-why'); if (!why) { q.insertAdjacentHTML('beforeend', '<p class="g-sub g-why" role="status" style="margin:10px 0 0"></p>'); why = q.querySelector('.g-why'); }
+        why.textContent = `Not quite. Try again${hb && !hb.hidden ? ', tap Hint,' : ''} or pick one of the replies.`;
+      };
+      q.querySelector('.g-scheck').onclick = () => tryText(inp.value);
+      inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); tryText(inp.value); } });
+      bindMic(q.querySelector('.g-smic'), heard, txt => { inp.value = txt; tryText(txt, true); return ''; });
+    }
     q.querySelectorAll('.g-opt').forEach(b => b.onclick = async () => {
       const o = opts[+b.dataset.j];
       if (!o.ok) {
@@ -1679,7 +1724,10 @@ function scriptedServe(box, ep, rt, goal) {
         try { why.scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' }); } catch (e) {}
         return;
       }
+      if (b.disabled) return;
       b.insertAdjacentHTML('beforeend', vh(' (correct, your answer)'));
+      live.textContent = `Right: ${right.ro || ''}`;
+      q.querySelectorAll('.g-styped input, .g-styped button').forEach(x => x.disabled = true);
       // hold focus on this turn's label while the reply plays (the buttons are about to be disabled)
       const tl = q.querySelector('.g-kind'); if (tl && (document.activeElement === b || document.activeElement === document.body)) { tl.setAttribute('tabindex', '-1'); tl.focus({ preventScroll: true }); }
       q.querySelectorAll('.g-opt').forEach(x => x.disabled = true); b.classList.add('ok');
@@ -1721,7 +1769,7 @@ async function runLamps(ep, extra) {
   let res = [];
   if (!items.length) {
     rt.stage.innerHTML = `<div class="g-q g-done"><svg class="g-lampbig" viewBox="0 0 26 34">${lampSvg(false).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</svg>
-      <h2 class="g-prompt">No older words to review yet</h2><p class="g-sub">${ep && ep.day === 1 ? 'This is your first day! The words you learned today come back tomorrow, and that’s when your first lamps light up.' : 'You’re all caught up. Nice.'}</p></div>`;
+      <h2 class="g-prompt">No older words to review yet</h2><p class="g-sub">${ep && ep.day === 1 ? 'This is your first day! Today’s words are saved. Some of them come back for review tomorrow, and that’s when your first lamps light up.' : 'You’re all caught up. Nice.'}</p></div>`;
     await setFoot('ok', '<div><b>All caught up</b></div>', extra ? 'Done' : 'Close the stall');
   } else {
     const qs = plan(items, GAME_TYPES, 12);
@@ -1744,6 +1792,24 @@ async function runLamps(ep, extra) {
   if (!ep) return closePanel();
   runClose(ep);
 }
+/* the close screen's tip: the episode's note, unless the lesson already taught much the same thing; then a habit tip */
+const HABIT_TIPS = [
+  'Say two of today’s words out loud tonight, while making tea or brushing your teeth.',
+  'Tomorrow, before you start, try to remember today’s customer’s first line.',
+  'Short and often beats long and rare: five minutes tomorrow keeps today’s words.',
+  'When a word slips, say it in a sentence about your own day. That makes it stick.',
+  'Listen to today’s conversation once more, slowly, and copy the rhythm, not just the words.',
+  'Mistakes are fine. People in Dhaka will be happy you tried any Bangla at all.'
+];
+function closeTip(ep) {
+  const note = ep && ep.didi_note; const pick1 = HABIT_TIPS[((ep && ep.day) || 1) % HABIT_TIPS.length];
+  if (!note) return pick1;
+  const w = t => new Set(String(t || '').toLowerCase().replace(/[^a-z ]/g, ' ').split(/\s+/).filter(x => x.length > 3));
+  const a = w(note); if (!a.size) return note;
+  let tips = []; try { tips = lessonFor(ep).cards.filter(c => c.type === 'tip' || c.type === 'culture').map(c => c.text); } catch (e) {}
+  const same = tips.some(t => { const b = w(t); if (!b.size) return false; const n = [...a].filter(x => b.has(x)).length; return n / Math.min(a.size, b.size) >= .5; });
+  return same ? pick1 : note;
+}
 async function runClose(ep) {
   const rt = (RT && RT.panel) ? RT : openPanel('Close the stall');
   setTitle('Close the stall'); setProg(1);
@@ -1761,12 +1827,12 @@ async function runClose(ep) {
     <div class="g-sum">
       <div class="g-stat"><b>${ep.boss ? '—' : (st.heard || nItems)}</b><span>${ep.boss ? 'boss day: no new words' : 'new words learned'}</span></div>
       <div class="g-stat"><b>${st.practiceOk != null ? st.practiceOk : '—'}</b><span>practice answers right</span></div>
-      ${lc.lit ? `<div class="g-stat"><b>${lc.lit}</b><span>lamps lit (of ${lc.total} met)</span></div>` : `<div class="g-stat"><b>${lc.total}</b><span>lamps ready to light: remember them tomorrow</span></div>`}
+      ${lc.lit ? `<div class="g-stat"><b>${lc.lit}</b><span>lamps lit (of ${lc.total} met)</span></div>` : `<div class="g-stat"><b>${lc.total}</b><span>words saved: you’ll review some of them tomorrow</span></div>`}
       <div class="g-stat"><b>${w.shown}/5</b><span>${w.n > 5 ? `days this week (you played ${w.n})` : 'days this week'}</span></div>
     </div>
     <p class="g-center">${st.served ? `You served ${esc(custName(ep.customer))} in Bangla.` : 'You skipped the conversation today. Try it with Didi any time.'}${st.lampsOk != null ? ` You recalled ${st.lampsOk} older word${st.lampsOk === 1 ? '' : 's'}.` : ''}</p>
     ${ep.cliff ? `<div class="g-cliff" style="margin:12px 0"><b>Tomorrow${next ? ': ' + esc(custName(next.customer)) : ''}</b>${esc(ep.cliff)}</div>` : ''}
-    ${ep.didi_note ? `<div class="g-mission"><span style="flex:none;width:40px">${avatarSvg('didi')}</span><div><b style="font-family:var(--head);font-size:18px">Didi's tip</b><div>${esc(ep.didi_note)}</div></div></div>` : ''}
+    ${closeTip(ep) ? `<div class="g-mission"><span style="flex:none;width:40px">${avatarSvg('didi')}</span><div><b style="font-family:var(--head);font-size:18px">Didi's tip</b><div>${esc(closeTip(ep))}</div></div></div>` : ''}
   </div>`;
   await setFoot('ok', '<div><b>See you tomorrow!</b><span class="g-en">Want more? Chat with Didi or try Free play.</span></div>', 'Back to the stall');
   if (!alive(rt)) return;
@@ -1818,6 +1884,10 @@ const CSS2 = `
 /* locked steps stay readable: muted text, dashed edge, lock icon (no opacity fades) */
 .g-step.locked{cursor:not-allowed;border-style:dashed;background:var(--bg)}
 .g-step.locked b,.g-step.locked small,.g-step.locked .g-st,.g-step.locked .g-num{color:var(--muted)}
+.g-fg[disabled]{cursor:not-allowed;opacity:1}.g-fg[disabled]:hover{border-color:var(--line)}
+.g-hintb{background:none;border:0;color:var(--green-ink);font-weight:700;text-decoration:underline;text-underline-offset:2px;cursor:pointer;min-height:44px;min-width:44px;font-size:16px;padding:0 6px}
+.g-styped{display:flex;gap:8px;margin:0 0 10px;align-items:stretch}.g-styped .g-in{min-width:0;flex:1}
+.g-styped .g-mic{flex:none;width:52px;height:52px;margin:0}.g-styped .g-mic svg{width:24px;height:24px}.g-styped .a-btn{flex:none;min-height:52px;padding:0 16px}
 .g-fg.locked{border-style:dashed;background:var(--bg)}.g-fg.locked b{color:var(--muted)}.g-fg.locked .g-ic{background:var(--g-raise);color:var(--muted)}
 .g-step.locked .g-num{background:transparent;border-style:dashed;border-color:var(--g-fline)}
 .g-lcard{display:grid;gap:12px}
@@ -1852,6 +1922,7 @@ const CSS2 = `
 .g-in{flex:1;min-height:52px;font-size:18px;padding:8px 14px;border-radius:14px;border:2px solid var(--g-fline);background:var(--card);color:var(--ink)}
 .g-in::placeholder{color:var(--muted);opacity:1}
 .g-in:focus{outline:3px solid var(--focus,var(--gold));outline-offset:1px}
+.g-heard,.g-tryans,.g-why{overflow-wrap:anywhere}
 .g-tryans{border-radius:14px;padding:12px;border:2px solid var(--line);display:grid;gap:8px}
 .g-tryans{color:var(--ink)}.g-tryans b{font-family:var(--head)}.g-tryans.ok b{color:var(--g-okt)}.g-tryans.bad b{color:var(--g-goldt)}
 .g-tryans.ok{border-color:var(--g-okt);background:color-mix(in srgb,var(--ok) 12%,var(--card))}

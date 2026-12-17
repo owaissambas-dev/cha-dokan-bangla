@@ -28,6 +28,9 @@ function use(name) {
   return cap[name];
 }
 
+/* a capability call that never settles must not lock the app */
+function withTimeout(p, ms, val) { let t; return Promise.race([Promise.resolve(p).finally(() => clearTimeout(t)), new Promise(r => { t = setTimeout(() => r(val), ms); })]); }
+
 /* ---------- names / levels ---------- */
 const NAMES = {
   didi: 'Didi', rahim: 'Rahim mama', rina: 'Rina', khala: 'Khala', shafiq: 'Shafiq bhai', tuhin: 'Tuhin',
@@ -97,7 +100,10 @@ async function connectDb() {
       if (snap && snap.exists) {
         const d = snap.data();
         let remote = null;
-        try { remote = normalize(JSON.parse(d.json)); } catch (e) {}
+        try { const raw = typeof d.json === 'string' && d.json.trim() ? JSON.parse(d.json) : null; remote = raw && typeof raw === 'object' && !Array.isArray(raw) ? normalize(raw) : null; } catch (e) {}
+        // a null / blank / emptier remote copy never wipes local progress that has completed days, even with a newer timestamp
+        const localDays = P.episodesDone.length;
+        if (localDays && (!remote || remote.episodesDone.length < localDays)) { remote = null; P.updatedAt = Math.max(P.updatedAt || 0, (d.updatedAt || 0) + 1); LS.set(PKEY, P); }
         if (remote && (d.updatedAt || 0) > (P.updatedAt || 0)) {
           P = remote; LS.set(PKEY, P); rebuildItems(); refreshAll();
         }
@@ -355,7 +361,7 @@ function speakerBtn(bn, opts = {}) {
   const slow = !!opts.slow;
   const lab = opts.label ? '<span>' + esc(opts.label) + '</span>' : '';
   return '<button type="button" class="a-say' + (opts.label ? ' lbl' : '') + '" data-say="' + esc(bn) + '"' + (slow ? ' data-slow="1"' : '') + (opts.who ? ' data-who="' + esc(opts.who) + '"' : '') + (opts.ro ? ' data-ro="' + esc(opts.ro) + '"' : '') +
-    ' aria-label="' + (slow ? 'Play slowly' : 'Play') + '" title="' + (slow ? 'Play slowly' : 'Play') + '">' + (slow ? ICON.slow : ICON.speaker) + lab + '</button>';
+    ' aria-label="' + esc(opts.aria || ((slow ? 'Play slowly: ' : 'Play: ') + String(opts.ro || bn).trim())) + '" title="' + (slow ? 'Play slowly' : 'Play') + '">' + (slow ? ICON.slow : ICON.speaker) + lab + '</button>';
 }
 document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-say]');
@@ -539,8 +545,13 @@ function refreshHeader() {
   const s = streak();
   w.innerHTML = s.days.map((d, i) => '<i class="' + (d.on ? 'on ' : '') + (d.today ? 'today' : '') + '" title="' + ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][i] + '"></i>').join('');
   w.title = 'This week: ' + s.week + ' of 5 days' + (s.current ? ' · ' + s.current + '-day run' : '') + (s.best ? ' · best ' + s.best : '');
-  w.setAttribute('aria-label', w.title);
+  w.setAttribute('role', 'img'); w.setAttribute('aria-label', w.title);
 }
+
+/* games.js saves step state -> keep the chip in step (it dispatches g:step on saveDay); also when the tab comes back */
+window.addEventListener('g:step', () => refreshHeader());
+window.addEventListener('focus', () => refreshHeader());
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshHeader(); });
 
 /* ---------- day API ---------- */
 function todayEpisode() {
@@ -872,7 +883,7 @@ function parseReply(text) {
       if (k === 'TIP') { out.push({ t: 'tip', v }); cur = null; return; }
       const f = k.toLowerCase();
       if (!cur || cur[f]) { cur = { t: 'line', bn: '', ro: '', en: '' }; out.push(cur); }
-      cur[f] = v.replace(/^\(|\)$/g, '');
+      cur[f] = v.replace(/^\((.*)\)$/, '$1');
     } else {
       if (/[ঀ-৿]/.test(l)) {
         if (!cur || cur.bn) { cur = { t: 'line', bn: '', ro: '', en: '' }; out.push(cur); }
@@ -918,7 +929,7 @@ function fixEl(fix) {
 /* pronunciation chip: the word to practise, a slow speaker button, and one pointer on the Bangla sound */
 function pronEl(p, local) {
   const d = document.createElement('div'); d.className = 'a-pron' + (local ? ' local' : '');
-  if (p.bn) d.innerHTML = speakerBtn(p.bn, { slow: true, who: 'didi', ro: p.ro }).replace('aria-label="Play slowly"', 'aria-label="Hear ' + esc(p.ro || 'it') + ' slowly"');
+  if (p.bn) d.innerHTML = speakerBtn(p.bn, { slow: true, who: 'didi', ro: p.ro, aria: 'Hear ' + (p.ro || 'it') + ' slowly' });
   const t = document.createElement('div'); t.className = 'pt';
   const h = document.createElement('b'); h.textContent = local ? 'Sound check' : 'Sound to practise'; t.appendChild(h);
   if (p.ro) { const w = document.createElement('span'); w.className = 'pw'; w.textContent = p.ro; t.appendChild(w); }
@@ -1086,6 +1097,129 @@ function lenientNote(target, text, generic) {
   return '';
 }
 
+/* ---------- offline scripts: each turn has one or more expected parts (a greeting reply, an answer), each recognised on its own ---------- */
+const SALAM_REPLY = L('walaikum assalam', 'ওয়ালাইকুম আসসালাম', 'And peace be upon you (the reply to assalamu alaikum)');
+const SALAM_OPEN = /^\s*as+alamu?\s*alaikum[!.,।]?\s*/i, SALAM_OPEN_BN = /^\s*আসসালামু\s*আলাইকুম[!.,।]?\s*/;
+const isSalamOpen = ro => SALAM_OPEN.test(ro || '');
+const stripSalam = x => ({ ro: String(x.ro || '').replace(SALAM_OPEN, ''), bn: String(x.bn || '').replace(SALAM_OPEN_BN, ''), en: String(x.en || '').replace(/^(hello|peace be upon you)[!.,]?\s*/i, '') });
+const tokKey = t => offKey(/[\u0980-\u09ff]/.test(t) ? bnToRo(t) : t);
+const REPLY_RE = /^(oa?|a)?a?l[ae]?i?kum(u?s|a)?s?alam(u)?$/, ECHO_RE = /^a?s?alamu?(o?a)?l[ae]?i?kum$/;
+const isFarewell = t => /(^| )(k?hoda ?hafez|alah ?hafez|abar dekha hobe|kal dekha hobe)( |$)/.test(offNorm(/[\u0980-\u09ff]/.test(t) ? bnToRo(t) : t));
+/* find "walaikum assalam" (reply) or "assalamu alaikum" (echo) inside a message; rest = the message without the reply */
+function findSalam(text) {
+  const toks = String(text || '').split(/\s+/).filter(Boolean), keys = toks.map(tokKey);
+  for (let n = 1; n <= 4; n++) for (let i = 0; i + n <= toks.length; i++) {
+    const k = keys.slice(i, i + n).join('');
+    if (!k) continue;
+    if (REPLY_RE.test(k) || (/kum/.test(k) && /alam$/.test(k) && simK(k, 'oalaikumasalam') >= 0.78)) return { reply: true, rest: toks.slice(0, i).concat(toks.slice(i + n)).join(' ').replace(/^[\s,.!।]+/, '') };
+  }
+  for (let n = 1; n <= 3; n++) for (let i = 0; i + n <= toks.length; i++) { const k = keys.slice(i, i + n).join(''); if (k && ECHO_RE.test(k)) return { echo: true, rest: toks.slice(0, i).concat(toks.slice(i + n)).join(' ') }; }
+  return {};
+}
+/* the days the learner has really reached: completed days, plus today's day once its lesson is done */
+function reachedDay() {
+  let d = 0; (P.episodesDone || []).forEach(x => { if (+x > d) d = +x; });
+  const ep = (window.EPISODES || [])[currentDay() - 1];
+  if (ep && ep.day > d) {
+    let st = null;
+    try { const G = window.Games; if (G && typeof G.dayState === 'function') st = G.dayState(ep); } catch (e) { st = null; }
+    if (!st) st = LS.get('g2-day-' + ep.day + '-' + todayStr(), null);
+    if (st && st.lesson) d = ep.day;
+  }
+  return Math.max(1, d);
+}
+const cleanLine = x => ({ ro: String(x.ro || '').replace(/\s*(\.\.\.|…)\s*/g, ' ').trim(), bn: String(x.bn || '').replace(/\s*(\.\.\.|…)\s*/g, ' ').trim(), en: String(x.en || '').replace(/\s*(\.\.\.|…)\s*/g, ' ').trim() });
+const joinLines = arr => arr.length ? { ro: arr.map(x => x.ro).join(' '), bn: arr.map(x => x.bn).join(' '), en: arr.map(x => x.en).join(' ') } : null;
+function lessonDialogue(day) {
+  const ls = (window.LESSONS || []).find(l => l.day === day);
+  const c = ls && (ls.cards || []).find(x => x.type === 'dialogue' && Array.isArray(x.lines) && x.lines.length);
+  return c ? c.lines.map(x => Object.assign({ who: x.who }, cleanLine(x))) : [];
+}
+/* every way to say a taught line: the line, each full sentence of it, the day's matching "try" answers with their accept spellings, "amar nam ..." for names */
+function lineAccepts(line, day) {
+  const out = [], seen = new Set();
+  const add = (ro, bn, en, canon) => { const k = blankRo(ro) ? ro : offKey(ro); if (!k || seen.has(k)) return; seen.add(k); out.push(canon && offKey(canon.ro) !== offKey(ro) ? { ro, bn: bn || '', en: en || '', canon } : { ro, bn: bn || '', en: en || '' }); };
+  add(line.ro, line.bn, line.en);
+  const rs = line.ro.split(/(?<=[.!?])\s+/), bs = String(line.bn || '').split(/(?<=[।!?])\s+/);
+  if (rs.length > 1) rs.forEach((r, i) => { if (roWords(r).length >= 2) add(r, rs.length === bs.length ? bs[i] : '', ''); });
+  if (/\bamar nam\b/i.test(line.ro)) add('amar nam ...', 'আমার নাম ...', 'My name is ...');
+  const lk = offKey(line.ro);
+  const ls = (window.LESSONS || []).find(l => l.day === day);
+  ((ls && ls.cards) || []).forEach(c => {
+    if (c.type !== 'try' || !c.answer || !c.answer.ro) return;
+    const ak = offKey(c.answer.ro);
+    if (ak && (lk.includes(ak) || simK(ak, lk) >= 0.8)) { add(c.answer.ro, c.answer.bn, c.answer.en); (c.accept || []).forEach(a => add(a, c.answer.bn, c.answer.en, c.answer)); }
+  });
+  return out;
+}
+/* turn shape: { q: line said to the learner | null, lead: TIP text, parts: [{ kind: 'salam' | 'ans', acc, src, model, ask }], next } */
+function salamParts(t) {
+  if (!t.q || !isSalamOpen(t.q.ro)) return t;
+  const p0 = t.parts[0];
+  if (p0 && p0.acc && p0.acc.some(a => findSalam(a.ro).reply && !findSalam(a.ro).rest)) { p0.kind = 'salam'; return t; }
+  const rest = stripSalam(t.q);
+  t.parts.unshift({ kind: 'salam', model: SALAM_REPLY, ask: null });
+  if (t.parts[1] && rest.ro) t.parts[1].ask = rest;
+  return t;
+}
+function freeTurns(upTo) {
+  return OFF_Q.filter(x => (x.day || 1) <= upTo).map(x => salamParts({ q: x.q, parts: [{ kind: 'ans', src: x, model: x.a[0] }], next: x.next, farewell: (OFF_CORE[x.q.ro] || []).includes('khoda hafez'), en: x.q.en }));
+}
+/* a lesson dialogue as turns: the other person's lines become the prompt, each "you" line one expected reply */
+function dialogueTurns(day, greet) {
+  const dl = lessonDialogue(day); if (!dl.length) return { turns: [], closing: null };
+  const turns = []; let buf = [];
+  dl.forEach(l => {
+    if (l.who === 'you') { turns.push({ q: joinLines(buf), parts: [{ kind: 'ans', acc: lineAccepts(l, day), model: l }], next: null, who: buf.length ? buf[0].who : '' }); buf = []; }
+    else buf.push(l);
+  });
+  const closing = joinLines(buf);
+  if (greet && turns.length) {
+    const t0 = turns[0];
+    if (!t0.q) t0.q = cleanLine(greet);
+    else if (isSalamOpen(greet.ro) && !isSalamOpen(t0.q.ro) && !/as+alamu?\s*alaikum/i.test(t0.q.ro)) {
+      const s = { ro: greet.ro.match(SALAM_OPEN)[0].trim(), bn: (String(greet.bn).match(SALAM_OPEN_BN) || ['আসসালামু আলাইকুম।'])[0].trim(), en: 'Hello.' };
+      t0.q = { ro: s.ro + ' ' + t0.q.ro, bn: s.bn + ' ' + t0.q.bn, en: s.en + ' ' + t0.q.en };
+    }
+  }
+  turns.forEach(salamParts);
+  return { turns, closing };
+}
+/* where each WORDS phrase is first taught (episode items point at it with ref) */
+let REF_DAY = null;
+function refDay(id) {
+  if (!REF_DAY) { REF_DAY = {}; (window.EPISODES || []).forEach(ep => (ep.items || []).forEach(it => { if (it.ref && !(it.ref in REF_DAY)) REF_DAY[it.ref] = ep.day; })); }
+  return REF_DAY[id] || 0;
+}
+/* scenario material: dialogues where the learner plays the same role, then the scenario's WORDS 'sit' phrases, only from days reached */
+const SCEN_SRC = {
+  rickshaw: { sit: ['Getting around'], days: [17], cue: 'In the rickshaw' },
+  market: { sit: ['Shopping'], days: [9, 23], cue: 'At Babul\'s stall' },
+  family: { sit: ['Family', 'Introductions'], days: [5, 13], cue: 'Khala asks about you' },
+  restaurant: { sit: ['Food'], days: [], cue: 'The waiter is waiting', skip: ['p42', 'p43', 'p46', 'p48'] },
+  phone: { sit: ['Phone', 'Time and plans'], days: [25], cue: 'On the phone' }
+};
+function scenTurns(key, upTo) {
+  const cfg = SCEN_SRC[key]; if (!cfg) return { turns: [], first: 0 };
+  let turns = [], first = 99;
+  cfg.days.forEach(d => { first = Math.min(first, d); if (d <= upTo && turns.length < 6) turns = turns.concat(dialogueTurns(d).turns); });
+  const have = new Set(); turns.forEach(t => t.parts.forEach(p => (p.acc || []).forEach(a => have.add(offKey(a.ro)))));
+  const tasks = [];
+  (window.WORDS || []).forEach(w => {
+    if (!w.sit || !cfg.sit.includes(w.sit) || !w.ro || (cfg.skip || []).includes(w.id)) return;
+    const d = refDay(w.id); if (!d) return; first = Math.min(first, d); if (d > upTo) return;
+    const ros = w.ro.split(/\s*\/\s*/), bns = String(w.bn || '').split(/\s*\/\s*/);
+    const alts = ros.map((r, i) => ({ ro: r.trim(), bn: (ros.length === bns.length ? bns[i] : bns[0] || '').trim(), en: w.en }));
+    if (alts.some(a => /^(\.\.\.|…)/.test(a.ro))) return;
+    if (alts.every(a => have.has(offKey(a.ro)))) return;
+    const ask = /\?\s*$/.test(alts[0].ro);
+    tasks.push({ q: null, lead: cfg.cue + '. ' + (ask ? 'Ask' : 'Say') + ': “' + String(w.en).replace(/\s*\(.*?\)\s*/g, ' ').trim() + '”', parts: [{ kind: 'ans', acc: alts, model: alts[0] }], next: null, task: true });
+  });
+  turns = turns.slice(0, 6).concat(tasks.slice(0, Math.max(3, 8 - Math.min(6, turns.length))));
+  return { turns, first: first === 99 ? 0 : first };
+}
+const BYE = L('khoda hafez!', 'খোদা হাফেজ!', 'Goodbye!');
+
 /* ---------- Didi: chat component ---------- */
 const sessions = {};
 /* live Didi failures this visit: after 2 in a row the chat switches to offline practice until the page reloads */
@@ -1181,9 +1315,10 @@ function createChat(host, opts) {
 
   function replay() {
     log.textContent = '';
-    if (S.off) offNote();
+    if (S.off) { offNote(); opts.onOffline && opts.onOffline(); }
     S.shown.forEach(x => {
-      if (x.role === 'user') addMe(x);
+      if (x.role === 'done') doneCard(x);
+      else if (x.role === 'user') addMe(x);
       else { const bub = addDidi(); renderBubble(bub, x.text, lvl(), opts.mode, speakerId); }
     });
   }
@@ -1210,7 +1345,12 @@ function createChat(host, opts) {
     const bub = addDidi();
     clearErr();
     const unlock = () => { busy = false; ctrl = null; const sb = form.querySelector('[type=submit]'); if (sb) sb.disabled = false; mic.disabled = false; };
-    if (!sample && !S.off && !didiOffline) sample = await use('sample');
+    if (!sample && !S.off && !didiOffline) {
+      // window.claude.use('sample') can hang: the same 25 s limit as a reply, then offline practice
+      sample = await withTimeout(use('sample'), 25000, 'timeout');
+      if (sample === 'timeout') { sample = null; didiOffline = true; S.offWhy = 'Didi didn\'t connect in time, so this visit uses offline practice.'; }
+    }
+    if (dead) { unlock(); return; }
     if (!sample || didiOffline) {
       bub.closest('.a-msg').remove();
       try { offlineTurn(userText, spoken, entry); } finally { unlock(); }
@@ -1256,6 +1396,8 @@ function createChat(host, opts) {
           didiOffline = true; sample = null;
           S.offWhy = code === 'not_granted' ? 'Claude access was declined for this page.' : 'Didi isn\'t answering right now, so this visit uses offline practice.';
           unlock();
+          // the learner's last message isn't lost: it goes back into the box, ready to send to offline Didi
+          if (userText != null && !CMDS.test(userText.trim()) && !ta.value.trim()) { ta.value = userText; S.offWhy += ' Your last message is back in the box below.'; }
           offlineTurn(null, false, null);
           return;
         }
@@ -1284,7 +1426,7 @@ function createChat(host, opts) {
         out.push(it || { ro, bn: '' , loose: true });
       }));
     }
-    if (S.off) { const q = offQ(S.off.i); if (q) out.push(...(q.a || [])); }
+    if (S.off) { const t = curTurn(); if (t) t.parts.forEach(p => out.push(...(p.kind === 'salam' ? [SALAM_REPLY] : p.src ? p.src.a : p.acc || []))); }
     const ep = opts.episode || (window.EPISODES || [])[currentDay() - 1];
     if (ep) { (ep.items || []).forEach(it => { out.push(it); if (it.ex) out.push(it.ex); }); if (ep.greeting) out.push(ep.greeting); }
     Object.keys(P.items).forEach(id => { const it = IMAP[id]; if (it) out.push(it); });
@@ -1299,18 +1441,36 @@ function createChat(host, opts) {
     const c = soundCheck(ro, heard); if (!c.tip) return null;
     return { ro: c.word, bn: bnWordFor(best, c.word), tip: c.tip };
   }
-  /* offline Didi: set questions, then today's phrases to say after her; checks by sound, never a dead end */
-  function offQ(i) {
-    const ep = opts.episode || (window.EPISODES || [])[currentDay() - 1];
-    const upTo = Math.max(currentDay(), ep && ep.day || 1);
-    const qs = OFF_Q.filter(x => (x.day || 1) <= upTo);
-    if (i < qs.length) return qs[i];
-    i = i - qs.length + OFF_Q.length;
-    const pool = ((ep && ep.items) || []).filter(it => it.bn && it.ro && !blankRo(it.ro));
-    const src = pool.length ? pool : OFF_Q.map(x => x.a[0]).filter(x => !blankRo(x.ro));
-    const it = src[(i - OFF_Q.length) % src.length];
-    return { rep: true, q: { ro: it.ro, bn: it.bn, en: it.en }, a: [{ ro: it.ro, bn: it.bn, en: it.en }], next: L('khub bhalo!', 'খুব ভালো!', 'Very good!') };
+  /* offline Didi: a script of turns (free chat: set questions; Today's customer: the episode's dialogue and mission; Scenarios: matching lessons and phrases),
+     each turn with one or more expected parts, then a "conversation done" moment, then (if wanted) today's phrases to say after her. Never a dead end. */
+  function offEp() { return opts.episode || (window.EPISODES || [])[reachedDay() - 1] || null; }
+  function buildScript() {
+    const up = reachedDay();
+    if (opts.mode === 'stall' && opts.episode) {
+      const ep = opts.episode, d = dialogueTurns(ep.day, ep.greeting);
+      if (d.turns.length) {
+        d.turns[0].lead = (NAMES[ep.customer] || 'A customer') + ' is at your stall. Mission: ' + (ep.mission || 'serve them in Bangla.');
+        return { turns: d.turns, closing: d.closing || L('dhonnobad!', 'ধন্যবাদ!', 'Thank you!'), title: 'Mission complete', goal: true };
+      }
+    }
+    if (opts.mode === 'scenario') {
+      const r = scenTurns(opts.scenario, up), sc = SCEN[opts.scenario] || {};
+      if (!r.turns.length) return { turns: [], empty: (sc.label || 'This scenario') + ' has no offline material yet at your stage' + (r.first ? ': its phrases start on Day ' + r.first + ', and you have reached Day ' + up + '.' : '.') + ' Try Free chat or Today\'s customer for now.' };
+      return { turns: r.turns, closing: L('dhonnobad!', 'ধন্যবাদ!', 'Thank you!'), title: 'Scene done' };
+    }
+    if (opts.mode === 'shadow') return { turns: [], repOnly: true };
+    return { turns: freeTurns(up), closing: null, title: 'Conversation done' };
   }
+  function repTurn(i) {
+    const ep = offEp();
+    const pool = ((ep && ep.items) || []).filter(it => it.bn && it.ro && !blankRo(it.ro));
+    const src = pool.length ? pool : OFF_Q.filter(x => (x.day || 1) <= reachedDay()).map(x => x.a[0]).filter(x => !blankRo(x.ro));
+    const it = src[i % src.length];
+    const ln = { ro: it.ro, bn: it.bn, en: it.en };
+    return { rep: true, q: ln, parts: [{ kind: 'ans', acc: [ln], model: ln }], next: L('khub bhalo!', 'খুব ভালো!', 'Very good!') };
+  }
+  function curTurn() { const o = S.off; if (!o) return null; return o.rep ? repTurn(o.ri) : o.script.turns[o.i] || null; }
+  function openParts(t) { return t.parts.map((p, i) => i).filter(i => !S.off.got.includes(i)); }
   function offNote() {
     // one compact line that opens for details, so the conversation keeps the room on small phones
     const n = note('<details><summary><b>Offline practice</b><span class="a-muted"> · how it works</span></summary><p>' + (S.offWhy ? esc(S.offWhy) : 'Live chat needs Claude (open the app in claude.ai).') + ' Here, answer Didi\'s set questions; the app checks your Bangla sounds.</p><button type="button" class="a-btn small ghost">' + ICON.copy + '<span>Copy Didi prompt</span></button></details>');
@@ -1318,10 +1478,20 @@ function createChat(host, opts) {
     if (S.offWhy) n.querySelector('details').open = true;
     n.querySelector('button').onclick = () => copyText(buildPrompt(Object.assign({}, opts, { level: lvl() })));
   }
-  function askText(q, lead) {
-    const A = q.a[0];
-    return (lead ? lead + '\n' : '') + (q.rep ? 'TIP: Say after me, then tap the mic (or type it).\n' + fmtLine(q.q) :
-      fmtLine(q.q) + '\nTIP: You can answer: ' + q.a.map(x => x.ro + ' (' + x.en + ')').join(' or ') + (blankRo(A.ro) ? '. Fill in your own word.' : '.'));
+  const showAnswers = () => opts.mode === 'free' || opts.mode === 'shadow';
+  function askText(t, lead) {
+    let s = lead ? lead + '\n' : '';
+    if (t.rep) return s + 'TIP: Say after me, then tap the mic (or type it).\n' + fmtLine(t.q);
+    if (t.lead) s += 'TIP: ' + t.lead + '\n';
+    if (t.q) s += fmtLine(t.q) + '\n';
+    else if (!t.lead) s += 'TIP: Go on: say “' + (t.parts[0].model.en || t.parts[0].model.ro) + '”.\n';
+    const two = t.parts.length > 1 && t.parts[0].kind === 'salam';
+    if (showAnswers() && !opts.compact) {
+      const main = t.parts[t.parts.length - 1], A = main.src ? main.src.a : main.acc.slice(0, 3);
+      s += 'TIP: ' + (two ? 'Two parts: return the salam (walaikum assalam), then answer. ' : '') + 'You can answer: ' + A.map(x => x.ro + (x.en ? ' (' + x.en + ')' : '')).join(' or ') + (blankRo(A[0].ro) ? '. Fill in your own word.' : '.');
+    } else if (two) s += 'TIP: Two parts: first return the salam, then answer. Tap Hint for a model answer.';
+    else if (t.q && !t.task) s += 'TIP: Reply in Bangla. Tap Hint for a model answer.';
+    return s.trim();
   }
   function offReply(text) {
     S.hist.push({ role: 'assistant', content: text }); S.shown.push({ role: 'assistant', text });
@@ -1329,51 +1499,158 @@ function createChat(host, opts) {
     if (P.settings.autoplay !== false) { const t = r.fix && r.fix.bn ? r.fix.bn : (r.parts.find(p => p.t === 'line' && p.bn) || {}).bn; if (t) say(t, { who: 'didi', auto: true }); }
     return r;
   }
-  function offlineTurn(userText, spoken, entry) {
-    if (!S.off) { S.off = { i: 0, tries: 0 }; offNote(); }
-    const q = offQ(S.off.i);
-    if (userText == null) { offReply(askText(q)); return; }
-    const cmd = userText.trim().toLowerCase();
-    if (cmd === 'hint') { offReply('TIP: Try: ' + q.a[0].ro + ' (' + q.a[0].en + ')\n' + fmtLine(q.a[0])); return; }
-    if (cmd === 'eng') { offReply('TIP: Didi asked "' + q.q.en + '". ' + (q.rep ? 'Say the same line back.' : 'Answer with: ' + q.a.map(x => x.ro + ' = ' + x.en).join('; ') + '.')); return; }
-    if (cmd === 'slow' || cmd === 'again') { offReply(askText(q)); return; }
-    const J = offJudge(q, userText), best = J.best;
-    const said = '"' + userText.trim() + '"';
-    let check, out = '';
-    if (J.st === 'exact' || J.st === 'close') {
-      const mean = best.en && !blankRo(best.ro) ? ' (' + best.en + ')' : '';
-      check = { st: 'ok', text: (spoken ? 'you said ' : 'you wrote ') + said + mean };
-      const c = spoken ? soundCheck(blankRo(best.ro) ? best.ro.split(/\.\.\.|…/)[0] : best.ro, userText) : { tip: '' };
-      if (c.tip && !(entry && entry.snd)) out += 'SAY: ' + c.word + ' | ' + bnWordFor(best, c.word) + ' | ' + c.tip.replace(/^In “[^”]+”, /, '') + '\n';
-      else if (J.st === 'close' && !blankRo(best.ro)) { const n = lenientNote(best.ro, userText); if (n) out += 'TIP: ' + n + '\n'; }
-      S.off.i++; S.off.tries = 0;
-      out = 'CHECK: understood — ' + check.text + '\n' + out + fmtLine(q.next || L('khub bhalo!', 'খুব ভালো!', 'Very good!'));
-      if (S.off.i % 10 === 0) out += '\nTIP: Nice run. Open this app in claude.ai for a free conversation with Didi.';
-      offReply(askText(offQ(S.off.i), out));
-    } else {
-      S.off.tries++;
-      const part = J.st === 'part';
-      out = 'CHECK: ' + (part ? 'partly — ' + (spoken ? 'you said ' : 'you wrote ') + said + ', close to ' + best.ro : 'not understood — ' + (spoken ? 'I heard ' : 'you wrote ') + said) + '\n';
-      if (S.off.tries >= 2) {
-        out += 'FIX: Here it is. Listen slowly, say it once, then we go on.\nFIXRO: ' + best.ro + '\nFIXBN: ' + best.bn;
-        S.off.i++; S.off.tries = 0;
-        offReply(askText(offQ(S.off.i), out));
-      } else {
-        const c = spoken && part ? soundCheck(best.ro, userText) : { tip: '' };
-        const adv = part ? offAdvice(best, userText) : '';
-        out += 'FIX: ' + (c.tip || adv || (q.rep ? 'Listen again and copy the sounds.' : 'Try again. Tap Hint for a model answer.'));
-        offReply(out);
-      }
+  /* the "conversation done" moment: a short summary, then Start again (and optional say-after-me practice) */
+  function doneCard(d) {
+    const box = document.createElement('div'); box.className = 'a-done'; box.setAttribute('role', 'status');
+    const ok = d.said.filter(x => x.ok).length;
+    box.innerHTML = '<b class="t">' + esc(d.title) + '</b><span>' + (d.said.length ? 'Didi understood ' + ok + ' of your ' + d.said.length + ' replies' + (ok < d.said.length ? ' (the others she showed you).' : '.') + ' The lines you used:' : 'Well done.') + '</span>';
+    if (d.said.length) {
+      const ul = document.createElement('ul');
+      d.said.forEach(x => { const li = document.createElement('li'); li.innerHTML = (x.bn ? speakerBtn(x.bn, { who: 'didi', ro: x.ro }) : '') + '<span>' + esc(x.ro) + (x.en ? ' = ' + esc(x.en) : '') + '</span>'; ul.appendChild(li); });
+      box.appendChild(ul);
     }
-    if (entry) setCheck(entry, parseReply(S.shown[S.shown.length - 1].text).check);
-    scroll(); markPlayed(); save(); refreshHeader();
+    const row = document.createElement('div'); row.className = 'row';
+    row.innerHTML = '<button type="button" class="a-btn small" data-k="again">Start again</button>' + (d.more ? '<button type="button" class="a-btn small ghost" data-k="rep">Practise saying lines</button>' : '');
+    row.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b || busy) return; if (b.dataset.k === 'again') restart(); else { box.querySelectorAll('[data-k=rep]').forEach(x => x.remove()); S.off.rep = true; S.off.ri = 0; S.off.got = []; S.off.tries = 0; offReply(askText(repTurn(0))); } });
+    box.appendChild(row);
+    log.appendChild(box); scroll();
+    return box;
   }
+  function finishScript(lead) {
+    const o = S.off, sc = o.script;
+    const closing = sc.closing || BYE;
+    offReply((lead ? lead + '\n' : '') + fmtLine(closing) + (sc.goal ? '\n[GOAL MET]' : ''));
+    o.done = true;
+    const d = { role: 'done', title: sc.title || 'Conversation done', said: o.said.slice(), more: opts.mode !== 'boss' };
+    S.shown.push(d); doneCard(d);
+    if (sc.goal && !S.goal) { S.goal = true; celebrate(); opts.onGoal && opts.onGoal({ passed: false, offline: true }); }
+  }
+  function restart() {
+    S.hist = []; S.shown = []; S.off = null; S.goal = false;
+    if (S.offWhy) S.offWhy = S.offWhy.replace(' Your last message is back in the box below.', '');
+    log.textContent = '';
+    offlineTurn(null, false, null);
+  }
+  /* move to the next turn (or the done moment) after a turn is complete */
+  function advance(out, ok, used) {
+    const o = S.off, t = curTurn();
+    const u = used && used.ro && !blankRo(used.ro) ? used : t.parts[t.parts.length - 1].model;
+    if (!o.rep) o.said.push({ ok, ro: u.ro, bn: u.bn || '', en: u.en || '' });
+    o.got = []; o.tries = 0;
+    if (o.rep) { o.ri++; offReply(askText(repTurn(o.ri), out + fmtLine(t.next))); return; }
+    o.i++;
+    const nx = o.script.turns[o.i];
+    if (!nx || (t.farewell && opts.mode === 'free')) { finishScript(out.trim()); return; }
+    offReply(askText(nx, out + (t.next ? fmtLine(t.next) : '')));
+  }
+  function judgeAns(part, text) { return offJudge(part.src || { rep: true, q: { ro: '' }, a: part.acc }, text); }
+  function offlineTurn(userText, spoken, entry) {
+    let fresh = false;
+    if (!S.off) {
+      S.off = { i: 0, tries: 0, got: [], said: [], rep: false, ri: 0, script: buildScript() };
+      offNote(); fresh = true; opts.onOffline && opts.onOffline();
+    }
+    const o = S.off;
+    if (o.script.empty) { if (fresh || userText != null) offReply('TIP: ' + o.script.empty); return; }
+    if (o.script.repOnly && !o.rep) { o.rep = true; o.ri = 0; }
+    if (fresh) {
+      // the learner's message reached a Didi who wasn't there: keep it on screen and start the practice
+      offReply(askText(curTurn(), userText != null ? 'TIP: Live Didi isn\'t available, so we practise offline. Your message stays above; here is the first question.' : ''));
+      return;
+    }
+    if (o.done && !o.rep) { offReply('TIP: This conversation is done. Tap Start again for another round' + (opts.mode !== 'boss' ? ', or Practise saying lines.' : '.')); return; }
+    const t = curTurn();
+    if (userText == null) { offReply(askText(t)); return; }
+    const cmd = userText.trim().toLowerCase();
+    const open = openParts(t), p0 = t.parts[open[0]] || t.parts[0];
+    const model = p0.kind === 'salam' ? SALAM_REPLY : p0.model;
+    if (cmd === 'hint') { offReply('TIP: Try: ' + model.ro + (model.en ? ' (' + model.en + ')' : '') + '\n' + fmtLine(model)); return; }
+    if (cmd === 'eng') {
+      const q = t.q || model;
+      offReply('TIP: ' + (t.rep ? 'Didi said "' + q.en + '". Say the same line back.' : (t.q ? 'They said: "' + (t.en || q.en) + '". ' : (t.lead ? t.lead + '. ' : '')) + open.map(i => t.parts[i].kind === 'salam' ? 'Return the salam: walaikum assalam.' : 'Answer with: ' + ((t.parts[i].src ? t.parts[i].src.a : t.parts[i].acc.slice(0, 2)).map(x => x.ro + (x.en ? ' = ' + x.en : '')).join('; ')) + '.').join(' ')));
+      return;
+    }
+    if (cmd === 'slow' || cmd === 'again') { offReply(askText(t)); return; }
+    const said = '"' + userText.trim() + '"', verb = spoken ? 'you said ' : 'you wrote ';
+    // goodbye at any point of a free chat ends it kindly
+    if (opts.mode === 'free' && !o.rep && !t.farewell && isFarewell(userText)) {
+      setCheckLast(entry, 'CHECK: understood — ' + verb + said + ' (goodbye)');
+      finishScript('CHECK: understood — ' + verb + said + ' (goodbye)');
+      return wrap(entry);
+    }
+    let rest = userText, newly = [], echo = false, J = null, salamNote = '';
+    for (const i of open) {
+      const p = t.parts[i];
+      if (p.kind === 'salam') {
+        const f = findSalam(rest);
+        if (f.reply) { newly.push(i); rest = f.rest; }
+        else if (f.echo) { echo = true; rest = f.rest; }
+        continue;
+      }
+      if (!/[a-z\u0980-\u09ff]/i.test(rest)) continue;
+      const j = judgeAns(p, rest);
+      if (j.st === 'exact' || j.st === 'close') { newly.push(i); J = j; }
+      else if (!J) J = Object.assign(j, { part: p });
+    }
+    newly.forEach(i => o.got.push(i));
+    const left = openParts(t);
+    let out = '';
+    if (!left.length) {
+      const last = t.parts[t.parts.length - 1], best = J && J.best ? J.best : last.kind === 'salam' ? SALAM_REPLY : last.model;
+      const mean = best.en && !blankRo(best.ro) ? ' (' + best.en + ')' : '';
+      out = 'CHECK: understood — ' + verb + said + mean + '\n';
+      const c = spoken && J ? soundCheck(blankRo(best.ro) ? best.ro.split(/\.\.\.|…/)[0] : best.ro, userText) : { tip: '' };
+      if (c.tip && !(entry && entry.snd)) out += 'SAY: ' + c.word + ' | ' + bnWordFor(best, c.word) + ' | ' + c.tip.replace(/^In “[^”]+”, /, '') + '\n';
+      else if (J && J.st === 'close' && !blankRo(best.ro)) { const n = lenientNote(best.ro, userText); if (n) out += 'TIP: ' + n + '\n'; }
+      setCheckLast(entry, out);
+      advance(out, o.tries === 0, best);
+      return wrap(entry);
+    }
+    if (newly.length) {
+      // one part understood, another still to come: say which, then ask just the missing part
+      const nx = t.parts[left[0]];
+      const gotSalam = newly.some(i => t.parts[i].kind === 'salam');
+      out = 'CHECK: understood — ' + (gotSalam ? 'you returned the salam' : verb + said) + '\n';
+      if (nx.kind === 'salam') out += 'TIP: Good answer. Now return the salam too: walaikum assalam.\n' + fmtLine(SALAM_REPLY);
+      else out += 'TIP: Now ' + (opts.mode === 'free' ? 'answer' : 'reply to') + ' ' + (nx.ask ? '“' + nx.ask.ro.replace(/[.!।]+$/, '') + '”' : 'the rest') + (nx.ask && /\?$/.test(nx.ask.ro) ? '' : '.') + (nx.ask ? '\n' + fmtLine(nx.ask) : '');
+      o.tries = 0;
+      setCheckLast(entry, out);
+      offReply(out.trim());
+      return wrap(entry);
+    }
+    o.tries++;
+    if (echo && t.parts[left[0]].kind === 'salam') {
+      salamNote = 'You said “assalamu alaikum” back. The reply to it is “walaikum assalam” (and peace be upon you).';
+      out = 'CHECK: partly — ' + verb + said + ', the greeting again instead of the reply\nFIX: ' + salamNote + '\nFIXRO: ' + SALAM_REPLY.ro + '\nFIXBN: ' + SALAM_REPLY.bn;
+      if (o.tries >= 2) { o.got.push(left[0]); o.tries = 0; out += '\nTIP: Now answer ' + (t.parts[left[1]] && t.parts[left[1]].ask ? '“' + t.parts[left[1]].ask.ro + '”' : 'the question') + '.'; if (!openParts(t).length) { setCheckLast(entry, out); advance(out + '\n', false); return wrap(entry); } }
+      setCheckLast(entry, out); offReply(out); return wrap(entry);
+    }
+    const part = J && J.st === 'part', best = (J && J.best) || model;
+    const tgt = t.parts[left[0]].kind === 'salam' ? SALAM_REPLY : best;
+    out = 'CHECK: ' + (part ? 'partly — ' + verb + said + ', close to ' + tgt.ro : 'not understood — ' + (spoken ? 'I heard ' : 'you wrote ') + said) + '\n';
+    if (o.tries >= 2) {
+      const ms = left.map(i => t.parts[i].kind === 'salam' ? SALAM_REPLY : (t.parts[i] === (J && J.part) ? best : t.parts[i].model));
+      const m = { ro: ms.map(x => x.ro).join('. '), bn: ms.map(x => x.bn).join(' ') };
+      out += 'FIX: Here it is. Listen slowly, say it once, then we go on.\nFIXRO: ' + m.ro + '\nFIXBN: ' + m.bn + '\n';
+      setCheckLast(entry, out);
+      advance(out, false);
+      return wrap(entry);
+    }
+    const c = spoken && part ? soundCheck(tgt.ro, userText) : { tip: '' };
+    const adv = part ? offAdvice(tgt, userText) : '';
+    out += 'FIX: ' + (c.tip || adv || (t.parts[left[0]].kind === 'salam' ? 'First return the salam: walaikum assalam.' : t.rep ? 'Listen again and copy the sounds.' : 'Try again. Tap Hint for a model answer.'));
+    setCheckLast(entry, out);
+    offReply(out);
+    return wrap(entry);
+  }
+  function setCheckLast(entry, text) { if (entry) setCheck(entry, parseReply(text).check); }
+  function wrap() { scroll(); markPlayed(); save(); refreshHeader(); }
   function send(text, spoken) {
     text = String(text || '').trim(); if (!text || busy) return;
     if (listening && !spoken) { stopTalk(true); }
     ask(text, spoken);
   }
-  form.addEventListener('submit', e => { e.preventDefault(); const v = ta.value; ta.value = ''; ta.style.height = ''; send(v); });
+  form.addEventListener('submit', e => { e.preventDefault(); if (busy) return; const v = ta.value; if (!v.trim()) return; ta.value = ''; ta.style.height = ''; send(v); });
   ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } });
   ta.addEventListener('input', () => { ta.style.height = 'auto'; ta.style.height = Math.min(140, ta.scrollHeight) + 'px'; });
 
@@ -1430,7 +1707,7 @@ function createChat(host, opts) {
     root, send,
     session: S,
     destroy() { dead = true; try { ctrl && ctrl.abort(); } catch (e) {} stopTalk(true); document.removeEventListener('app:listen', onListen); document.removeEventListener('app:settings', onSettings); window.removeEventListener('resize', onResize); },
-    transcript() { return S.shown.map(x => (x.role === 'user' ? 'Learner' + (x.spoken ? ' (spoken)' : '') + ': ' : 'Didi: ') + x.text).join('\n'); }
+    transcript() { return S.shown.filter(x => x.role !== 'done').map(x => (x.role === 'user' ? 'Learner' + (x.spoken ? ' (spoken)' : '') + ': ' : 'Didi: ') + x.text).join('\n'); }
   };
 }
 
@@ -1438,8 +1715,8 @@ function createChat(host, opts) {
 async function finishSession(chat, out) {
   const tr = chat.transcript();
   if (!chat.session.shown.some(x => x.role === 'user')) { toast('Say something to Didi first.'); return; }
-  const sample = await use('sample');
-  if (!sample) { toast('Saving words needs Claude access.'); return; }
+  let sample = await withTimeout(use('sample'), 25000, null);
+  if (!sample || didiOffline) { toast('Saving words needs live Didi (Claude access).'); return; }
   out.innerHTML = '<div class="a-note">Collecting your words…</div>';
   let v;
   try {
@@ -1499,7 +1776,7 @@ function mountDidi(el) {
     <div class="a-sub" id="a-scen" hidden>${Object.entries(SCEN).map(([k, s]) => `<button type="button" class="a-chip" data-s="${k}" aria-pressed="${k === didiScen}">${esc(s.label)}</button>`).join('')}</div>
     <div class="a-goal" id="a-goal" hidden></div>
     <div id="a-chathost"></div>
-    <div class="a-chatbar"><span class="a-muted" id="a-voicestat"></span><span style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="a-btn ghost small" id="a-restart">Start over</button><button type="button" class="a-btn small" id="a-finish">Finish &amp; save words</button></span></div>
+    <div class="a-chatbar"><span class="a-muted" id="a-voicestat"></span><span style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="a-btn ghost small" id="a-restart">Start over</button><button type="button" class="a-btn small" id="a-finish">Finish &amp; save words</button><span class="a-muted a-finwhy" id="a-finwhy" hidden>Saving words needs live Didi.</span></span></div>
     <div id="a-sessout"></div>
   </div>`;
   el.querySelector('.a-modes').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return; didiMode = b.dataset.m; openMode(el); });
@@ -1536,6 +1813,11 @@ function openMode(el) {
   el.querySelector('#a-sessout').innerHTML = '';
   if (didiChat) didiChat.destroy();
   o.onGoal = r => toast(r && r.passed ? 'Boss beaten! Well done.' : 'Goal reached!');
+  // offline practice can't collect words (that needs Claude): swap the button for a short reason
+  const fin = el.querySelector('#a-finish'), why = el.querySelector('#a-finwhy');
+  const offUi = on => { fin.hidden = on; why.hidden = !on; };
+  offUi(didiOffline || !(window.claude && typeof window.claude.use === 'function'));
+  o.onOffline = () => offUi(true);
   didiChat = createChat(el.querySelector('#a-chathost'), o);
   refreshVoicePanel();
 }
@@ -1772,6 +2054,17 @@ if (!document.getElementById('a-voice-css')) {
 .a-offnote p{margin:0 0 8px}
 .a-offnote .a-btn{display:inline-flex;align-items:center;gap:6px;margin:0 0 10px;min-height:44px;white-space:nowrap}
 .a-offnote .a-btn svg{width:18px;height:18px;flex:none}
+/* long unbroken text (a pasted URL, "aaaaaaaa…") wraps inside the bubble instead of widening the chat */
+.a-chat .a-bub,.a-chat .a-note,.a-chat .a-check,.a-chat .a-pron,.a-mecol{overflow-wrap:anywhere;word-break:normal;min-width:0;max-width:100%}
+.a-msg{min-width:0;max-width:100%}
+.a-done{display:grid;gap:8px;margin:4px 0;padding:12px 14px;border-radius:16px;border:1.5px solid color-mix(in srgb,var(--green) 45%,var(--card));background:var(--green-soft,color-mix(in srgb,var(--green) 10%,var(--card)));color:var(--ink);font-size:15px;line-height:1.45}
+.a-done b.t{font-family:var(--head);font-size:18px;color:var(--green-ink)}
+.a-done ul{margin:0;padding-left:0;list-style:none;display:grid;gap:6px}
+.a-done li{display:flex;gap:8px;align-items:center;min-width:0}
+.a-done li span{min-width:0;overflow-wrap:anywhere}
+.a-done .row{display:flex;gap:8px;flex-wrap:wrap}
+.a-done .a-btn{min-height:44px}
+.a-finwhy{font-size:13px;align-self:center}
 `;
   document.head.appendChild(st);
 }
