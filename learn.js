@@ -196,7 +196,9 @@ const CSS = `
   --lm-osoft:color-mix(in srgb,var(--gold) 20%,var(--card));--lm-oksoft:color-mix(in srgb,var(--ok) 14%,var(--card));
   --lm-bdsoft:color-mix(in srgb,var(--bad) 13%,var(--card));
   --lm-ong2:color-mix(in srgb,var(--lm-ong) 86%,var(--green));
-  --lm-fl:var(--field-line,var(--muted));--lm-focus:var(--focus,var(--gold))}
+  --lm-fl:var(--field-line,var(--muted));
+  /* status text on tinted surfaces: pull the ink token toward --ink so it clears 4.5:1 in both modes */
+  --lm-okt:color-mix(in srgb,var(--lm-oki) 78%,var(--ink));--lm-bdt:color-mix(in srgb,var(--lm-bdi) 80%,var(--ink));--lm-ot:color-mix(in srgb,var(--lm-oi) 85%,var(--ink));--lm-focus:var(--focus,var(--gold))}
 .lm *{box-sizing:border-box;min-width:0}
 .lm h2,.lm h3{font-family:"Baloo Da 2","Hind Siliguri",system-ui,sans-serif;line-height:1.08;margin:0}
 .lm-nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);margin:0 calc(-1 * max(14px,env(safe-area-inset-left))) 18px;padding:10px max(14px,env(safe-area-inset-left))}
@@ -261,6 +263,7 @@ const CSS = `
 .lm .lm-letter .lm-sign{position:absolute;top:6px;right:8px;font-family:var(--lm-bn);font-size:18px;color:var(--muted)}
 .lm-letter .lm-r{font-size:14px;color:var(--muted)}
 .lm-letter.on{outline:3px solid var(--gold);outline-offset:1px;background:var(--lm-osoft)}
+.lm-letter.on .lm-r{color:var(--ink)}
 .lm-pairs .lm-letters{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 .lm-pairs .lm-letter{min-height:96px}
 .lm-pairbox{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:6px;border-radius:18px;background:var(--lm-c2)}
@@ -353,10 +356,10 @@ const CSS = `
 .lm-day .lm-st{font-size:12px;font-weight:700;color:var(--muted)}
 .lm-day.boss{background:var(--card);border:1.5px dashed var(--lm-gline)}
 .lm-day.boss .lm-st{color:var(--lm-gi)}
-.lm-day.done .lm-st{color:var(--lm-oki)}
-.lm-day.done .lm-dn{color:var(--lm-oki)}
+.lm-day.done .lm-st{color:var(--lm-okt)}
+.lm-day.done .lm-dn{color:var(--lm-okt)}
 .lm-day.today{outline:3px solid var(--gold);outline-offset:-1px;background:var(--lm-osoft)}
-.lm-day.today .lm-st{color:var(--ink)}
+.lm-day.today .lm-st,.lm .lm-day.today .lm-dt{color:var(--ink)}
 .lm-lamps{display:flex;align-items:center;gap:16px;padding:18px;margin-bottom:16px}
 .lm-lamps .lm-big{font:700 48px/1 "Baloo Da 2",sans-serif;color:var(--lm-gi)}
 .lm-lamps .lm-lof{font-size:18px}
@@ -365,9 +368,9 @@ const CSS = `
 .lm-bar i{display:block;height:100%;background:var(--green)}
 /* status pills: soft tint + ink-token text, readable in both modes */
 .lm-st-lit,.lm-st-weak,.lm-st-due,.lm-st-learn{display:inline-block;font-weight:700;font-size:13px;line-height:1.3;padding:2px 10px;border-radius:999px;border:1px solid}
-.lm-st-lit{color:var(--lm-oki);background:var(--lm-oksoft);border-color:color-mix(in srgb,var(--ok) 45%,transparent)}
-.lm-st-weak{color:var(--lm-bdi);background:var(--lm-bdsoft);border-color:color-mix(in srgb,var(--bad) 45%,transparent)}
-.lm-st-due{color:var(--lm-oi);background:var(--lm-osoft);border-color:color-mix(in srgb,var(--gold) 60%,transparent)}
+.lm-st-lit{color:var(--lm-okt);background:var(--lm-oksoft);border-color:color-mix(in srgb,var(--ok) 45%,transparent)}
+.lm-st-weak{color:var(--lm-bdt);background:var(--lm-bdsoft);border-color:color-mix(in srgb,var(--bad) 45%,transparent)}
+.lm-st-due{color:var(--lm-ot);background:var(--lm-osoft);border-color:color-mix(in srgb,var(--gold) 60%,transparent)}
 .lm-st-learn{color:var(--muted);background:var(--lm-c2);border-color:var(--line);font-weight:600}
 .lm-empty{padding:24px;text-align:center;color:var(--muted)}
 .lm-key{margin-top:26px}

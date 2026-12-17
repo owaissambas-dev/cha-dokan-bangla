@@ -29,13 +29,13 @@ window.LESSONS = [
   { type: 'intro', text: 'Today Rahim, a rickshaw driver, wants tea. You need two things: names and a polite way to ask for something.' },
   { type: 'vocab', items: ids(2, 7) },
   { type: 'culture', title: 'The tea stall', text: 'A 2021 national survey counted about 344,000 roadside tea stalls (Tong) in Bangladesh. Office workers, students and rickshaw drivers stop for a cup and a long, wandering chat, called aDDa.', sources: [{ name: 'The Daily Star: Seven unique facts about tea culture in Bangladesh', url: 'https://www.thedailystar.net/news/bangladesh/news/seven-unique-facts-about-tea-culture-bangladesh-3626521' }, { name: 'Prothom Alo: A cup of tea and a thousand conversations', url: 'https://en.prothomalo.com/lifestyle/izzwdh2cv2' }] },
-  { type: 'grammar', title: '"ki" asks "what"', text: 'Put "ki" where the answer goes, usually near the end. "amar" means my, "apnar" means your (polite). Again no "is".', pattern: 'apnar nam ki?  →  amar nam ___', examples: [x('আপনার নাম কী?', 'apnar nam ki?', "What's your name?"), x('আমার নাম রাহিম।', 'amar nam rahim.', 'My name is Rahim.'), x('এটা কী?', 'eTa ki?', 'What is this?')] },
+  { type: 'grammar', title: '"ki" asks "what"', text: 'Put "ki" where the answer goes, usually near the end. "amar" means my, "apnar" means your (polite). Again no "is".', pattern: 'apnar nam ki?  →  amar nam ___', examples: [x('আপনার নাম কী?', 'apnar nam ki?', "What's your name?"), x('আমার নাম রাহিম।', 'amar nam Rahim.', 'My name is Rahim.'), x('এটা কী?', 'eTa ki?', 'What is this?')] },
   { type: 'grammar', title: 'Asking politely with "din"', text: '"din" is the polite "please give". Put the thing first, then "din". Bangla rarely uses "please" as a word; the verb ending is what makes it polite.', pattern: '[thing] + din', examples: [x('এক কাপ চা দিন।', 'aek kap cha din.', 'One cup of tea, please.'), x('পানি দিন।', 'pani din.', 'Water, please.')] },
   { type: 'dialogue', title: 'Rahim at the counter', lines: [
     l('rahim', 'মামা, এক কাপ চা হবে?', 'mama, aek kap cha hobe?', 'Mama, can I get a cup of tea?'),
     l('you', 'হ্যাঁ। আপনার নাম কী?', 'hã. apnar nam ki?', "Yes. What's your name?"),
-    l('rahim', 'আমার নাম রাহিম। আপনার নাম?', 'amar nam rahim. apnar nam?', 'My name is Rahim. Yours?'),
-    l('you', 'আমার নাম মোমো।', 'amar nam momo.', 'My name is Momo.'),
+    l('rahim', 'আমার নাম রাহিম। আপনার নাম?', 'amar nam Rahim. apnar nam?', 'My name is Rahim. Yours?'),
+    l('you', 'আমার নাম মোমো।', 'amar nam Momo.', 'My name is Momo.'),
     l('rahim', 'ধন্যবাদ!', 'dhonnobad!', 'Thank you!') ] },
   { type: 'tip', text: '"mama" (uncle on mum\'s side) is how people call a rickshaw driver or tea seller in Dhaka. It is friendly, not rude.' },
   { type: 'try', prompt: 'Ask the customer their name.', answer: x('আপনার নাম কী?', 'apnar nam ki?', "What's your name?"), accept: ['apnar nam ki', 'apnar naam ki', 'apnar nam ki apnar'] },
@@ -45,7 +45,7 @@ window.LESSONS = [
   { type: 'intro', text: 'Tuhin talks very fast. Survival phrases are your safety net: with them, you can never get completely lost in a conversation.' },
   { type: 'vocab', items: ids(3, 7) },
   { type: 'culture', title: 'Right hand, please', text: 'When you hand over biscuits, money or a cup, use your right hand or both hands. Many people eat rice with the right hand too; the left is kept for washing.', sources: [{ name: 'Cultural Atlas: Bangladeshi Culture, Etiquette', url: 'https://theculturalatlas.org/bangladeshi-culture/bangladeshi-culture-etiquette' }, { name: 'CIEE: Bangladesh orientation guide', url: 'https://www.ciee.org/sites/default/files/documents/hsib-orientation/bangladesh.pdf' }] },
-  { type: 'grammar', title: 'Counting things: add -Ta', text: 'When you count objects, add -Ta to the number. A few change a little: aek → ekTa, dui → duiTa, tin → tinTe, char → charTe, pãch → pãchTa. Then the thing.', pattern: '[number]-Ta + [thing]', examples: [x('একটা বিস্কুট', 'ekTa biskuT', 'one biscuit'), x('দুইটা বিস্কুট দিন।', 'duiTa biskuT din.', 'Two biscuits, please.'), x('পাঁচটা চা', 'pãchTa cha', 'five teas')] },
+  { type: 'grammar', title: 'Counting things: add -Ta', text: 'When you count objects, add -Ta to the number. Watch the first one, the vowel shortens: aek → ekTa, dui → duiTa, tin → tinTa, char → charTa, pãch → pãchTa. Then the thing.', pattern: '[number]-Ta + [thing]', examples: [x('একটা বিস্কুট', 'ekTa biskuT', 'one biscuit'), x('দুইটা বিস্কুট দিন।', 'duiTa biskuT din.', 'Two biscuits, please.'), x('পাঁচটা চা', 'pãchTa cha', 'five teas')] },
   { type: 'compare', title: 'Polite command endings', rows: [
     { a: x('বলুন', 'bolun', 'say (polite)'), b: x('বলবেন?', 'bolben?', 'would you say?'), note: '-un is a polite request; -ben? is even softer, like "would you".' },
     { a: x('আস্তে বলুন', 'aste bolun', 'speak slowly, please'), b: x('আবার বলবেন?', 'abar bolben?', 'could you say it again?'), note: 'Both are safe with anyone.' } ] },
@@ -63,17 +63,17 @@ window.LESSONS = [
   { type: 'intro', text: 'Level 1 starts. Bengalis ask about you early: where your home is, what you do. Today you learn the answers.' },
   { type: 'vocab', items: ids(4, 7) },
   { type: 'culture', title: 'Students who stood up for Bangla', text: 'On 21 February 1952, police in Dhaka fired on students demanding Bangla as a state language, and several were killed. UNESCO later made 21 February International Mother Language Day, observed worldwide since 2000.', sources: [{ name: 'Banglapedia: Language Movement', url: 'https://en.banglapedia.org/index.php/Language_Movement' }, { name: 'Banglapedia: International Mother Language Day', url: 'https://en.banglapedia.org/index.php/International_Mother_Language_Day' }] },
-  { type: 'grammar', title: 'Verb at the end', text: 'Bangla puts the verb last: "I Bangla learning". The ending of the verb shows who does it: ami → -i, apni → -en.', pattern: 'ami + [thing] + [verb-i]', examples: [x('আমি বাংলা শিখছি।', 'ami bangla shikhchhi.', "I'm learning Bangla."), x('আমি একটু বাংলা বলি।', 'ami ekTu bangla boli.', 'I speak a little Bangla.'), x('আপনি কী করেন?', 'apni ki koren?', 'What do you do?')] },
+  { type: 'grammar', title: 'Verb at the end', text: 'Bangla puts the verb last: "I Bangla learning". The ending of the verb shows who does it: ami → -i, apni → -en.', pattern: 'ami + [thing] + [verb-i]', examples: [x('আমি বাংলা শিখছি।', 'ami Bangla shikhchhi.', "I'm learning Bangla."), x('আমি একটু বাংলা বলি।', 'ami ekTu Bangla boli.', 'I speak a little Bangla.'), x('আপনি কী করেন?', 'apni ki koren?', 'What do you do?')] },
   { type: 'compare', title: 'Same verb, two people', rows: [
     { a: x('আমি করি', 'ami kori', 'I do'), b: x('আপনি করেন', 'apni koren', 'you do (polite)'), note: 'ami takes -i, apni takes -en.' },
     { a: x('আমি বলি', 'ami boli', 'I speak'), b: x('আপনি বলেন', 'apni bolen', 'you speak'), note: 'The pattern repeats for almost every verb.' } ] },
   { type: 'dialogue', title: 'Rina, the student', lines: [
-    l('rina', 'আসসালামু আলাইকুম। আমি রিনা। আপনার বাড়ি কোথায়?', 'assalamu alaikum. ami rina. apnar baRi kothay?', "Hello. I'm Rina. Where are you from?"),
-    l('you', 'আমি আমেরিকা থেকে এসেছি। আমি বাংলা শিখছি।', 'ami amerika theke eshechhi. ami bangla shikhchhi.', "I'm from America. I'm learning Bangla."),
+    l('rina', 'আসসালামু আলাইকুম। আমি রিনা। আপনার বাড়ি কোথায়?', 'assalamu alaikum. ami Rina. apnar baRi kothay?', "Hello. I'm Rina. Where are you from?"),
+    l('you', 'আমি আমেরিকা থেকে এসেছি। আমি বাংলা শিখছি।', 'ami Amerika theke eshechhi. ami Bangla shikhchhi.', "I'm from America. I'm learning Bangla."),
     l('rina', 'বাহ! আমি ছাত্রী। আপনি কী করেন?', 'bah! ami chhatri. apni ki koren?', "Wow! I'm a student. What do you do?"),
     l('you', 'আমি চাকরি করি। আপনার সাথে পরিচয় হয়ে ভালো লাগলো।', 'ami chakri kori. apnar shathe porichoy hoye bhalo laglo.', 'I have a job. Nice to meet you.') ] },
-  { type: 'tip', text: 'Swap in your own country: "ami kanaDa theke eshechhi", "ami inglanD theke eshechhi". A man says "ami chhatro" (student), a woman "ami chhatri".' },
-  { type: 'try', prompt: 'Tell someone you are learning Bangla.', answer: x('আমি বাংলা শিখছি', 'ami bangla shikhchhi', "I'm learning Bangla"), accept: ['ami bangla shikhchhi', 'ami bangla shikhchi', 'ami bangla sikhchi', 'ami bangla shikhci'] },
+  { type: 'tip', text: 'Swap in your own country: "ami KanaDa theke eshechhi", "ami InglanD theke eshechhi". A man says "ami chhatro" (student), a woman "ami chhatri".' },
+  { type: 'try', prompt: 'Tell someone you are learning Bangla.', answer: x('আমি বাংলা শিখছি', 'ami Bangla shikhchhi', "I'm learning Bangla"), accept: ['ami bangla shikhchhi', 'ami bangla shikhchi', 'ami bangla sikhchi', 'ami bangla shikhci'] },
   { type: 'try', prompt: 'Ask someone politely what they do.', answer: x('আপনি কী করেন?', 'apni ki koren?', 'What do you do?'), accept: ['apni ki koren', 'apni ki koren apni', 'apni ki kaj koren'] } ] },
 
 { day: 5, title: 'Family: who do you have?', goal: 'By the end you can ask about someone’s family and talk about yours.', minutes: 6, cards: [
@@ -81,7 +81,7 @@ window.LESSONS = [
   { type: 'vocab', items: ids(5, 7) },
   { type: 'culture', title: 'Families live close', text: 'Especially in villages, one household often spans several generations: parents, unmarried children, married sons with their families, sometimes grandparents. In cities many families now live as smaller units, but relatives stay close.', sources: [{ name: 'Cultural Atlas: Bangladeshi Culture, Family', url: 'https://theculturalatlas.org/bangladeshi-culture/bangladeshi-culture-family' }, { name: 'Banglapedia: Family', url: 'https://en.banglapedia.org/index.php/Family' }] },
   { type: 'grammar', title: '"have" = achhe', text: 'Bangla has no verb "to have". You say "my brother exists": amar + [person] + achhe. "Not have" is nei.', pattern: 'amar + [thing] + achhe / nei', examples: [x('আমার এক ভাই আছে।', 'amar aek bhai achhe.', 'I have a brother.'), x('আমার বোন নেই।', 'amar bon nei.', "I don't have a sister."), x('আপনার ছেলেমেয়ে আছে?', 'apnar chhelemeye achhe?', 'Do you have children?')] },
-  { type: 'grammar', title: '"of" = -r / -er', text: 'Add -r after a vowel or -er after a consonant to say whose: ma → mar (mother\'s), Rahim → Rahimer.', pattern: '[person]-r / -er + [thing]', examples: [x('মায়ের নাম', 'mayer nam', "mother's name"), x('রাহিমের রিকশা', 'rahimer riksha', "Rahim's rickshaw"), x('আমার মেয়ের বাচ্চা', 'amar meyer bachcha', "my daughter's baby")] },
+  { type: 'grammar', title: '"of" = -r / -er', text: 'Add -r after a vowel or -er after a consonant to say whose: Rina → Rinar, Rahim → Rahimer. ma (mother) usually becomes mayer.', pattern: '[person]-r / -er + [thing]', examples: [x('মায়ের নাম', 'mayer nam', "mother's name"), x('রাহিমের রিকশা', 'Rahimer riksha', "Rahim's rickshaw"), x('আমার মেয়ের বাচ্চা', 'amar meyer bachcha', "my daughter's baby")] },
   { type: 'dialogue', title: 'Khala wants milk tea', lines: [
     l('khala', 'কী খবর? এক কাপ দুধ চা দিন।', 'ki khobor? aek kap dudh cha din.', "What's new? A cup of milk tea, please."),
     l('you', 'জি। আপনার বাড়িতে কে কে আছে?', 'ji. apnar baRite ke ke achhe?', 'Sure. Who is in your family?'),
@@ -110,7 +110,7 @@ window.LESSONS = [
 
 { day: 7, title: 'Review: you, in one minute', goal: 'By the end you are ready to introduce yourself to the whole neighbourhood.', minutes: 5, cards: [
   { type: 'intro', text: 'Boss day! No new words today. You will string together everything from week 1 into a one-minute self-introduction.' },
-  { type: 'grammar', title: 'Your introduction, piece by piece', text: 'Five building blocks, all from this week. Swap in your own details.', pattern: 'amar nam ___ · ami ___ theke eshechhi · ami ___ kori · amar ___ achhe · amar ___ bhalo lage', examples: [x('আমার নাম মোমো।', 'amar nam momo.', 'My name is Momo.'), x('আমি আমেরিকা থেকে এসেছি।', 'ami amerika theke eshechhi.', "I'm from America."), x('আমি চাকরি করি।', 'ami chakri kori.', 'I have a job.'), x('আমার এক ভাই আছে।', 'amar aek bhai achhe.', 'I have a brother.'), x('আমার চা ভালো লাগে।', 'amar cha bhalo lage.', 'I like tea.')] },
+  { type: 'grammar', title: 'Your introduction, piece by piece', text: 'Five building blocks, all from this week. Swap in your own details.', pattern: 'amar nam ___ · ami ___ theke eshechhi · ami ___ kori · amar ___ achhe · amar ___ bhalo lage', examples: [x('আমার নাম মোমো।', 'amar nam Momo.', 'My name is Momo.'), x('আমি আমেরিকা থেকে এসেছি।', 'ami Amerika theke eshechhi.', "I'm from America."), x('আমি চাকরি করি।', 'ami chakri kori.', 'I have a job.'), x('আমার এক ভাই আছে।', 'amar aek bhai achhe.', 'I have a brother.'), x('আমার চা ভালো লাগে।', 'amar cha bhalo lage.', 'I like tea.')] },
   { type: 'compare', title: 'Patterns from week 1', rows: [
     { a: x('আমি ভালো', 'ami bhalo', 'I (am) fine'), b: x('আপনার নাম কী?', 'apnar nam ki?', "what's your name?"), note: 'No "is"; ki for questions.' },
     { a: x('আমি করি', 'ami kori', 'I do'), b: x('আপনি করেন', 'apni koren', 'you do'), note: 'Verb last, ending shows the person.' },
@@ -118,10 +118,10 @@ window.LESSONS = [
   { type: 'culture', title: 'Guests come first', text: 'Hosts nearly always offer guests tea and snacks, and a visitor at mealtime is usually invited to eat. You may say no, but expect a kind "ekTu khan" (just have a little) more than once.', sources: [{ name: 'CIEE: Bangladesh orientation guide', url: 'https://www.ciee.org/sites/default/files/documents/hsib-orientation/bangladesh.pdf' }, { name: 'Cultural Atlas: Bangladeshi Culture, Etiquette', url: 'https://theculturalatlas.org/bangladeshi-culture/bangladeshi-culture-etiquette' }, { name: 'The Daily Star: Have you eaten? Finding echoes of China in Bangladesh', url: 'https://online92.thedailystar.net/slow-reads/wisdom/news/have-you-eaten-finding-echoes-china-bangladesh-4194961' }] },
   { type: 'dialogue', title: 'Preview: the welcome party', lines: [
     l('didi', 'সবাই এসেছে! নিজের সম্পর্কে একটু বলুন।', 'shobai eshechhe! nijer shomporke ekTu bolun.', "Everyone's here! Tell us a little about yourself."),
-    l('you', 'আসসালামু আলাইকুম। আমার নাম মোমো। আমি আমেরিকা থেকে এসেছি।', 'assalamu alaikum. amar nam momo. ami amerika theke eshechhi.', "Hello. My name is Momo. I'm from America."),
+    l('you', 'আসসালামু আলাইকুম। আমার নাম মোমো। আমি আমেরিকা থেকে এসেছি।', 'assalamu alaikum. amar nam Momo. ami Amerika theke eshechhi.', "Hello. My name is Momo. I'm from America."),
     l('you', 'আমি চাকরি করি। আমার এক ভাই আছে। আমার চা খুব ভালো লাগে!', 'ami chakri kori. amar aek bhai achhe. amar cha khub bhalo lage!', 'I have a job. I have a brother. I really like tea!'),
-    l('khala', 'বাহ! খুব সুন্দর বাংলা!', 'bah! khub shundor bangla!', 'Wow! Very nice Bangla!') ] },
-  { type: 'try', prompt: 'Say your name and where you are from.', answer: x('আমার নাম মোমো। আমি আমেরিকা থেকে এসেছি।', 'amar nam momo. ami amerika theke eshechhi.', "My name is Momo. I'm from America."), accept: ['amar nam momo ami amerika theke eshechhi', 'amar nam momo ami america theke eshechi', 'amar nam momo ami amerika theke eshechi'] } ] },
+    l('khala', 'বাহ! খুব সুন্দর বাংলা!', 'bah! khub shundor Bangla!', 'Wow! Very nice Bangla!') ] },
+  { type: 'try', prompt: 'Say your name and where you are from.', answer: x('আমার নাম মোমো। আমি আমেরিকা থেকে এসেছি।', 'amar nam Momo. ami Amerika theke eshechhi.', "My name is Momo. I'm from America."), accept: ['amar nam momo ami amerika theke eshechhi', 'amar nam momo ami america theke eshechi', 'amar nam momo ami amerika theke eshechi'] } ] },
 
 /* ---------------- L2 ---------------- */
 { day: 8, title: 'tumi: talking to friends, and your first price', goal: 'By the end you can switch to friendly "tumi" and say a price in Taka.', minutes: 6, cards: [
@@ -135,7 +135,7 @@ window.LESSONS = [
   { type: 'grammar', title: 'Asking the price', text: '"dam" is price, "koto" is how much. Prices are a number plus "Taka" (capital T, tongue curled back).', pattern: 'dam koto?  →  [number] Taka', examples: [x('দাম কত?', 'dam koto?', 'How much is it?'), x('দশ টাকা।', 'dosh Taka.', 'Ten Taka.'), x('রং চা দশ টাকা।', 'rong cha dosh Taka.', 'Black tea is ten Taka.')] },
   { type: 'dialogue', title: 'Babul’s morning tea', lines: [
     l('babul', 'ভাই, এক কাপ রং চা দাও! চিনি ছাড়া।', 'bhai, aek kap rong cha dao! chini chhaRa.', 'Brother, a black tea! Without sugar.'),
-    l('you', 'কেমন আছো, বাবুল?', 'kemon achho, babul?', 'How are you, Babul?'),
+    l('you', 'কেমন আছো, বাবুল?', 'kemon achho, Babul?', 'How are you, Babul?'),
     l('babul', 'ভালো। দাম কত?', 'bhalo. dam koto?', 'Good. How much?'),
     l('you', 'দশ টাকা।', 'dosh Taka.', 'Ten Taka.') ] },
   { type: 'tip', text: 'In Bangladesh, "rong cha" (colour tea) is black tea, often with ginger or lemon. "dudh cha" is milk tea. Tea is "eaten": cha khai.' },
@@ -198,7 +198,7 @@ window.LESSONS = [
 { day: 12, title: 'Ordering lunch and paying', goal: 'By the end you can order a meal, ask for less spice and handle the bill.', minutes: 6, cards: [
   { type: 'intro', text: 'Lunch rush! Rice and lentils (bhat-Dal) is the heart of a Bangladeshi meal, and most people want to control the spice.' },
   { type: 'vocab', items: ids(12, 7) },
-  { type: 'culture', title: 'Fish and rice', text: 'An old saying, "machhe bhate bangali", means a Bengali is made of fish and rice. Great rivers like the Padma (Ganges), Jamuna and Meghna made fish such as ilish and rui an everyday food.', sources: [{ name: 'Dhaka Tribune: The story behind "maache bhathe Bengali"', url: 'https://www.dhakatribune.com/business/330560/flavours-of-bengal-the-story-behind-maache' }] },
+  { type: 'culture', title: 'Fish and rice', text: 'An old saying, "machhe bhate Bangali", means a Bengali is made of fish and rice. Great rivers like the Padma (Ganges), Jamuna and Meghna made fish such as ilish and rui an everyday food.', sources: [{ name: 'Dhaka Tribune: The story behind "maache bhathe Bengali"', url: 'https://www.dhakatribune.com/business/330560/flavours-of-bengal-the-story-behind-maache' }] },
   { type: 'grammar', title: 'The "the" ending: -Ta', text: 'Add -Ta to a noun to mean "the" (that specific one): bil → bilTa (the bill), cha → chaTa (the tea).', pattern: '[thing]-Ta + din', examples: [x('বিলটা দিন।', 'bilTa din.', 'The bill, please.'), x('চাটা খুব মজা।', 'chaTa khub moja.', 'The tea is really tasty.'), x('ভাত আর ডাল দিন।', 'bhat ar Dal din.', 'Rice and lentils, please.')] },
   { type: 'compare', title: 'Bigger numbers', rows: [
     { a: x('বিশ', 'bish', '20'), b: x('ত্রিশ', 'trish', '30'), note: 'Learn the tens first.' },
@@ -242,8 +242,8 @@ window.LESSONS = [
   { type: 'dialogue', title: 'Preview: rush hour', lines: [
     l('babul', 'ভাই, তাড়াতাড়ি! দুইটা দুধ চা আর একটা রং চা!', 'bhai, taRataRi! duiTa dudh cha ar ekTa rong cha!', 'Quick, brother! Two milk teas and one black tea!'),
     l('you', 'আচ্ছা। মোট চল্লিশ টাকা।', 'achchha. moT chollish Taka.', 'OK. Forty Taka in total.'),
-    l('babul', 'অনেক দাম! পঁয়ত্রিশ?', 'onek dam! põyatrish?', 'Too much! Thirty-five?'),
-    l('you', 'ঠিক আছে, পঁয়ত্রিশ।', 'Thik achhe, põyatrish.', 'All right, thirty-five.') ] },
+    l('babul', 'অনেক দাম! পঁয়ত্রিশ?', 'onek dam! põytrish?', 'Too much! Thirty-five?'),
+    l('you', 'ঠিক আছে, পঁয়ত্রিশ।', 'Thik achhe, põytrish.', 'All right, thirty-five.') ] },
   { type: 'try', prompt: 'Order two milk teas.', answer: x('দুইটা দুধ চা দিন', 'duiTa dudh cha din', 'Two milk teas, please'), accept: ['duita dudh cha din', 'duiTa dudh cha din', 'duita dudh cha dao', 'dui kap dudh cha din'] } ] },
 
 /* ---------------- L3 ---------------- */
@@ -273,7 +273,7 @@ window.LESSONS = [
     { a: x('কখন?', 'kokhon?', 'when?'), b: x('কখন হলো?', 'kokhon holo?', 'when did it happen?'), note: '' },
     { a: x('গতকাল রাতে', 'gotokal rate', 'last night'), b: x('আজ সকালে', 'aj shokale', 'this morning'), note: 'Time + -e = "at/in".' } ] },
   { type: 'dialogue', title: 'A baby upstairs', lines: [
-    l('khala', 'সুখবর! আমার মেয়ের ছেলে হয়েছে!', 'sukhobor! amar meyer chhele hoyechhe!', 'Good news! My daughter had a baby boy!'),
+    l('khala', 'সুখবর! আমার মেয়ের ছেলে হয়েছে!', 'shukhobor! amar meyer chhele hoyechhe!', 'Good news! My daughter had a baby boy!'),
     l('you', 'সত্যি? কখন হলো?', 'shotti? kokhon holo?', 'Really? When did it happen?'),
     l('khala', 'গতকাল রাতে।', 'gotokal rate.', 'Last night.'),
     l('you', 'অভিনন্দন! আমি খুব খুশি। বাচ্চা কেমন আছে?', 'obhinondon! ami khub khushi. bachcha kemon achhe?', "Congratulations! I'm so happy. How is the baby?") ] },
@@ -302,7 +302,7 @@ window.LESSONS = [
 { day: 18, title: 'Yesterday and telling the time', goal: 'By the end you can say what you did yesterday and ask the time.', minutes: 6, cards: [
   { type: 'intro', text: 'Rina passed her exam! Stories about yesterday use the simple past. You will also learn to ask what time it is.' },
   { type: 'vocab', items: ids(18, 7) },
-  { type: 'culture', title: 'Six seasons, not four', text: 'The Bangla calendar has six seasons of about two months each, including grishsho (summer), borsha (the monsoon) and bosonto (spring). The monsoon brings roughly 70 to 85 percent of the year\'s rain.', sources: [{ name: 'Banglapedia: Season', url: 'https://en.banglapedia.org/index.php/Season' }] },
+  { type: 'culture', title: 'Six seasons, not four', text: 'The Bangla calendar has six seasons of about two months each, including grishsho (summer), borsha (the monsoon) and boshonto (spring). The monsoon brings roughly 70 to 85 percent of the year\'s rain.', sources: [{ name: 'Banglapedia: Season', url: 'https://en.banglapedia.org/index.php/Season' }] },
   { type: 'grammar', title: 'Simple past: -lam / -len', text: 'For finished events (yesterday, last week), use -lam (I) and -len (you, polite). Some verbs change: jai → gelam (I went).', pattern: 'ami + [verb]-lam', examples: [x('আমি পড়লাম।', 'ami poRlam.', 'I studied.'), x('গতকাল আমি বাজারে গেলাম।', 'gotokal ami bajare gelam.', 'Yesterday I went to the market.'), x('গতকাল কী করলেন?', 'gotokal ki korlen?', 'What did you do yesterday?')] },
   { type: 'compare', title: 'Two pasts', rows: [
     { a: x('আমি পাস করেছি', 'ami pash korechhi', 'I have passed'), b: x('আমি পড়লাম', 'ami poRlam', 'I studied'), note: '-echhi = just happened / has; -lam = finished story.' },
@@ -375,8 +375,8 @@ window.LESSONS = [
     { a: x('আমি যাই', 'ami jai', 'I go'), b: x('আমি যাবো', 'ami jabo', 'I will go'), note: '' },
     { a: x('আমি গেলাম', 'ami gelam', 'I went'), b: x('হয়তো যাবো', 'hoyto jabo', 'maybe I will go'), note: 'hoyto = maybe.' } ] },
   { type: 'dialogue', title: 'The stall stays', lines: [
-    l('nusrat', 'সুখবর! দোকান সরাতে হবে না!', 'sukhobor! dokan shorate hobe na!', "Good news! The stall doesn't have to move!"),
-    l('you', 'আলহামদুলিল্লাহ! পহেলা বৈশাখে কী করবেন?', 'alhamdulillah! pohela boishakhe ki korben?', 'Thank God! What will you do on Pohela Boishakh?'),
+    l('nusrat', 'সুখবর! দোকান সরাতে হবে না!', 'shukhobor! dokan shorate hobe na!', "Good news! The stall doesn't have to move!"),
+    l('you', 'আলহামদুলিল্লাহ! পহেলা বৈশাখে কী করবেন?', 'alhamdulillah! Pohela Boishakhe ki korben?', 'Thank God! What will you do on Pohela Boishakh?'),
     l('nusrat', 'আমি মেলায় যাবো। আপনি?', 'ami melay jabo. apni?', "I'll go to the fair. You?"),
     l('you', 'আমরা দোকান সাজাবো। আসবেন?', 'amra dokan shajabo. ashben?', "We'll decorate the stall. Will you come?"),
     l('nusrat', 'অবশ্যই আসবো!', 'oboshshoi ashbo!', "Of course I'll come!") ] },
@@ -411,9 +411,9 @@ window.LESSONS = [
   { type: 'dialogue', title: 'Tuhin’s stage fright', lines: [
     l('tuhin', 'মামা, আমি গান গাইতে ভয় পাই।', 'mama, ami gan gaite bhoy pai.', "Mama, I'm scared to sing."),
     l('you', 'ভয় পেয়ো না। তুমি পারবে! কোন গান গাইবে?', 'bhoy peyo na. tumi parbe! kon gan gaibe?', "Don't be afraid. You can do it! Which song will you sing?"),
-    l('tuhin', '"আমার সোনার বাংলা"।', '"amar shonar bangla".', '"My Golden Bengal".'),
+    l('tuhin', '"আমার সোনার বাংলা"।', '"Amar Shonar Bangla".', '"My Golden Bengal".'),
     l('you', 'আমি শুনবো। যদি ভালো গাও, তাহলে মিষ্টি পাবে!', 'ami shunbo. jodi bhalo gao, tahole mishTi pabe!', "I'll listen. If you sing well, you'll get a sweet!") ] },
-  { type: 'tip', text: '"amar shonar bangla" is Bangladesh\'s national anthem, written by Rabindranath Tagore.' },
+  { type: 'tip', text: '"Amar Shonar Bangla" is Bangladesh\'s national anthem, written by Rabindranath Tagore.' },
   { type: 'try', prompt: 'Encourage Tuhin: You can do it!', answer: x('তুমি পারবে!', 'tumi parbe!', 'You can do it!'), accept: ['tumi parbe', 'tumi parba', 'tumi parbe tuhin'] },
   { type: 'try', prompt: 'Tell him not to be afraid (tumi).', answer: x('ভয় পেয়ো না', 'bhoy peyo na', "Don't be afraid"), accept: ['bhoy peyo na', 'bhoy peo na', 'voy peyo na', 'bhoy paio na'] } ] },
 
@@ -426,7 +426,7 @@ window.LESSONS = [
     { a: x('আমার দেরি হবে', 'amar deri hobe', "I'll be late"), b: x('আমি পরে ফোন করবো', 'ami pore phon korbo', "I'll call later"), note: '' },
     { a: x('আপনার সময় আছে?', 'apnar shomoy achhe?', 'do you have time?'), b: x('আপনার নম্বরটা দেবেন?', 'apnar nombarTa deben?', 'could I have your number?'), note: '' } ] },
   { type: 'dialogue', title: 'A call from Rina', lines: [
-    l('rina', 'হ্যালো, আমি রিনা বলছি!', 'hyalo, ami rina bolchhi!', "Hello, it's Rina speaking!"),
+    l('rina', 'হ্যালো, আমি রিনা বলছি!', 'hyalo, ami Rina bolchhi!', "Hello, it's Rina speaking!"),
     l('you', 'হ্যালো? শুনতে পাচ্ছি না। আবার বলবেন?', 'hyalo? shunte pachchhi na. abar bolben?', "Hello? I can't hear you. Could you say it again?"),
     l('rina', 'আপনার সময় আছে? আজ সাহায্য লাগবে।', 'apnar shomoy achhe? aj shahajjo lagbe.', 'Do you have time? I need help today.'),
     l('you', 'হ্যাঁ, আমি আসছি। একটু দেরি হবে।', 'hã, ami ashchhi. ekTu deri hobe.', "Yes, I'm coming. I'll be a little late.") ] },
@@ -438,14 +438,14 @@ window.LESSONS = [
   { type: 'intro', text: 'The baby has a name. Visiting a new baby has its own warm phrases: compliments, love and a blessing.' },
   { type: 'vocab', items: ids(26, 7) },
   { type: 'culture', title: 'akd and biye', text: 'At a Muslim wedding the akd is the marriage contract: a kaji asks the couple, each says "kobul" (I accept), and the kabinnama is signed. Family blessings and the big biye feast follow; Hindu weddings have their own rites, like seven steps together.', sources: [{ name: 'Wikipedia: Bengali Muslim wedding', url: 'https://en.wikipedia.org/wiki/Bengali_Muslim_wedding' }, { name: 'Banglapedia: Marriage', url: 'https://en.banglapedia.org/index.php/Marriage' }, { name: 'The Daily Star: A Bangladeshi wedding journal', url: 'https://www.thedailystar.net/a-bangladeshi-wedding-journal-49457' }] },
-  { type: 'grammar', title: 'Wanting to do: -te chai', text: 'To say you want to DO something, put -te on the verb and add chai: dekhte chai (I want to see).', pattern: 'ami + [verb]-te + chai', examples: [x('আমি বাচ্চাটাকে দেখতে চাই।', 'ami bachchaTake dekhte chai.', 'I want to see the baby.'), x('আমি বাংলা শিখতে চাই।', 'ami bangla shikhte chai.', 'I want to learn Bangla.'), x('আমি মেলায় যেতে চাই।', 'ami melay jete chai.', 'I want to go to the fair.')] },
+  { type: 'grammar', title: 'Wanting to do: -te chai', text: 'To say you want to DO something, put -te on the verb and add chai: dekhte chai (I want to see).', pattern: 'ami + [verb]-te + chai', examples: [x('আমি বাচ্চাটাকে দেখতে চাই।', 'ami bachchaTake dekhte chai.', 'I want to see the baby.'), x('আমি বাংলা শিখতে চাই।', 'ami Bangla shikhte chai.', 'I want to learn Bangla.'), x('আমি মেলায় যেতে চাই।', 'ami melay jete chai.', 'I want to go to the fair.')] },
   { type: 'compare', title: 'Kind words', rows: [
     { a: x('খুব সুন্দর', 'khub shundor', 'very beautiful'), b: x('আপনার মতো', 'apnar moto', 'like you'), note: 'moto = like (similar to).' },
     { a: x('দোয়া করি', 'doya kori', 'I pray for you'), b: x('অনেক ভালোবাসা', 'onek bhalobasha', 'lots of love'), note: 'Blessings are common and heartfelt.' } ] },
   { type: 'dialogue', title: 'The baby’s name', lines: [
     l('khala', 'বাচ্চার নাম ঠিক করেছি!', 'bachchar nam Thik korechhi!', "We've decided the baby's name!"),
     l('you', 'নাম কী রাখলেন?', 'nam ki rakhlen?', 'What name did you give?'),
-    l('khala', 'আরিফ।', 'arif.', 'Arif.'),
+    l('khala', 'আরিফ।', 'Arif.', 'Arif.'),
     l('you', 'খুব সুন্দর নাম! আমি বাচ্চাটাকে দেখতে চাই।', 'khub shundor nam! ami bachchaTake dekhte chai.', 'A very beautiful name! I want to see the baby.'),
     l('you', 'সে দেখতে আপনার মতো! দোয়া করি।', 'she dekhte apnar moto! doya kori.', 'He looks like you! Blessings to him.') ] },
   { type: 'tip', text: 'Saying a baby "looks like" a relative is a big compliment. "doya kori" is used by Muslims; "ashirbad" is the Hindu word for blessing.' },
@@ -456,14 +456,14 @@ window.LESSONS = [
   { type: 'intro', text: 'Shafiq wants to go into business with you. Time to ask "why", give your opinion and agree.' },
   { type: 'vocab', items: ids(27, 7) },
   { type: 'culture', title: 'Sharing at Eid ul-Adha', text: 'At Eid ul-Adha many Muslim families sacrifice a goat or a cow, and up to seven people can share one cow. Traditionally a third of the meat is kept, a third goes to relatives and a third to the poor.', sources: [{ name: 'Banglapedia: Eid-ul Azha', url: 'https://en.banglapedia.org/index.php/Eid-ul_Azha' }] },
-  { type: 'grammar', title: 'Opinion + reason', text: 'Start with "amar mone hoy" (I think), give a reason with "karon" (because).', pattern: 'amar mone hoy [opinion], karon [reason]', examples: [x('আমার মনে হয় এটা ভালো বুদ্ধি।', 'amar mone hoy eTa bhalo buddhi.', "I think it's a good idea."), x('কেন?', 'keno?', 'Why?'), x('কারণ একসাথে কাজ সহজ।', 'karon eksathe kaj shohoj.', 'Because working together is easier.')] },
+  { type: 'grammar', title: 'Opinion + reason', text: 'Start with "amar mone hoy" (I think), give a reason with "karon" (because).', pattern: 'amar mone hoy [opinion], karon [reason]', examples: [x('আমার মনে হয় এটা ভালো বুদ্ধি।', 'amar mone hoy eTa bhalo buddhi.', "I think it's a good idea."), x('কেন?', 'keno?', 'Why?'), x('কারণ একসাথে কাজ সহজ।', 'karon ekshathe kaj shohoj.', 'Because working together is easier.')] },
   { type: 'compare', title: 'Agreeing', rows: [
     { a: x('আমি রাজি', 'ami raji', 'I agree'), b: x('ঠিক আছে', 'Thik achhe', 'all right'), note: '' },
     { a: x('আপনি কী বলেন?', 'apni ki bolen?', 'what do you say?'), b: x('অর্ধেক অর্ধেক', 'ordhek ordhek', 'half and half'), note: '' } ] },
   { type: 'dialogue', title: 'Partners', lines: [
-    l('shafiq', 'চলেন, মেলায় একসাথে দোকান দিই!', 'cholen, melay eksathe dokan dii!', "Let's run a stall together at the fair!"),
+    l('shafiq', 'চলেন, মেলায় একসাথে দোকান দিই!', 'cholen, melay ekshathe dokan dii!', "Let's run a stall together at the fair!"),
     l('you', 'কেন?', 'keno?', 'Why?'),
-    l('shafiq', 'কারণ একসাথে কাজ সহজ। লাভ অর্ধেক অর্ধেক। আপনি কী বলেন?', 'karon eksathe kaj shohoj. labh ordhek ordhek. apni ki bolen?', 'Because working together is easier. Profit half and half. What do you say?'),
+    l('shafiq', 'কারণ একসাথে কাজ সহজ। লাভ অর্ধেক অর্ধেক। আপনি কী বলেন?', 'karon ekshathe kaj shohoj. labh ordhek ordhek. apni ki bolen?', 'Because working together is easier. Profit half and half. What do you say?'),
     l('you', 'আমার মনে হয় এটা ভালো বুদ্ধি। আমি রাজি!', 'amar mone hoy eTa bhalo buddhi. ami raji!', "I think it's a good idea. I agree!") ] },
   { type: 'tip', text: '"cholen" is the casual spoken form of "cholun" (let\'s go). You will hear both in Dhaka.' },
   { type: 'try', prompt: 'Say: I think it’s a good idea.', answer: x('আমার মনে হয় এটা ভালো বুদ্ধি', 'amar mone hoy eTa bhalo buddhi', "I think it's a good idea"), accept: ['amar mone hoy eta bhalo buddhi', 'amar mone hoy eTa bhalo buddhi', 'amar mone hoy bhalo buddhi', 'amar mone hoy eta valo buddhi'] },
@@ -473,15 +473,15 @@ window.LESSONS = [
   { type: 'intro', text: 'One month in. Today you put the past tenses together to tell Didi your own story.' },
   { type: 'vocab', items: ids(28, 6) },
   { type: 'culture', title: 'bou-bhat', text: 'After the wedding, the groom\'s family hosts the bou-bhat (literally "bride-rice"), a reception that introduces the new bride to their relatives and friends. In the older custom, guests ate food the bride had prepared.', sources: [{ name: 'The Daily Star: A Bangladeshi wedding journal', url: 'https://www.thedailystar.net/a-bangladeshi-wedding-journal-49457' }, { name: 'Wikipedia: Bengali Muslim wedding', url: 'https://en.wikipedia.org/wiki/Bengali_Muslim_wedding' }, { name: 'Banglapedia: Marriage', url: 'https://en.banglapedia.org/index.php/Marriage' }] },
-  { type: 'grammar', title: 'Can do: -te pari', text: 'To say you CAN do something, put -te on the verb and add pari (I can) / paren (you can).', pattern: 'ami + [verb]-te + pari', examples: [x('আমি বাংলায় কথা বলতে পারি।', 'ami banglay kotha bolte pari.', 'I can speak in Bangla.'), x('আমি চা বানাতে পারি।', 'ami cha banate pari.', 'I can make tea.'), x('আপনি বুঝতে পারেন?', 'apni bujhte paren?', 'Can you understand?')] },
-  { type: 'grammar', title: 'A story in three steps', text: 'First (prothome), then (tarpor), now (ekhon). Use -lam for the story and -te pari for now.', pattern: 'prothome ... · tarpor ... · ekhon ...', examples: [x('প্রথমে আমি কিছু জানতাম না।', 'prothome ami kichhu jantam na.', "At first I didn't know anything."), x('তারপর আমি অনেক মানুষের সাথে দেখা করলাম।', 'tarpor ami onek manusher shathe dekha korlam.', 'Then I met lots of people.'), x('এখন আমি বাংলায় কথা বলতে পারি।', 'ekhon ami banglay kotha bolte pari.', 'Now I can speak in Bangla.')] },
+  { type: 'grammar', title: 'Can do: -te pari', text: 'To say you CAN do something, put -te on the verb and add pari (I can) / paren (you can).', pattern: 'ami + [verb]-te + pari', examples: [x('আমি বাংলায় কথা বলতে পারি।', 'ami Banglay kotha bolte pari.', 'I can speak in Bangla.'), x('আমি চা বানাতে পারি।', 'ami cha banate pari.', 'I can make tea.'), x('আপনি বুঝতে পারেন?', 'apni bujhte paren?', 'Can you understand?')] },
+  { type: 'grammar', title: 'A story in three steps', text: 'First (prothome), then (tarpor), now (ekhon). Use -lam for the story and -te pari for now.', pattern: 'prothome ... · tarpor ... · ekhon ...', examples: [x('প্রথমে আমি কিছু জানতাম না।', 'prothome ami kichhu jantam na.', "At first I didn't know anything."), x('তারপর আমি অনেক মানুষের সাথে দেখা করলাম।', 'tarpor ami onek manusher shathe dekha korlam.', 'Then I met lots of people.'), x('এখন আমি বাংলায় কথা বলতে পারি।', 'ekhon ami Banglay kotha bolte pari.', 'Now I can speak in Bangla.')] },
   { type: 'dialogue', title: 'One month later', lines: [
     l('didi', 'এক মাস হয়ে গেল! কেমন লাগলো?', 'aek mash hoye gelo! kemon laglo?', 'A whole month has gone by! How was it?'),
     l('you', 'খুব ভালো! প্রথম দিন আমি শুধু "আসসালামু আলাইকুম" জানতাম।', 'khub bhalo! prothom din ami shudhu "assalamu alaikum" jantam.', 'Very good! On the first day I only knew "assalamu alaikum".'),
-    l('you', 'এখন আমি বাংলায় কথা বলতে পারি। আমি অনেক শিখেছি।', 'ekhon ami banglay kotha bolte pari. ami onek shikhechhi.', "Now I can speak in Bangla. I've learned a lot."),
+    l('you', 'এখন আমি বাংলায় কথা বলতে পারি। আমি অনেক শিখেছি।', 'ekhon ami Banglay kotha bolte pari. ami onek shikhechhi.', "Now I can speak in Bangla. I've learned a lot."),
     l('didi', 'সত্যি! খুব ভালো।', 'shotti! khub bhalo.', 'Truly! Very good.') ] },
   { type: 'tip', text: 'Messy is fine. Native speakers care far more that you try than that your endings are perfect.' },
-  { type: 'try', prompt: 'Say: I can speak in Bangla.', answer: x('আমি বাংলায় কথা বলতে পারি', 'ami banglay kotha bolte pari', 'I can speak in Bangla'), accept: ['ami banglay kotha bolte pari', 'ami banglai kotha bolte pari', 'ami bangla bolte pari', 'ami banglay kotha bolte pari ekhon'] },
+  { type: 'try', prompt: 'Say: I can speak in Bangla.', answer: x('আমি বাংলায় কথা বলতে পারি', 'ami Banglay kotha bolte pari', 'I can speak in Bangla'), accept: ['ami banglay kotha bolte pari', 'ami banglai kotha bolte pari', 'ami bangla bolte pari', 'ami banglay kotha bolte pari ekhon'] },
   { type: 'try', prompt: 'Say: I’ve learned a lot.', answer: x('আমি অনেক শিখেছি', 'ami onek shikhechhi', "I've learned a lot"), accept: ['ami onek shikhechhi', 'ami onek shikhechi', 'ami onek sikhechi', 'onek shikhechhi'] } ] },
 
 { day: 29, title: 'Getting ready and recognising "tui"', goal: 'By the end you can plan tomorrow morning and wish people a happy New Year.', minutes: 5, cards: [
@@ -496,7 +496,7 @@ window.LESSONS = [
     l('dadu', 'কাল মেলা! সব তৈরি?', 'kal mela! shob toiri?', 'The fair is tomorrow! Is everything ready?'),
     l('you', 'সব তৈরি, দাদু। আমরা ভোরে উঠবো।', 'shob toiri, dadu. amra bhore uThbo.', "Everything's ready, Dadu. We'll get up at dawn."),
     l('dadu', 'লাল আর সাদা পরবে!', 'lal ar shada porbe!', 'Wear red and white!'),
-    l('you', 'অবশ্যই! শুভ নববর্ষ, দাদু! এখন ঘুমাতে যাই। আল্লাহ হাফেজ।', 'oboshshoi! shubho noboborsho, dadu! ekhon ghumate jai. allah hafez.', "Of course! Happy New Year, Dadu! I'm off to sleep now. Goodbye.") ] },
+    l('you', 'অবশ্যই! শুভ নববর্ষ, দাদু! এখন ঘুমাতে যাই। আল্লাহ হাফেজ।', 'oboshshoi! shubho noboborsho, dadu! ekhon ghumate jai. Allah hafez.', "Of course! Happy New Year, Dadu! I'm off to sleep now. Goodbye.") ] },
   { type: 'tip', text: '"shubho noboborsho" is the New Year greeting everyone uses on Pohela Boishakh.' },
   { type: 'try', prompt: 'Wish someone a happy New Year.', answer: x('শুভ নববর্ষ', 'shubho noboborsho', 'Happy New Year'), accept: ['shubho noboborsho', 'shubho noboborsho dadu', 'subho noboborsho', 'shubho nobo borsho'] },
   { type: 'try', prompt: 'Say: Everything’s ready.', answer: x('সব তৈরি', 'shob toiri', "Everything's ready"), accept: ['shob toiri', 'sob toiri', 'shob ready', 'shob toiri achhe'] } ] },
@@ -507,13 +507,13 @@ window.LESSONS = [
     { a: x('আমি করি', 'ami kori', 'I do'), b: x('আমি করছি', 'ami korchhi', "I'm doing"), note: 'present / right now' },
     { a: x('আমি করেছি', 'ami korechhi', 'I have done'), b: x('আমি করলাম', 'ami korlam', 'I did'), note: 'two pasts' },
     { a: x('আমি করবো', 'ami korbo', 'I will do'), b: x('আমি করতে পারি', 'ami korte pari', 'I can do'), note: 'future / can' } ] },
-  { type: 'grammar', title: 'Topics to talk about', text: 'Be ready for these five. One or two sentences each is plenty.', pattern: 'you · family · likes · yesterday · tomorrow', examples: [x('আমার নাম মোমো। আমি আমেরিকা থেকে এসেছি।', 'amar nam momo. ami amerika theke eshechhi.', "I'm Momo. I'm from America."), x('আমার এক ভাই আছে।', 'amar aek bhai achhe.', 'I have a brother.'), x('আমার চা খুব ভালো লাগে।', 'amar cha khub bhalo lage.', 'I really like tea.'), x('গতকাল আমি দোকান সাজালাম।', 'gotokal ami dokan shajalam.', 'Yesterday I decorated the stall.'), x('কাল আমি বিশ্রাম নেবো।', 'kal ami bishram nebo.', "Tomorrow I'll rest.")] },
+  { type: 'grammar', title: 'Topics to talk about', text: 'Be ready for these five. One or two sentences each is plenty.', pattern: 'you · family · likes · yesterday · tomorrow', examples: [x('আমার নাম মোমো। আমি আমেরিকা থেকে এসেছি।', 'amar nam Momo. ami Amerika theke eshechhi.', "I'm Momo. I'm from America."), x('আমার এক ভাই আছে।', 'amar aek bhai achhe.', 'I have a brother.'), x('আমার চা খুব ভালো লাগে।', 'amar cha khub bhalo lage.', 'I really like tea.'), x('গতকাল আমি দোকান সাজালাম।', 'gotokal ami dokan shajalam.', 'Yesterday I decorated the stall.'), x('কাল আমি বিশ্রাম নেবো।', 'kal ami bishram nebo.', "Tomorrow I'll rest.")] },
   { type: 'culture', title: 'Next step: the script', text: 'Bangla script grew from the ancient Brahmi script and has 11 vowels and 39 consonants. After day 30, the Script section in Learn More is your next adventure.', sources: [{ name: 'Banglapedia: Bangla Script', url: 'https://en.banglapedia.org/index.php/Bangla_Script' }] },
   { type: 'dialogue', title: 'Preview: the New Year fair', lines: [
     l('didi', 'শুভ নববর্ষ! আজ আপনার দোকানে অনেক ভিড়!', 'shubho noboborsho! aj apnar dokane onek bhiR!', 'Happy New Year! Your stall is so busy today!'),
     l('you', 'শুভ নববর্ষ! হ্যাঁ, আলহামদুলিল্লাহ। গতকাল আমরা দোকান সাজালাম।', 'shubho noboborsho! hã, alhamdulillah. gotokal amra dokan shajalam.', 'Happy New Year! Yes, thank God. Yesterday we decorated the stall.'),
     l('didi', 'এক মাসে কী শিখলেন?', 'aek mashe ki shikhlen?', 'What did you learn in a month?'),
-    l('you', 'অনেক কিছু! এখন আমি বাংলায় কথা বলতে পারি।', 'onek kichhu! ekhon ami banglay kotha bolte pari.', 'A lot! Now I can speak in Bangla.') ] },
+    l('you', 'অনেক কিছু! এখন আমি বাংলায় কথা বলতে পারি।', 'onek kichhu! ekhon ami Banglay kotha bolte pari.', 'A lot! Now I can speak in Bangla.') ] },
   { type: 'tip', text: 'Your survival net still works: "abar bolben?", "aste bolun", "ami bujhini". Using them is not failing; it is how real conversations go.' },
   { type: 'try', prompt: 'Say what you did yesterday: Yesterday I went to the market.', answer: x('গতকাল আমি বাজারে গেলাম', 'gotokal ami bajare gelam', 'Yesterday I went to the market'), accept: ['gotokal ami bajare gelam', 'gotokal ami bazare gelam', 'kal ami bajare gelam', 'gotokal ami bajare giyechhilam'] },
   { type: 'try', prompt: 'Say what you will do tomorrow: Tomorrow I will rest.', answer: x('কাল আমি বিশ্রাম নেবো', 'kal ami bishram nebo', "Tomorrow I'll rest"), accept: ['kal ami bishram nebo', 'kal ami bisram nebo', 'agamikal ami bishram nebo', 'kal ami bishram nibo'] } ] }

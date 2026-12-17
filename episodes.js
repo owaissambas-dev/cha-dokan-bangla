@@ -21,7 +21,7 @@ const E=[
  letters:['অ','আ','া','ম','ন','র'],
  akkhor:L('নাম','nam','name'),
  cliff:'As she leaves, Didi winks: "Tomorrow at dawn, a very thirsty man will stop by. Have the kettle ready."',
- didi_note:'In Bangladesh most people greet with Assalamu alaikum. The answer is always Walaikum assalam.'},
+ didi_note:'In Bangladesh most people greet with assalamu alaikum. The answer is always walaikum assalam.'},
 
 {day:2,level:0,boss:false,title:'The first cup',customer:'rahim',time:'dawn',theme:'name and tea',
  intro:'Before sunrise a rickshaw rattles to a stop. Its driver, Rahim, stretches, yawns and looks hopefully at your kettle.',
@@ -57,7 +57,7 @@ const E=[
  letters:['এ','ে','ও','ো','ব'],
  akkhor:L('কেমন','kemon','how'),
  cliff:'Tuhin runs off with his biscuits, shouting over his shoulder that he will bring his big sister\'s friend tomorrow.',
- didi_note:'"Aste bolun" and "abar bolben?" are your two best friends this month. Use them without shame.'},
+ didi_note:'"aste bolun" and "abar bolben?" are your two best friends this month. Use them without shame.'},
 
 // ---------- L1: days 4-7 ----------
 {day:4,level:1,boss:false,title:'The student',customer:'rina',time:'morning',theme:'introducing yourself',
@@ -76,7 +76,7 @@ const E=[
  letters:['খ','গ','ঘ'],
  akkhor:L('খাবার','khabar','food'),
  cliff:'Rina sighs into her cup: she has a big exam in two weeks and her stomach is already in knots.',
- didi_note:'People ask "apnar baRi kothay?" on first meeting. BaRi means home, so it asks where you are from.'},
+ didi_note:'People ask "apnar baRi kothay?" on first meeting. baRi means home, so it asks where you are from.'},
 
 {day:5,level:1,boss:false,title:'Khala from upstairs',customer:'khala',time:'evening',theme:'family',
  intro:'At dusk, the auntie from the flat upstairs comes down in her house slippers. Khala knows everyone in the lane and wants to know all about you.',
@@ -112,7 +112,7 @@ const E=[
  letters:['ত','থ','দ','ধ','ভ'],
  akkhor:L('দিন','din','day'),
  cliff:'Shafiq grins: the whole lane is planning a little welcome party for you tomorrow evening. You will have to give a speech.',
- didi_note:'"Amar ... bhalo lage" (to me ... feels good) is the everyday way to say you like something.'},
+ didi_note:'"amar ... bhalo lage" (to me ... feels good) is the everyday way to say you like something.'},
 
 {day:7,level:1,boss:true,title:'Boss day: the welcome party',customer:'didi',time:'evening',theme:'self-introduction',
  intro:'Paper lanterns hang over your stall and the neighbours crowd around with plates of sweets. Didi taps her glass. It is your turn to speak.',
@@ -121,7 +121,7 @@ const E=[
  items:[],letters:[],
  akkhor:L('ভালো','bhalo','good, well'),
  cliff:'After the party, Didi says next week the market gets busy, and you will start using tumi with your friends.',
- didi_note:'Short sentences are fine. "Amar nam ... Ami ... theke eshechhi." Then breathe and smile.'},
+ didi_note:'Short sentences are fine. "amar nam ... ami ... theke eshechhi." Then breathe and smile.'},
 
 // ---------- L2: days 8-14 ----------
 {day:8,level:2,boss:false,title:'Market week begins',customer:'babul',time:'morning',theme:'ordering tea, tumi, first prices',
@@ -184,8 +184,8 @@ const E=[
  greeting:L('এত রাতেও দোকান খোলা? ভাগ্য ভালো!','eto rateo dokan khola? bhaggo bhalo!','Still open this late? Lucky me!'),
  items:[
   it('রাত','rat','night','night',{ref:'time9',ex:['আজ রাতে আমি পড়বো।','aj rate ami poRbo.',"Tonight I'll study."]}),
-  it('আমার খিদে পেয়েছে','amar khide peyechhe',"I'm hungry",'hungry',{ref:'p44'}),
-  it('আমার তেষ্টা পেয়েছে','amar teshTa peyechhe',"I'm thirsty",'thirsty',{ref:'p45'}),
+  it('আমার খিদে পেয়েছে','amar khide peyechhe',"I'm hungry",'hungry',{ref:'p44',note:'In casual Dhaka speech you will also hear khida lagse.'}),
+  it('আমার তেষ্টা পেয়েছে','amar teshTa peyechhe',"I'm thirsty",'thirsty',{ref:'p45',note:'Many Bangladeshis say pipasha legechhe (pipasha = thirst).'}),
   it('একটু পানি দেবেন?','ekTu pani deben?','Could I have some water?','water',{ref:'p49'}),
   it('কী খাবেন?','ki khaben?','What will you have?','eat',{ref:'p46'}),
   it('ডিম পরোটা','Dim poroTa','egg paratha','egg',{ref:'food8'}),
@@ -212,7 +212,7 @@ const E=[
  letters:['ঐ','ঔ','ৈ','ৌ','ঋ','ৃ'],
  akkhor:L('তৈরি','toiri','ready'),
  cliff:'Nusrat\'s boss calls again. She rolls her eyes, says "I\'ll tell you tomorrow," and runs.',
- didi_note:'Rice (bhat) also just means "a meal". "Bhat kheyechhen?" means "Have you had lunch?"'},
+ didi_note:'Rice (bhat) also just means "a meal". "bhat kheyechhen?" means "Have you had lunch?"'},
 
 {day:13,level:2,boss:false,title:'Ginger tea for Dadu',customer:'dadu',time:'evening',theme:'age, where you live, elders',
  intro:'An old man with a white beard and a prayer cap lowers himself onto your bench. Everyone in the lane calls him Dadu, grandfather.',
@@ -250,7 +250,7 @@ const E=[
   it('কী হলো?','ki holo?','What happened?','confused',{ref:'p86'}),
   it('রাস্তা','rasta','road, street','go',{ref:'place5',ex:['এই রাস্তা বড় হবে।','ei rasta boRo hobe.','This road is going to be widened.']}),
   it('নতুন জায়গা কোথায়?','notun jayga kothay?','Where is the new place?','where',{ref:'p61'}),
-  it('ডানে, বাঁয়ে, সোজা','Dane, bãye, shoja','right, left, straight','left_right',{ref:'p65'}),
+  it('ডানে, বাঁয়ে, সোজা','Dane, bãye, shoja','right, left, straight','left_right',{ref:'p65',note:'In Dhaka many people say bame for left.'}),
   it('কাছে, দূরে','kachhe, dure','near, far','near_far',{ref:'p68'}),
   it('পাশে','pashe','next to','here_there',{ref:'small39',ex:['নতুন দোকান মসজিদের পাশে।','notun dokan mosjider pashe.','The new stall is next to the mosque.']}),
   it('চিন্তা করবেন না','chinta korben na',"Don't worry",'think',{ref:'p24'}),
@@ -263,7 +263,7 @@ const E=[
 {day:16,level:3,boss:false,title:'A baby upstairs',customer:'khala',time:'dawn',theme:'news, when, congratulations',
  intro:'At first light Khala hurries down the stairs with a box of sweets. Something wonderful happened in the night.',
  mission:'Khala has news: the baby was born. Ask when it happened, ask how the baby is, and congratulate her.',
- greeting:L('সুখবর! আমার মেয়ের ছেলে হয়েছে!','sukhobor! amar meyer chhele hoyechhe!','Good news! My daughter had a baby boy!'),
+ greeting:L('সুখবর! আমার মেয়ের ছেলে হয়েছে!','shukhobor! amar meyer chhele hoyechhe!','Good news! My daughter had a baby boy!'),
  items:[
   it('সত্যি?','shotti?','Really?','happy',{ref:'p85',ex:['সত্যি? কখন হলো?','shotti? kokhon holo?','Really? When did it happen?']}),
   it('কখন','kokhon','when','clock',{ref:'q6',ex:['বাচ্চা কখন হয়েছে?','bachcha kokhon hoyechhe?','When was the baby born?']}),
@@ -312,7 +312,7 @@ const E=[
  letters:['ত্র','প্র','শ্র'],
  akkhor:L('ত্রিশ','trish','thirty'),
  cliff:'Rina says the student union is starting a petition to save your stall. Hundreds have signed already.',
- didi_note:'Past tense: korlam (I did), korlen (you did, polite). "Kal" can mean yesterday or tomorrow; context tells.'},
+ didi_note:'Past tense: korlam (I did), korlen (you did, polite). "kal" can mean yesterday or tomorrow; context tells.'},
 
 {day:19,level:3,boss:false,title:'A long day',customer:'nusrat',time:'evening',theme:'feeling unwell, busy, care',
  intro:'Nusrat comes by after work, rubbing her temples. Her boss kept her late again.',
@@ -330,7 +330,7 @@ const E=[
  letters:['চ্ছ','চ্চ','ট্ট'],
  akkhor:L('আচ্ছা','achchha','OK, I see'),
  cliff:'Feeling better, Nusrat mentions she works at the city office. She will look into that road notice.',
- didi_note:'"Amar shorir bhalo na" literally means "my body isn\'t well". It covers most aches and colds.'},
+ didi_note:'"amar shorir bhalo na" literally means "my body isn\'t well". It covers most aches and colds.'},
 
 {day:20,level:3,boss:false,title:'Dadu remembers',customer:'dadu',time:'night',theme:'telling and following a story',
  intro:'Under your lamp, Dadu starts a story about this street when it was still a field, and the first tea stall that stood here.',
@@ -363,7 +363,7 @@ const E=[
 {day:22,level:4,boss:false,title:'The stall stays',customer:'nusrat',time:'morning',theme:'good news, future plans',
  intro:'Nusrat arrives beaming with a letter. Thanks to the petition and the newspaper story, the stall can stay. And Pohela Boishakh, the Bengali New Year fair, is coming.',
  mission:'Ask Nusrat about her plans for Pohela Boishakh, tell her yours using future verbs (jabo, korbo), and invite her to the stall\'s festival table.',
- greeting:L('সুখবর! দোকান সরাতে হবে না!','sukhobor! dokan shorate hobe na!',"Good news! The stall doesn't have to move!"),
+ greeting:L('সুখবর! দোকান সরাতে হবে না!','shukhobor! dokan shorate hobe na!',"Good news! The stall doesn't have to move!"),
  items:[
   it('কাল কী করবেন?','kal ki korben?','What will you do tomorrow?','plan',{ref:'p74'}),
   it('পহেলা বৈশাখ','Pohela Boishakh','Bengali New Year (the first of Boishakh)','festival'),
@@ -394,7 +394,7 @@ const E=[
  letters:['দ্দ','ত্ত'],
  akkhor:L('চৌদ্দ','chouddo','fourteen'),
  cliff:'On your way back, Tuhin admits he signed up to sing at the fair, and now he is too scared to do it.',
- didi_note:'"Amar ... lagbe" is how you say you need something. The person takes -r, just like with likes.'},
+ didi_note:'"amar ... lagbe" is how you say you need something. The person takes -r, just like with likes.'},
 
 {day:24,level:4,boss:false,title:'Tuhin\'s stage fright',customer:'tuhin',time:'evening',theme:'encouraging, if/then, tumi',
  intro:'Tuhin sits on your bench hugging his knees. He has a song ready but cannot imagine singing in front of everyone.',
@@ -412,7 +412,7 @@ const E=[
  letters:['ব্দ','র্ম'],
  akkhor:L('শব্দ','shobdo','word, sound'),
  cliff:'Tuhin hums his song all the way home. The next morning, your phone rings.',
- didi_note:'"Jodi ... tahole ..." is "if ... then ...". Kheye ashi links two actions: eat, then come.'},
+ didi_note:'"jodi ... tahole ..." is "if ... then ...". "kheye ashi" links two actions: eat, then come.'},
 
 {day:25,level:4,boss:false,title:'A phone call',customer:'rina',time:'morning',theme:'phone calls, time, being late',
  intro:'Rina calls the stall\'s phone. She wants to bring her friends from the university to help at the fair, but the line is crackly.',
@@ -430,7 +430,7 @@ const E=[
  letters:['র্','্র'],
  akkhor:L('গ্রাম','gram','village'),
  cliff:'Rina hangs up. A minute later Khala shouts down from the balcony: they have chosen the baby\'s name.',
- didi_note:'On the phone people say "... bolchhi" (... speaking). "Ke bolchhen?" asks who is calling.'},
+ didi_note:'On the phone people say "... bolchhi" (... speaking). "ke bolchhen?" asks who is calling.'},
 
 {day:26,level:4,boss:false,title:'The baby\'s name',customer:'khala',time:'noon',theme:'opinions, love, blessings',
  intro:'Khala comes down with the baby wrapped in a soft blanket. The family has chosen a name, and they want your opinion.',
@@ -448,16 +448,16 @@ const E=[
  letters:['শ্চ','স্থ'],
  akkhor:L('নিশ্চয়','nishchoy','surely'),
  cliff:'Shafiq has been listening from next door. He has a business idea for the fair, and he wants you in.',
- didi_note:'"Doya kori" (I pray for you) is a common warm blessing for babies, exams and journeys.'},
+ didi_note:'"doya kori" (I pray for you) is a common warm blessing for babies, exams and journeys.'},
 
 {day:27,level:4,boss:false,title:'Partners',customer:'shafiq',time:'evening',theme:'why, opinions, agreeing',
  intro:'Shafiq leans on your counter with a notebook full of numbers. His plan: run one big stall together at the fair, his snacks and your tea.',
  mission:'Shafiq proposes a joint stall at the fair. Ask why, give your opinion with "amar mone hoy", agree to split the profit, and seal the deal.',
- greeting:L('চলেন, মেলায় একসাথে দোকান দিই!',"cholen, melay eksathe dokan dii!","Let's run a stall together at the fair!"),
+ greeting:L('চলেন, মেলায় একসাথে দোকান দিই!',"cholen, melay ekshathe dokan dii!","Let's run a stall together at the fair!"),
  items:[
   it('কেন?','keno?','Why?','what',{ref:'q7',ex:['কেন? দাম বেশি?','keno? dam beshi?','Why? Is it expensive?']}),
   it('আমার মনে হয় এটা ভালো বুদ্ধি','amar mone hoy eTa bhalo buddhi',"I think it's a good idea",'think'),
-  it('একসাথে','eksathe','together','friend',{ex:['চলেন একসাথে কাজ করি।','cholen eksathe kaj kori.',"Let's work together."]}),
+  it('একসাথে','ekshathe','together','friend',{ex:['চলেন একসাথে কাজ করি।','cholen ekshathe kaj kori.',"Let's work together."]}),
   it('আপনি কী বলেন?','apni ki bolen?','What do you say?','talk'),
   it('লাভ অর্ধেক অর্ধেক','labh ordhek ordhek','profit, half and half','money'),
   it('আমি রাজি','ami raji','I agree','yes'),
@@ -466,7 +466,7 @@ const E=[
  letters:['ণ্ড','ন্ড'],
  akkhor:L('ঠান্ডা','ThanDa','cold'),
  cliff:'That night Didi sits with you on the bench. "It has been almost a month," she says. "Tell me how it went."',
- didi_note:'"Amar mone hoy ..." (it seems to my mind ...) is the easiest way to give an opinion.'},
+ didi_note:'"amar mone hoy ..." (it seems to my mind ...) is the easiest way to give an opinion.'},
 
 {day:28,level:4,boss:false,title:'One month later',customer:'didi',time:'dawn',theme:'looking back, telling your story',
  intro:'Before opening, Didi brings two cups of tea and asks you to tell her the story of your month, in Bangla.',
@@ -501,7 +501,7 @@ const E=[
  letters:['ঃ','্ব'],
  akkhor:L('দুঃখ','dukkho','sadness'),
  cliff:'You lie awake listening to the city. Tomorrow you will talk with anyone who comes, with no help at all.',
- didi_note:'Pohela Boishakh is for everyone, of every religion. "Shubho noboborsho" works with all.'},
+ didi_note:'Pohela Boishakh is for everyone, of every religion. "shubho noboborsho" works with all.'},
 
 {day:30,level:4,boss:true,title:'Boss day: the New Year fair',customer:'didi',time:'morning',theme:'free conversation',
  intro:'The fair is packed: drums, kites, red and white saris and panjabis everywhere. Your stall has a queue, and Didi sits down to chat as a customer.',

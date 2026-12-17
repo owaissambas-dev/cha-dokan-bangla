@@ -239,18 +239,22 @@ let warnedNoVoice = false, sayToken = 0;
 const clips = () => { const V = window.Voice; return V && typeof V.has === 'function' && typeof V.play === 'function' ? V : null; };
 const clipsOn = () => voiceSet.clips !== false && !!clips();
 function hasClip(text) { const V = clips(); if (!V) return false; try { return !!(V.has(text) || V.has(cleanSpeech(text))); } catch (e) { return false; } }
+/* until voice.js's clip list has loaded, has() is false for everything: let play() wait for it (it gives up after 2.5 s) */
+let clipsPending = false;
+{ const V = clips(); if (V && V.ready && typeof V.ready.then === 'function') { clipsPending = true; V.ready.then(() => { clipsPending = false; refreshVoicePanel(); }, () => { clipsPending = false; }); } }
 function stopAll() {
   try { const V = clips(); if (V && V.stop) V.stop(); } catch (e) {}
   try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch (e) {}
   try { if (ttsCap && ttsCap.stop) ttsCap.stop(); } catch (e) {}
 }
 /* the romanization for a Bangla line: from the word lists when known, else a letter-by-letter reading */
-function roFor(bn) {
+function roFor(bn, ro) {
+  if (ro) return String(ro).trim();
   const k = String(bn || '').normalize('NFC').replace(/[।?!,.]/g, '').trim();
   const it = ITEMS.find(x => x.bn && String(x.bn).normalize('NFC').replace(/[।?!,.]/g, '').trim() === k);
   return it && it.ro ? it.ro : bnToRo(k);
 }
-/* say(text, {slow, who}) — who = speaker id (didi, rahim, ...) for per-character voice; old say(text, {slow}) still works.
+/* say(text, {slow, who, ro, auto}) — ro = romanization to show when nothing can read the line; auto = not asked for by a tap; who = speaker id (didi, rahim, ...) for per-character voice; old say(text, {slow}) still works.
    Order: recorded natural clip (if voice.js has this line) -> device Bangla voice -> Claude voice -> romanized text on screen. */
 function say(text, opts = {}) {
   opts = opts || {};
@@ -258,9 +262,9 @@ function say(text, opts = {}) {
   if (!t) return Promise.resolve();
   const my = ++sayToken;
   stopAll();
-  if (clipsOn() && hasClip(text)) {
+  if (clipsOn() && (hasClip(text) || clipsPending)) {
     let p;
-    try { p = Promise.resolve(clips().play(clips().has(text) ? text : t, { slow: !!opts.slow, who: voiceSet.cast === false ? '' : (opts.who || '') })); } catch (e) { p = Promise.resolve(false); }
+    try { p = Promise.resolve(clips().play(clipsPending || clips().has(text) ? text : t, { slow: !!opts.slow, who: voiceSet.cast === false ? '' : (opts.who || '') })); } catch (e) { p = Promise.resolve(false); }
     return p.catch(() => false).then(ok => { if (ok === false && my === sayToken) return speak(t, opts, my); });
   }
   return speak(t, opts, my);
@@ -290,8 +294,11 @@ function speak(t, opts, my) {
         .catch(e => { if (my === sayToken && e && e.code === 'not_granted') { ttsCap = null; toast('Claude voice is turned off for this page.'); refreshVoicePanel(); } });
     } catch (e) { return Promise.resolve(); }
   }
-  // no Bangla voice worth hearing: show the line romanized rather than read Bangla with an English or robotic voice
-  toast('Say it: ' + roFor(t) + (warnedNoVoice ? '' : '. (No natural Bangla voice on this device for this line. Settings, the gear at the top, has options.)'));
+  // no Bangla voice worth hearing: show the line romanized rather than read Bangla with an English or robotic voice.
+  // Automatic plays (Didi's first line) stay quiet: that line is already on screen in romanization.
+  if (opts.auto) return Promise.resolve();
+  const ro = roFor(t, opts.ro);
+  toast('Say it: ' + ro + (warnedNoVoice ? '' : (/[.!?।]$/.test(ro) ? '' : '.') + ' (No natural Bangla voice on this device for this line. Settings, the gear at the top, has options.)'));
   warnedNoVoice = true;
   return Promise.resolve();
 }
@@ -306,7 +313,7 @@ const ICON = {
 function speakerBtn(bn, opts = {}) {
   const slow = !!opts.slow;
   const lab = opts.label ? '<span>' + esc(opts.label) + '</span>' : '';
-  return '<button type="button" class="a-say' + (opts.label ? ' lbl' : '') + '" data-say="' + esc(bn) + '"' + (slow ? ' data-slow="1"' : '') + (opts.who ? ' data-who="' + esc(opts.who) + '"' : '') +
+  return '<button type="button" class="a-say' + (opts.label ? ' lbl' : '') + '" data-say="' + esc(bn) + '"' + (slow ? ' data-slow="1"' : '') + (opts.who ? ' data-who="' + esc(opts.who) + '"' : '') + (opts.ro ? ' data-ro="' + esc(opts.ro) + '"' : '') +
     ' aria-label="' + (slow ? 'Play slowly' : 'Play') + '" title="' + (slow ? 'Play slowly' : 'Play') + '">' + (slow ? ICON.slow : ICON.speaker) + lab + '</button>';
 }
 document.addEventListener('click', e => {
@@ -314,7 +321,7 @@ document.addEventListener('click', e => {
   if (!b) return;
   e.preventDefault();
   b.classList.add('playing');
-  say(b.getAttribute('data-say'), { slow: b.getAttribute('data-slow') === '1', who: b.getAttribute('data-who') || '' }).finally(() => b.classList.remove('playing'));
+  say(b.getAttribute('data-say'), { slow: b.getAttribute('data-slow') === '1', who: b.getAttribute('data-who') || '', ro: b.getAttribute('data-ro') || '' }).finally(() => b.classList.remove('playing'));
 });
 
 /* ---------- dictation ---------- */
@@ -399,11 +406,10 @@ function celebrate() {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const b = document.createElement('div'); b.className = 'a-burst';
   const cx = innerWidth / 2, cy = innerHeight * 0.4;
-  // palette tokens (styles.css): marigold, rose, dusty teal, rickshaw green
-  const cols = ['var(--gold)', 'var(--pink)', 'var(--teal)', 'var(--green)'];
+  // dot colours come from styles.css (.a-burst i: marigold, with green and rose nth-child variants)
   for (let i = 0; i < 28; i++) {
     const s = document.createElement('i'); const a = Math.random() * Math.PI * 2, r = 80 + Math.random() * 180;
-    s.style.left = cx + 'px'; s.style.top = cy + 'px'; s.style.background = cols[i % 4];
+    s.style.left = cx + 'px'; s.style.top = cy + 'px';
     s.style.setProperty('--dx', Math.cos(a) * r + 'px'); s.style.setProperty('--dy', Math.sin(a) * r + 'px');
     s.style.animationDelay = (Math.random() * 0.15) + 's';
     b.appendChild(s);
@@ -803,7 +809,7 @@ function lineEl(p, lv, who) {
   const d = document.createElement('div'); d.className = 'a-line';
   const ctl = document.createElement('div'); ctl.className = 'ctl';
   const sayText = p.bn || '';
-  if (sayText) ctl.innerHTML = speakerBtn(sayText, { who }) + speakerBtn(sayText, { slow: true, who });
+  if (sayText) ctl.innerHTML = speakerBtn(sayText, { who, ro: p.ro }) + speakerBtn(sayText, { slow: true, who, ro: p.ro });
   d.appendChild(ctl);
   const main = document.createElement('div'); main.className = 'b ro';
   main.textContent = p.ro || p.bn; d.appendChild(main);
@@ -824,7 +830,7 @@ function fixEl(fix) {
   if (fix.note) { const n = document.createElement('div'); n.className = 'n'; n.textContent = fix.note; d.appendChild(n); }
   if (fix.ro || fix.bn) {
     const row = document.createElement('div'); row.className = 'row';
-    if (fix.bn) row.innerHTML = speakerBtn(fix.bn, { who: 'didi' }) + speakerBtn(fix.bn, { slow: true, who: 'didi' });
+    if (fix.bn) row.innerHTML = speakerBtn(fix.bn, { who: 'didi', ro: fix.ro }) + speakerBtn(fix.bn, { slow: true, who: 'didi', ro: fix.ro });
     const t = document.createElement('div'); t.className = 'fs';
     const r = document.createElement('div'); r.className = 'b ro'; r.textContent = fix.ro || fix.bn; t.appendChild(r);
     if (fix.ro && fix.bn && showScript()) { const b = document.createElement('div'); b.className = 'bs'; b.lang = 'bn'; b.textContent = fix.bn; t.appendChild(b); }
@@ -835,7 +841,7 @@ function fixEl(fix) {
 /* pronunciation chip: the word to practise, a slow speaker button, and one pointer on the Bangla sound */
 function pronEl(p, local) {
   const d = document.createElement('div'); d.className = 'a-pron' + (local ? ' local' : '');
-  if (p.bn) d.innerHTML = speakerBtn(p.bn, { slow: true, who: 'didi' }).replace('aria-label="Play slowly"', 'aria-label="Hear ' + esc(p.ro || 'it') + ' slowly"');
+  if (p.bn) d.innerHTML = speakerBtn(p.bn, { slow: true, who: 'didi', ro: p.ro }).replace('aria-label="Play slowly"', 'aria-label="Hear ' + esc(p.ro || 'it') + ' slowly"');
   const t = document.createElement('div'); t.className = 'pt';
   const h = document.createElement('b'); h.textContent = local ? 'Sound check' : 'Sound to practise'; t.appendChild(h);
   if (p.ro) { const w = document.createElement('span'); w.className = 'pw'; w.textContent = p.ro; t.appendChild(w); }
@@ -1034,7 +1040,7 @@ function createChat(host, opts) {
       if (P.settings.autoplay !== false) {
         const first = r.parts.find(p => p.t === 'line' && p.bn);
         const target = r.fix && r.fix.bn ? r.fix.bn : first && first.bn;
-        if (target) say(target, { who: r.fix && r.fix.bn ? 'didi' : speakerId });
+        if (target) say(target, { who: r.fix && r.fix.bn ? 'didi' : speakerId, auto: true });
       }
       if (r.flags.goal && !S.goal) { S.goal = true; celebrate(); opts.onGoal && opts.onGoal({ passed: r.flags.pass }); }
       if (r.flags.fail) { opts.onBoss && opts.onBoss({ passed: false }); }
@@ -1105,7 +1111,7 @@ function createChat(host, opts) {
   function offReply(text) {
     S.hist.push({ role: 'assistant', content: text }); S.shown.push({ role: 'assistant', text });
     const bub = addDidi(); const r = renderBubble(bub, text, lvl(), opts.mode, 'didi'); scroll();
-    if (P.settings.autoplay !== false) { const t = r.fix && r.fix.bn ? r.fix.bn : (r.parts.find(p => p.t === 'line' && p.bn) || {}).bn; if (t) say(t, { who: 'didi' }); }
+    if (P.settings.autoplay !== false) { const t = r.fix && r.fix.bn ? r.fix.bn : (r.parts.find(p => p.t === 'line' && p.bn) || {}).bn; if (t) say(t, { who: 'didi', auto: true }); }
     return r;
   }
   function offlineTurn(userText, spoken, entry) {
@@ -1338,10 +1344,13 @@ function fillVoice(el) {
   const st = el.querySelector('#s-engine-now'); if (!st) return;
   const cs = el.querySelector('#s-clips-now');
   if (cs) {
-    const on = clipsOn();
-    cs.className = 'a-vnow ' + (on ? 'ok' : 'warn');
-    cs.innerHTML = on ? '<b>Natural recorded voice (Nabanita, bn-BD) for lesson lines</b><span>Device voice for Didi\'s live replies, which are new every time.</span>'
-      : clips() ? '<b>Recorded voice is off</b><span>Every line uses the device voice below. Turn it on for the natural Bangladeshi voice.</span>'
+    const V = clips(), on = clipsOn();
+    const none = on && !clipsPending && typeof V.count === 'function' && !(V.count() > 0);
+    cs.className = 'a-vnow ' + (on && !none ? 'ok' : 'warn');
+    cs.innerHTML = on && clipsPending ? '<b>Loading the natural recorded voice\u2026</b><span>Lesson lines will use it as soon as it is ready.</span>'
+      : none ? '<b>Recorded voice not available</b><span>The recorded lines did not load, so every line uses the device voice below. Reload the page to try again.</span>'
+      : on ? '<b>Natural recorded voice (Nabanita, bn\u2011BD) for lesson lines</b><span>Device voice for Didi\'s live replies, which are new every time.</span>'
+      : V ? '<b>Recorded voice is off</b><span>Every line uses the device voice below. Turn it on for the natural Bangladeshi voice.</span>'
       : '<b>Recorded voice not loaded</b><span>Every line uses the device voice below. Reload the page to try again.</span>';
     const cb = el.querySelector('#s-clips'); if (cb) { cb.checked = voiceSet.clips !== false; cb.disabled = !clips(); }
   }
@@ -1357,7 +1366,7 @@ function fillVoice(el) {
   sel.disabled = !hasBn;
   const genders = new Set(bnVoices.map(voiceGender).filter(Boolean));
   const cn = el.querySelector('#s-castnote');
-  if (cn) cn.textContent = genders.size > 1 ? 'Men in the story use a male voice (e.g. Pradeep), women a female one (e.g. Nabanita).' : 'Each character gets their own pitch and speed. With both a male and a female Bangla voice (Edge has Pradeep and Nabanita), men and women also sound different.';
+  if (cn) cn.textContent = (clipsOn() ? 'Recorded lines: men in the story speak with Pradeep, Didi and the women with Nabanita. Live replies: ' : '') + (genders.size > 1 ? 'Men in the story use a male voice (e.g. Pradeep), women a female one (e.g. Nabanita).' : 'Each character gets their own pitch and speed. With both a male and a female Bangla voice (Edge has Pradeep and Nabanita), men and women also sound different.');
   el.querySelector('#s-claude').textContent = ttsCap ? 'Claude\'s voice is available as a backup when the device has no Bangla voice.' : '';
 }
 function renderSettings(el) {
@@ -1499,7 +1508,7 @@ if (!document.getElementById('a-voice-css')) {
 .a-pron{display:flex;gap:10px;align-items:center;border:1.5px solid color-mix(in srgb,var(--teal) 70%,var(--card));background:color-mix(in srgb,var(--teal) 12%,var(--card));border-radius:14px;padding:8px 12px;text-align:start;max-width:100%;color:var(--ink)}
 .a-pron .a-say{width:44px;height:44px;border-color:var(--teal-ink,var(--green-ink));color:var(--teal-ink,var(--green-ink))}
 .a-pron .a-say:hover{background:color-mix(in srgb,var(--teal) 18%,transparent)}
-.a-pron .a-say.playing{background:var(--teal-ink,var(--green-ink));border-color:var(--teal-ink,var(--green-ink));color:var(--card)}
+.a-pron .a-say.playing{background:var(--teal);border-color:var(--teal);color:var(--on-teal,var(--card))}
 .a-pron .pt{display:grid;gap:1px;min-width:0}
 .a-pron .pt b{font-family:var(--head);font-size:14px;font-weight:700;color:var(--teal-ink,var(--green-ink))}
 .a-pron .pw{font-family:var(--head);font-size:19px;font-weight:700;color:var(--ink);line-height:1.2}
@@ -1508,16 +1517,16 @@ if (!document.getElementById('a-voice-css')) {
 .a-mecol .a-pron .pn{font-size:14px}
 .a-vnow{display:grid;gap:2px;border-radius:12px;padding:10px 12px;border:1.5px solid;margin-bottom:8px;font-size:14px;line-height:1.4;color:var(--ink)}
 .a-vnow b{font-family:var(--head);font-size:16px}
-.a-vnow.ok{background:color-mix(in srgb,var(--green) 10%,var(--card));border-color:color-mix(in srgb,var(--green) 45%,var(--card))}
+.a-vnow.ok{background:var(--green-soft,color-mix(in srgb,var(--green) 10%,var(--card)));border-color:color-mix(in srgb,var(--green) 45%,var(--card))}
 .a-vnow.ok b{color:var(--green-ink)}
 .a-vnow.warn{background:var(--card2,var(--tea));border-color:var(--field-line,var(--line))}
 .a-vnow.warn b{color:var(--ink)}
 .a-set .a-card h3{color:var(--ink)}
 .a-set label.row small{display:block;margin-top:2px;line-height:1.35}
+.a-set label.row>span{flex:1 1 180px;min-width:0}
+.a-set label.row>input[type=checkbox]{flex:none}
 .a-set input[type=checkbox][disabled]{opacity:.55}
-/* settings gear on the green header: same ink as header text (dark text on the light dark-mode green) */
-#a-gear{border-color:color-mix(in srgb,var(--on-green,#F8F4EC) 55%,transparent);color:var(--on-green,#F8F4EC);background:transparent}
-#a-gear:hover{background:color-mix(in srgb,var(--on-green,#F8F4EC) 16%,transparent)}
+/* the settings gear sits in the header and takes styles.css's header.a-head .a-say colours (--on-head on --head-bg) */
 .a-offnote{padding:10px 12px;font-size:14px;line-height:1.4}
 .a-offnote .a-btn{display:inline-flex;align-items:center;gap:6px;margin-top:6px;min-height:44px}
 .a-offnote .a-btn svg{width:18px;height:18px}
