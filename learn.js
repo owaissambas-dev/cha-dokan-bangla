@@ -185,249 +185,286 @@ function todayStr() { const d = new Date(); return d.getFullYear() + '-' + Strin
 
 /* ---------- CSS ---------- */
 const CSS = `
-.lm{--lm-bn:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif;font-family:"Hind Siliguri",system-ui,sans-serif;color:var(--ink,#1d1a17);padding-bottom:40px}
+/* run 5b recolour: palette tokens from styles.css (STYLE-GUIDE.md §6). Local aliases only add fallbacks;
+   accent TEXT uses the *-ink tokens, filled accents use the fill token + its on-* text token. */
+.lm{--lm-bn:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif;font-family:"Hind Siliguri",system-ui,sans-serif;color:var(--ink);padding-bottom:40px;
+  --lm-c2:var(--card2,var(--tea));
+  --lm-gi:var(--green-ink,var(--green));--lm-oi:var(--gold-ink,var(--ink));--lm-pi:var(--pink-ink,var(--pink));
+  --lm-oki:var(--ok-ink,var(--ok));--lm-bdi:var(--bad-ink,var(--bad));
+  --lm-ong:var(--on-green,#fff);--lm-ono:var(--on-gold,#2B2421);--lm-onok:var(--on-ok,#fff);
+  --lm-gsoft:color-mix(in srgb,var(--green) 12%,var(--card));--lm-gline:color-mix(in srgb,var(--green) 40%,var(--line));
+  --lm-osoft:color-mix(in srgb,var(--gold) 20%,var(--card));--lm-oksoft:color-mix(in srgb,var(--ok) 14%,var(--card));
+  --lm-bdsoft:color-mix(in srgb,var(--bad) 13%,var(--card));
+  --lm-ong2:color-mix(in srgb,var(--lm-ong) 86%,var(--green));
+  --lm-fl:var(--field-line,var(--muted));--lm-focus:var(--focus,var(--gold))}
 .lm *{box-sizing:border-box;min-width:0}
 .lm h2,.lm h3{font-family:"Baloo Da 2","Hind Siliguri",system-ui,sans-serif;line-height:1.08;margin:0}
-.lm-nav{position:sticky;top:0;z-index:5;background:var(--bg,#fff);border-bottom:1px solid var(--line,#ddd);margin:0 calc(-1 * max(14px,env(safe-area-inset-left))) 18px;padding:10px max(14px,env(safe-area-inset-left))}
+.lm-nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);margin:0 calc(-1 * max(14px,env(safe-area-inset-left))) 18px;padding:10px max(14px,env(safe-area-inset-left))}
 .lm-pills{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:2px}
 .lm-pills::-webkit-scrollbar{display:none}
 @media(min-width:1000px){.lm-pills{flex-wrap:wrap;overflow:visible}}
-.lm-pill{flex:none;scroll-snap-align:start;min-height:44px;padding:8px 16px;border-radius:999px;border:2px solid var(--line,#ddd);background:var(--card,#fff);color:var(--ink,#222);font:600 15px/1 "Hind Siliguri",system-ui,sans-serif;cursor:pointer;white-space:nowrap}
-.lm-pill[aria-selected=true]{background:var(--green,#0f5c4d);border-color:var(--green,#0f5c4d);color:#fff}
-.lm-pill:focus-visible,.lm button:focus-visible,.lm input:focus-visible,.lm select:focus-visible{outline:3px solid var(--gold,#f5b82e);outline-offset:2px}
+.lm-pill{flex:none;scroll-snap-align:start;min-height:44px;padding:8px 16px;border-radius:999px;border:1.5px solid var(--lm-fl);background:var(--card);color:var(--ink);font:600 15px/1 "Hind Siliguri",system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.lm-pill:hover{border-color:var(--lm-gi)}
+.lm-pill[aria-selected=true]{background:var(--green);border-color:var(--green);color:var(--lm-ong)}
+.lm-pill:focus-visible,.lm button:focus-visible,.lm input:focus-visible,.lm select:focus-visible,.lm [tabindex]:focus-visible,.lm summary:focus-visible{outline:3px solid var(--lm-focus);outline-offset:2px}
 .lm-head{margin:4px 0 18px}
-.lm-head h2{font-size:clamp(30px,6vw,44px);color:var(--green,#0f5c4d)}
-:root[data-theme=dark] .lm-head h2{color:var(--gold,#f5b82e)}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .lm-head h2{color:var(--gold,#f5b82e)}}
-.lm-head p{margin:6px 0 0;color:var(--muted,#6b625a);max-width:62ch;font-size:16px}
-.lm-say{display:inline-grid;place-items:center;width:44px;height:44px;border-radius:50%;border:0;background:var(--green,#0f5c4d);color:#fff;cursor:pointer;flex:none;padding:0}
+.lm-head h2{font-size:clamp(30px,6vw,44px);color:var(--lm-gi)}
+.lm-head p{margin:6px 0 0;color:var(--muted);max-width:62ch;font-size:16px}
+.lm-say{display:inline-grid;place-items:center;width:44px;height:44px;border-radius:50%;border:0;background:var(--green);color:var(--lm-ong);cursor:pointer;flex:none;padding:0}
 .lm-say svg{width:22px;height:22px}
-.lm-say-slow{background:var(--tea2,#ead2ac);color:var(--ink,#0f5c4d)}
+.lm-say-slow{background:var(--lm-c2);color:var(--ink);border:1.5px solid var(--lm-fl)}
 .lm-sp{display:inline-flex;gap:6px;flex:none;align-items:center}
 .lm-bn{font-family:var(--lm-bn);font-weight:600;line-height:1.25}
-.lm-ro{font-style:italic;color:var(--green2,#167a66)}
-:root[data-theme=dark] .lm-ro{color:var(--teal,#2bb3b1)}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .lm-ro{color:var(--teal,#2bb3b1)}}
-.lm-en{color:var(--muted,#6b625a)}
-.lm-lv{display:inline-block;font:700 12px/1 "Hind Siliguri",sans-serif;padding:4px 7px;border-radius:6px;background:#fde9a9;color:#3d2a0c;vertical-align:middle}
-.lm-lv0{background:#fde9a9}.lm-lv1{background:#f9d38a}.lm-lv2{background:#f6b3c9}.lm-lv3{background:#bfe7e4}.lm-lv4{background:#c9d9f5}
-.lm-card{background:var(--card,#fff);border:1px solid var(--line,#e4d9c8);border-radius:var(--radius,18px)}
-.lm-search{display:flex;align-items:center;gap:10px;padding:0 14px;min-height:52px;border-radius:999px;border:2px solid var(--line,#ddd);background:var(--card,#fff)}
-.lm-search svg{width:22px;height:22px;color:var(--muted,#777);flex:none}
+.lm-ro{font-style:italic;color:var(--lm-gi)}
+.lm-en{color:var(--muted)}
+.lm-lab{font-size:13px;font-weight:700}
+/* level chip: one neutral style (no rainbow); the number carries the meaning */
+.lm-lv{display:inline-block;font:700 12px/1 "Hind Siliguri",sans-serif;padding:4px 7px;border-radius:6px;background:var(--lm-c2);color:var(--ink);border:1px solid var(--line);vertical-align:middle}
+.lm-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius,18px)}
+.lm-search{display:flex;align-items:center;gap:10px;padding:0 14px;min-height:52px;border-radius:999px;border:1.5px solid var(--lm-fl);background:var(--card)}
+.lm-search:focus-within{outline:3px solid var(--lm-focus);outline-offset:2px}
+.lm-search svg{width:22px;height:22px;color:var(--muted);flex:none}
 .lm-search input{flex:1;border:0;background:transparent;color:inherit;font:16px "Hind Siliguri",sans-serif;min-height:48px;outline:none}
+.lm-search input::placeholder{color:var(--muted);opacity:1}
+.lm .lm-search input:focus-visible{outline:none}
 .lm-chips{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 6px}
 @media(max-width:700px){.lm-chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-14px;padding:2px 14px}.lm-chips::-webkit-scrollbar{display:none}.lm-chip{flex:none}}
-.lm-chip{min-height:44px;padding:6px 12px;border-radius:999px;border:1.5px solid var(--line,#ddd);background:transparent;color:var(--ink,#222);font:500 14px "Hind Siliguri",sans-serif;cursor:pointer}
-.lm-chip[aria-pressed=true]{background:#c2255c;border-color:#c2255c;color:#fff}
-.lm-count{font-size:14px;color:var(--muted,#777);margin:10px 0}
+.lm .lm-chip{min-height:44px;min-width:44px;padding:6px 12px;border-radius:999px;border:1.5px solid var(--lm-fl);background:var(--card);color:var(--ink);font:500 14px "Hind Siliguri",sans-serif;cursor:pointer}
+.lm .lm-chip[aria-pressed=true]{background:var(--green);border-color:var(--green);color:var(--lm-ong);font-weight:600}
+.lm-count{font-size:14px;color:var(--muted);margin:10px 0}
 .lm-list{display:grid;gap:10px}
 .lm-row{padding:12px 12px 12px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;cursor:pointer}
+.lm-row:hover{border-color:var(--lm-gline)}
+.lm-row.open{border-color:var(--lm-gline);box-shadow:inset 3px 0 0 var(--green)}
 .lm-row .lm-bn{font-size:24px}
 .lm-row .lm-meta{font-size:15px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
 .lm-row .lm-sp{grid-row:1/3;grid-column:2}
-.lm-detail{grid-column:1/-1;display:none;gap:12px;padding-top:10px;border-top:1px dashed var(--line,#ddd);margin-top:8px;cursor:default}
+.lm-detail{grid-column:1/-1;display:none;gap:12px;padding-top:10px;border-top:1px dashed var(--line);margin-top:8px;cursor:default}
 .lm-row.open .lm-detail{display:grid;grid-template-columns:minmax(0,1fr);align-items:center}
 .lm-row.open .lm-detail.has-pic{grid-template-columns:minmax(0,200px) minmax(0,1fr)}
 @media(max-width:520px){.lm-row.open .lm-detail{grid-template-columns:minmax(0,1fr)}}
-.lm-detail .lm-pic{background:var(--tea,#f6e7cf);border-radius:14px;overflow:hidden;aspect-ratio:200/140}
+.lm-detail .lm-pic{background:var(--tea);border-radius:14px;overflow:hidden;aspect-ratio:200/140;border:1px solid var(--line)}
 .lm-detail .lm-pic svg{display:block;width:100%;height:100%}
 .lm-detail .lm-ex{font-size:15px}
 .lm-detail .lm-ex .lm-bn{font-size:20px}
-.lm-more{margin:14px auto 0;display:block;min-height:44px;padding:8px 22px;border-radius:999px;border:2px solid var(--green,#0f5c4d);background:transparent;color:var(--ink,#222);font:600 15px "Hind Siliguri",sans-serif;cursor:pointer}
+.lm-xgrid{display:grid;gap:10px}
+.lm-more{margin:14px auto 0;display:block;min-height:44px;padding:8px 22px;border-radius:999px;border:2px solid var(--lm-gi);background:transparent;color:var(--lm-gi);font:600 15px "Hind Siliguri",sans-serif;cursor:pointer}
+.lm-more:hover{background:var(--lm-gsoft)}
 .lm-group{margin:26px 0 8px}
 .lm-group h3{font-size:24px}
-.lm-group .lm-note{margin:4px 0 12px;color:var(--muted,#6b625a);max-width:66ch}
-.lm-when{display:inline-block;font-size:13px;font-weight:600;color:#fff;background:var(--green2,#167a66);border-radius:6px;padding:2px 8px;margin-left:6px;vertical-align:middle;font-family:"Hind Siliguri",sans-serif}
+.lm-group .lm-note{margin:4px 0 12px;color:var(--muted);max-width:66ch}
+.lm-when{display:inline-block;font-size:13px;font-weight:600;color:var(--lm-gi);background:var(--lm-gsoft);border:1px solid var(--lm-gline);border-radius:6px;padding:2px 8px;margin-left:6px;vertical-align:middle;font-family:"Hind Siliguri",sans-serif;line-height:1.4}
 .lm-letters{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px}
-.lm-letter{min-height:112px;padding:10px 6px;display:grid;place-items:center;gap:0;text-align:center;cursor:pointer;color:inherit;font:inherit;background:var(--card,#fff);border:1px solid var(--line,#e4d9c8);border-radius:16px;position:relative}
-.lm-letter .lm-big{font-family:var(--lm-bn);font-size:44px;line-height:1;font-weight:600;color:var(--green,#0f5c4d)}
-:root[data-theme=dark] .lm-letter .lm-big{color:var(--gold,#f5b82e)}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .lm-letter .lm-big{color:var(--gold,#f5b82e)}}
-.lm-letter .lm-sign{position:absolute;top:6px;right:8px;font-family:var(--lm-bn);font-size:18px;color:var(--pink,#e8417a)}
-.lm-letter .lm-r{font-size:14px;color:var(--muted,#6b625a)}
-.lm-letter.on{outline:3px solid var(--gold,#f5b82e)}
+.lm-letter{min-height:112px;padding:10px 6px;display:grid;place-items:center;gap:0;text-align:center;cursor:pointer;color:inherit;font:inherit;background:var(--card);border:1px solid var(--line);border-radius:16px;position:relative}
+.lm-letter:hover{border-color:var(--lm-gline)}
+.lm-letter .lm-big{font-family:var(--lm-bn);font-size:44px;line-height:1;font-weight:600;color:var(--lm-gi)}
+.lm .lm-letter .lm-sign{position:absolute;top:6px;right:8px;font-family:var(--lm-bn);font-size:18px;color:var(--muted)}
+.lm-letter .lm-r{font-size:14px;color:var(--muted)}
+.lm-letter.on{outline:3px solid var(--gold);outline-offset:1px;background:var(--lm-osoft)}
 .lm-pairs .lm-letters{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 .lm-pairs .lm-letter{min-height:96px}
-.lm-pairbox{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:6px;border-radius:18px;background:var(--tea,#f6e7cf)}
+.lm-pairbox{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:6px;border-radius:18px;background:var(--lm-c2)}
 .lm-pairbox .lm-letter{min-height:104px}
-.lm-ex-panel{position:sticky;bottom:12px;margin-top:14px;padding:12px 14px;display:flex;align-items:center;gap:12px;background:var(--green,#0f5c4d);color:#fff;border-radius:18px;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+/* sticky letter panel: the one filled green surface on the script page */
+.lm-ex-panel{position:sticky;bottom:12px;margin-top:14px;padding:12px 14px;display:flex;align-items:center;gap:12px;background:var(--green);color:var(--lm-ong);border-radius:18px;box-shadow:0 8px 24px rgba(43,36,33,.22)}
 .lm-ex-panel[hidden]{display:none}
 .lm-ex-panel .lm-bn{font-size:30px}
-.lm-ex-panel .lm-ro{color:#bdf1e6}
-.lm-ex-panel .lm-en{color:#e8f5f1}
-.lm-ex-panel .lm-say{background:var(--gold,#f5b82e);color:#2a1f1a}
-.lm-ex-panel .lm-say-slow{background:#fff;color:var(--green,#0f5c4d)}
+.lm-ex-panel .lm-xbig{font-size:40px;color:var(--lm-ong)}
+.lm-ex-panel .lm-ro,.lm-ex-panel .lm-en{color:var(--lm-ong2)}
+.lm-ex-panel .lm-say{background:var(--lm-ong);color:var(--green)}
+.lm-ex-panel .lm-say-slow{background:transparent;color:var(--lm-ong);border-color:var(--lm-ong)}
 .lm-ex-panel .lm-txt{flex:1}
+.lm .lm-ex-panel .a-say{color:var(--lm-ong);border-color:var(--lm-ong)}
+.lm .lm-ex-panel .a-say:hover{background:color-mix(in srgb,var(--lm-ong) 16%,transparent)}
+.lm-ex-panel :focus-visible{outline-color:var(--lm-ong)!important}
 .lm-table{width:100%;border-collapse:collapse;font-size:15px}
-.lm-table th{text-align:left;font-weight:700;padding:10px 8px;border-bottom:2px solid var(--green,#0f5c4d);font-size:14px}
-.lm-table td{padding:10px 8px;border-bottom:1px solid var(--line,#e4d9c8);vertical-align:middle}
+.lm-table th{text-align:left;font-weight:700;padding:10px 8px;border-bottom:2px solid var(--lm-gline);font-size:14px;color:var(--muted)}
+.lm-table td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
 .lm-table td .lm-bn{font-size:20px}
 .lm-cell{display:flex;align-items:center;gap:8px;justify-content:space-between}
+/* Kolkata column: recognise, don't use; muted text instead of a faded opacity */
+.lm-kol .lm-ro1{color:var(--muted)}
 .lm-sounds{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:14px}
 .lm-sound{padding:16px}
-.lm-sound h3{font-size:22px;color:var(--pink,#e8417a)}
+.lm .lm-sound h3{font-size:22px;color:var(--ink)}
 .lm-sound p{margin:6px 0 12px;font-size:15px}
 .lm-mp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.lm-mpi{display:flex;align-items:center;gap:8px;padding:8px;border-radius:12px;background:var(--tea,#f6e7cf);color:var(--ink,#2a1f1a)}
-.lm .a-say{width:44px;height:44px;color:light-dark(#0f5c4d,#7fd6c2);border-color:light-dark(#167a66,#5fc4ae)}
-.lm .a-say.playing{color:#2a1f1a;border-color:var(--gold,#f5b82e)}
-.lm-yc:first-child .a-say,.lm-ex-panel .a-say{color:#fff;border-color:#bdf1e6}
-.lm-tag .a-say{color:#0f5c4d;border-color:#167a66}
+.lm-mpi{display:flex;align-items:center;gap:8px;padding:8px;border-radius:12px;background:var(--lm-c2);color:var(--ink)}
+.lm .a-say{width:44px;height:44px;color:var(--lm-gi);border-color:var(--lm-gi)}
+.lm .a-say.playing{background:var(--gold);color:var(--lm-ono);border-color:var(--gold)}
 .lm-mpi .lm-bn{font-size:22px}
 .lm-mpi .lm-en{font-size:13px}
 .lm-mpi .lm-say{width:44px;height:44px}
 .lm-verbs .lm-search{margin-bottom:12px}
 .lm-vtable td:first-child .lm-bn{font-size:22px}
 .lm-vf{font-style:italic;white-space:nowrap}
-.lm-vf b{font-style:normal;font-family:var(--lm-bn);font-weight:500;display:block;font-size:13px;color:var(--muted,#777)}
+.lm-vf b{font-style:normal;font-family:var(--lm-bn);font-weight:500;display:block;font-size:13px;color:var(--muted)}
 .lm-numgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
-.lm-num{min-height:88px;display:grid;place-items:center;text-align:center;padding:8px 4px;cursor:pointer;background:var(--card,#fff);border:1px solid var(--line,#e4d9c8);border-radius:14px;color:inherit;font:inherit}
-.lm-num .lm-d{font-size:13px;color:var(--muted,#777)}
+.lm-num{min-height:88px;display:grid;place-items:center;text-align:center;padding:8px 4px;cursor:pointer;background:var(--card);border:1px solid var(--line);border-radius:14px;color:inherit;font:inherit}
+.lm-num:hover{border-color:var(--lm-gline)}
+.lm-num .lm-d{font-size:13px;color:var(--muted)}
 .lm-num .lm-bn{font-size:21px}
 .lm-num .lm-ro{font-size:13px}
-.lm-num.tens{background:var(--tea,#f6e7cf);border-color:var(--tea2,#ead2ac)}
-.lm-num.on{outline:3px solid var(--pink,#e8417a)}
-.lm-price{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:18px;align-items:center;padding:18px;margin-bottom:22px;background:var(--green,#0f5c4d);color:#fff;border:0}
+.lm-num.tens{background:var(--lm-c2);border-color:var(--line)}
+.lm-num.on{outline:3px solid var(--gold);outline-offset:1px;background:var(--lm-osoft)}
+/* tinted green panels (price builder, lamps, rules, lesson progress): ink text, green structure */
+.lm-price,.lm-lamps,.lm-rules,.lm-lprog{background:var(--lm-gsoft);border:1.5px solid var(--lm-gline);color:var(--ink)}
+.lm-price{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:18px;align-items:center;padding:18px;margin-bottom:22px}
 @media(max-width:620px){.lm-price{grid-template-columns:minmax(0,1fr)}}
-.lm-price h3{font-size:26px;color:var(--gold,#f5b82e)}
-.lm-price p{margin:4px 0 12px;color:#dff3ec;font-size:15px}
-.lm-price input[type=range]{width:100%;accent-color:var(--gold,#f5b82e);height:44px}
+.lm-price h3{font-size:26px;color:var(--lm-gi)}
+.lm-price p{margin:4px 0 12px;color:var(--muted);font-size:15px}
+.lm-price input[type=range]{width:100%;accent-color:var(--green);height:44px}
 .lm-steps{display:flex;gap:8px;flex-wrap:wrap}
-.lm-steps button{min-width:44px;min-height:44px;border-radius:12px;border:0;background:rgba(255,255,255,.14);color:#fff;font:700 16px "Hind Siliguri",sans-serif;cursor:pointer;padding:0 12px}
-.lm-tag{background:#fff;color:#2a1f1a;border-radius:16px;padding:14px 16px;position:relative;display:flex;gap:12px;align-items:center}
-.lm-tag::before{content:"";position:absolute;left:-9px;top:50%;width:18px;height:18px;margin-top:-9px;border-radius:50%;background:var(--green,#0f5c4d);box-shadow:0 0 0 4px #fff inset}
-.lm-tag .lm-bn{font-size:30px;color:#0f5c4d}
-.lm-tag .lm-ro{color:#167a66}
-.lm-tag .lm-en{color:#6b5a48}
+.lm-steps button{min-width:44px;min-height:44px;border-radius:12px;border:1.5px solid var(--lm-fl);background:var(--card);color:var(--ink);font:700 16px "Hind Siliguri",sans-serif;cursor:pointer;padding:0 12px}
+.lm-steps button:hover{border-color:var(--lm-gi)}
+.lm-tag{background:var(--card);color:var(--ink);border:1.5px solid var(--line);border-radius:16px;padding:14px 16px 14px 22px;position:relative;display:flex;gap:12px;align-items:center;box-shadow:0 2px 0 var(--line)}
+.lm-tag::before{content:"";position:absolute;left:-9px;top:50%;width:18px;height:18px;margin-top:-9px;border-radius:50%;background:var(--lm-gsoft);border:3px solid var(--green)}
+.lm-tag .lm-bn{font-size:30px}
 .lm-tag .lm-txt{flex:1}
+.lm-tag .lm-ro1{color:var(--lm-gi);font-size:28px}
 .lm-you{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px}
 .lm-yc{padding:18px;display:grid;gap:6px;align-content:start}
 .lm-yc .lm-bn{font-size:44px;line-height:1}
 .lm-yc h3{font-size:20px}
-.lm-yc .lm-t{justify-self:start;font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;background:#c2255c;color:#fff}
-.lm-yc:first-child{background:var(--green,#0f5c4d);color:#fff;border-color:var(--green,#0f5c4d)}
-.lm-yc:first-child .lm-ro{color:#bdf1e6}.lm-yc:first-child .lm-en{color:#e8f5f1}
-.lm-yc:first-child .lm-t{background:var(--gold,#f5b82e);color:#2a1f1a}
-.lm-yc:first-child .lm-say{background:var(--gold,#f5b82e);color:#2a1f1a}
+.lm-yc .lm-t{justify-self:start;font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--lm-c2);color:var(--ink);border:1px solid var(--line)}
+/* apni = the safe default: highlighted with a green edge, tag filled green */
+.lm-yc:first-child{background:var(--lm-gsoft);border:2px solid var(--green)}
+.lm-yc:first-child .lm-t{background:var(--green);border-color:var(--green);color:var(--lm-ong)}
+.lm-yc:first-child .lm-ro1{color:var(--lm-gi)}
 .lm-yrow{display:flex;align-items:center;gap:10px;justify-content:space-between}
 .lm-cult{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px}
-.lm-cc{padding:18px}
+.lm-cc{padding:18px;border-top:4px solid var(--lm-gline)}
 .lm-cc h3{font-size:21px;margin-bottom:6px;display:flex;justify-content:space-between;gap:10px;align-items:center}
 .lm-cc p{margin:0;font-size:15.5px}
 .lm-path{position:relative;padding-left:28px}
-.lm-path::before{content:"";position:absolute;left:10px;top:8px;bottom:8px;width:4px;border-radius:4px;background:linear-gradient(var(--gold,#f5b82e),var(--pink,#e8417a),var(--green,#0f5c4d))}
+.lm-path::before{content:"";position:absolute;left:10px;top:8px;bottom:8px;width:4px;border-radius:4px;background:var(--lm-gline)}
 .lm-lvl{position:relative;margin-bottom:22px;padding:16px}
-.lm-lvl::before{content:"";position:absolute;left:-26px;top:20px;width:20px;height:20px;border-radius:50%;background:var(--card,#fff);border:4px solid var(--green,#0f5c4d)}
-.lm-lvl.now::before{background:var(--gold,#f5b82e);border-color:var(--pink,#e8417a)}
+.lm-lvl::before{content:"";position:absolute;left:-26px;top:20px;width:20px;height:20px;border-radius:50%;background:var(--card);border:4px solid var(--green)}
+.lm-lvl.now{border:1.5px solid var(--lm-gline)}
+.lm-lvl.now::before{background:var(--gold);border-color:var(--green)}
 .lm-lvl h3{font-size:24px}
 .lm-lvl dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:10px 0 12px;font-size:15px}
-.lm-lvl dt{font-weight:700;color:var(--muted,#6b625a)}
+.lm-lvl dt{font-weight:700;color:var(--muted)}
 .lm-lvl dd{margin:0}
 .lm-days{display:grid;gap:6px}
-.lm-day{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 10px;border-radius:12px;background:var(--tea,#f6e7cf);color:var(--ink,#2a1f1a);font-size:15px}
+.lm-day{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 10px;border-radius:12px;background:var(--lm-c2);color:var(--ink);font-size:15px;border:1.5px solid transparent}
 .lm-day .lm-dn{font:700 15px "Baloo Da 2",sans-serif}
-.lm-day .lm-dt{color:var(--muted,#6b5a48);font-size:13px}
-.lm-day.boss{background:#c2255c;color:#fff}
-.lm-day.boss .lm-dt{color:#ffe1ec}
-.lm-day.done{opacity:.7}
-.lm-day.today{outline:3px solid var(--gold,#f5b82e);background:#fff4d6;color:#2a1f1a}
-.lm-day.today .lm-dt{color:#6b5a48}
-.lm-day .lm-st{font-size:12px;font-weight:700}
-.lm-lamps{display:flex;align-items:center;gap:16px;padding:18px;margin-bottom:16px;background:var(--green,#0f5c4d);color:#fff;border:0}
-.lm-lamps .lm-big{font:700 48px/1 "Baloo Da 2",sans-serif;color:var(--gold,#f5b82e)}
-.lm-lamps svg{width:52px;height:52px;color:var(--gold,#f5b82e);filter:drop-shadow(0 0 10px rgba(245,184,46,.7))}
-.lm-bar{height:10px;border-radius:6px;background:rgba(255,255,255,.2);overflow:hidden;margin-top:8px}
-.lm-bar i{display:block;height:100%;background:var(--gold,#f5b82e)}
-.lm-st-lit{color:light-dark(#157a41,#6fdc9c);font-weight:700}.lm-st-weak{color:light-dark(#b42f2f,#ff8a8a);font-weight:700}.lm-st-due{color:light-dark(#b8235a,#ff8fb5);font-weight:700}
-.lm-empty{padding:24px;text-align:center;color:var(--muted,#6b625a)}
+.lm .lm-day .lm-dt{color:var(--muted);font-size:13px}
+.lm-day .lm-st{font-size:12px;font-weight:700;color:var(--muted)}
+.lm-day.boss{background:var(--card);border:1.5px dashed var(--lm-gline)}
+.lm-day.boss .lm-st{color:var(--lm-gi)}
+.lm-day.done .lm-st{color:var(--lm-oki)}
+.lm-day.done .lm-dn{color:var(--lm-oki)}
+.lm-day.today{outline:3px solid var(--gold);outline-offset:-1px;background:var(--lm-osoft)}
+.lm-day.today .lm-st{color:var(--ink)}
+.lm-lamps{display:flex;align-items:center;gap:16px;padding:18px;margin-bottom:16px}
+.lm-lamps .lm-big{font:700 48px/1 "Baloo Da 2",sans-serif;color:var(--lm-gi)}
+.lm-lamps .lm-lof{font-size:18px}
+.lm-lamps svg{width:52px;height:52px;flex:none;color:var(--lm-ono);background:var(--gold);border-radius:50%;padding:9px}
+.lm-bar{height:10px;border-radius:6px;background:var(--card);border:1px solid var(--lm-gline);overflow:hidden;margin-top:8px}
+.lm-bar i{display:block;height:100%;background:var(--green)}
+/* status pills: soft tint + ink-token text, readable in both modes */
+.lm-st-lit,.lm-st-weak,.lm-st-due,.lm-st-learn{display:inline-block;font-weight:700;font-size:13px;line-height:1.3;padding:2px 10px;border-radius:999px;border:1px solid}
+.lm-st-lit{color:var(--lm-oki);background:var(--lm-oksoft);border-color:color-mix(in srgb,var(--ok) 45%,transparent)}
+.lm-st-weak{color:var(--lm-bdi);background:var(--lm-bdsoft);border-color:color-mix(in srgb,var(--bad) 45%,transparent)}
+.lm-st-due{color:var(--lm-oi);background:var(--lm-osoft);border-color:color-mix(in srgb,var(--gold) 60%,transparent)}
+.lm-st-learn{color:var(--muted);background:var(--lm-c2);border-color:var(--line);font-weight:600}
+.lm-empty{padding:24px;text-align:center;color:var(--muted)}
 .lm-key{margin-top:26px}
-@media(max-width:600px){.lm-stack thead{display:none}.lm-stack tr{display:grid;padding:10px 0;border-bottom:1px solid var(--line,#e4d9c8)}.lm-stack td{border:0;padding:3px 0}.lm-stack td[data-l]::before{content:attr(data-l);display:block;font-size:12px;font-weight:700;color:var(--muted,#777)}}
+@media(max-width:600px){.lm-stack thead{display:none}.lm-stack tr{display:grid;padding:10px 0;border-bottom:1px solid var(--line)}.lm-stack td{border:0;padding:3px 0}.lm-stack td[data-l]::before{content:attr(data-l);display:block;font-size:12px;font-weight:700;color:var(--muted)}}
 @media(max-width:600px){
-.lm-vtable thead{display:none}.lm-vtable tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 8px;padding:12px 0;border-bottom:1px solid var(--line,#e4d9c8)}
+.lm-vtable thead{display:none}.lm-vtable tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 8px;padding:12px 0;border-bottom:1px solid var(--line)}
 .lm-vtable td{border:0;padding:2px 0}.lm-vtable td:first-child{grid-column:1/-1}.lm-vtable td:last-child{display:none}
-.lm-vtable td:not(:first-child)::before{content:attr(data-l);display:block;font-size:12px;font-weight:700;color:var(--muted,#777)}
-.lm-mine thead{display:none}.lm-mine tr{display:flex;flex-wrap:wrap;gap:2px 14px;padding:12px 0;border-bottom:1px solid var(--line,#e4d9c8)}
-.lm-mine td{border:0;padding:0;font-size:14px}.lm-mine td:first-child{flex-basis:100%;font-size:15px;margin-bottom:4px}.lm-mine td:last-child::before{content:'Next review: ';color:var(--muted,#777)}
+.lm-vtable td:not(:first-child)::before{content:attr(data-l);display:block;font-size:12px;font-weight:700;color:var(--muted)}
+.lm-mine thead{display:none}.lm-mine tr{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;padding:12px 0;border-bottom:1px solid var(--line)}
+.lm-mine td{border:0;padding:0;font-size:14px}.lm-mine td:first-child{flex-basis:100%;font-size:15px;margin-bottom:4px}.lm-mine td:last-child::before{content:'Next review: ';color:var(--muted)}
 }
 
-.lm-ro1{font:600 21px/1.25 "Hind Siliguri",system-ui,sans-serif;color:var(--ink,#1d1a17)}
+.lm-ro1{font:600 21px/1.25 "Hind Siliguri",system-ui,sans-serif;color:var(--ink)}
 .lm-row .lm-ro1{font-size:23px}
 .lm-tri{display:grid;gap:1px}
 .lm-tri.lm-m .lm-ro1{font-size:18px}
 .lm-tri.lm-xl .lm-ro1{font-size:36px;line-height:1.05;font-family:"Baloo Da 2","Hind Siliguri",sans-serif}
 .lm-tri .lm-en{font-size:14px}
-.lm-tri .lm-bn{font-size:15px;font-weight:500;color:var(--muted,#6b625a)}
+.lm-tri .lm-bn{font-size:15px;font-weight:500;color:var(--muted)}
 .lm-sbn{font-size:15px;font-weight:500}
 .lm.lm-ns .lm-opt{display:none!important}
 .lm-exl{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0}
-.lm-ri{color:light-dark(#0f5c4d,#7fd6c2);font-weight:600}
-.lm-yc:first-child .lm-ro1{color:#fff}.lm-yc:first-child .lm-tri .lm-en,.lm-yc:first-child .lm-tri .lm-bn{color:#e8f5f1}
-.lm-tag .lm-ro1{color:#0f5c4d;font-size:28px}.lm-tag .lm-bn{color:#6b5a48}
-.lm-num .lm-ro1{font-size:18px}.lm-num .lm-bn{font-size:14px;color:var(--muted,#777)}
+.lm-ri{color:var(--lm-gi);font-weight:600}
+.lm-num .lm-ro1{font-size:18px}.lm-num .lm-bn{font-size:14px;color:var(--muted)}
 .lm-mpi .lm-ro1{color:var(--ink)}.lm-mpi .lm-tri .lm-en,.lm-mpi .lm-tri .lm-bn{color:var(--muted)}
-.lm-rules{padding:16px 18px;margin-bottom:16px;background:var(--green,#0f5c4d);color:#fff;border:0}
+.lm-rules{padding:16px 18px;margin-bottom:16px}
+.lm-rules>b{font:700 19px/1.2 "Baloo Da 2","Hind Siliguri",sans-serif;color:var(--lm-gi)}
 .lm-rules ol{margin:8px 0 0;padding-left:22px;display:grid;gap:4px}
-.lm-rules b{color:var(--gold,#f5b82e)}
-.lm-ldn{font:700 13px "Hind Siliguri",sans-serif;color:light-dark(#b8235a,#ff8fb5)}
+.lm-rules li b{color:var(--lm-gi)}
+.lm-rules li::marker{color:var(--lm-gi);font-weight:700}
+.lm-ldn{font:700 13px "Hind Siliguri",sans-serif;color:var(--muted)}
 .lm-lt{font:700 21px/1.15 "Baloo Da 2","Hind Siliguri",sans-serif;margin:2px 0}
-.lm-lg{font-size:14px;margin-top:4px;color:light-dark(#0f5c4d,#7fd6c2);font-weight:600}
+.lm-lg{font-size:14px;margin-top:4px;color:var(--lm-gi);font-weight:600}
 .lm-cards{display:grid;gap:12px;width:100%}
 .lm-row.open .lm-detail{grid-template-columns:minmax(0,1fr)}
-.lm-lc{padding:12px 14px;border-radius:14px;background:var(--tea,#f6e7cf);color:var(--ink,#2a1f1a)}
-.lm-lc .lm-ro1{color:var(--ink,#2a1f1a)}.lm-lc .lm-en,.lm-lc .lm-bn{color:var(--muted,#6b5a48)}
+/* lesson cards: neutral raised surface, one tint per card type, labels in green ink */
+.lm-lc{padding:12px 14px;border-radius:14px;background:var(--lm-c2);color:var(--ink);border:1px solid var(--line)}
+.lm-lc .lm-ro1{color:var(--ink)}.lm-lc .lm-en,.lm-lc .lm-bn{color:var(--muted)}
 .lm-lc p{margin:4px 0 6px;font-size:16px;line-height:1.5}
 .lm-lc h4{margin:2px 0 4px;font:700 19px/1.15 "Baloo Da 2",sans-serif}
-.lm-lct{font:700 12px/1 "Hind Siliguri",sans-serif;color:light-dark(#b8235a,#ff8fb5);margin-bottom:4px;letter-spacing:.02em;text-transform:uppercase}
-.lm-lc-grammar{background:light-dark(#e3f3ef,#173a33)}.lm-lc-tip{background:light-dark(#fff4d6,#3a3120)}
-.lm-pat{font:600 17px/1.3 "Hind Siliguri",sans-serif;background:light-dark(#fff,#14201d);border:2px dashed light-dark(#0f5c4d,#7fd6c2);border-radius:10px;padding:8px 12px;margin:6px 0;color:light-dark(#0f5c4d,#7fd6c2);overflow-wrap:anywhere}
-.lm-cmpr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 14px;padding:6px 0;border-top:1px solid var(--line)}
+.lm-lct{font:700 12px/1 "Hind Siliguri",sans-serif;color:var(--lm-gi);margin-bottom:6px;letter-spacing:.04em;text-transform:uppercase}
+.lm-lc-grammar,.lm-lc-compare{background:var(--lm-gsoft);border-color:var(--lm-gline)}
+.lm-lc-tip{background:var(--lm-osoft);border-color:color-mix(in srgb,var(--gold) 55%,var(--line))}
+.lm-lc-tip .lm-lct{color:var(--lm-oi)}
+.lm-lc-intro,.lm-lc-vocab,.lm-lc-dialogue{background:var(--card)}
+.lm-pat{font:600 17px/1.3 "Hind Siliguri",sans-serif;background:var(--card);border:2px dashed var(--lm-gi);border-radius:10px;padding:8px 12px;margin:6px 0;color:var(--lm-gi);overflow-wrap:anywhere}
+.lm-cmpr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 14px;padding:6px 0;border-top:1px solid var(--lm-gline)}
 .lm-cmpn{grid-column:1/-1;font-size:14px;color:var(--muted)}
 @media(max-width:520px){.lm-cmpr{grid-template-columns:minmax(0,1fr)}}
 .lm-dlg{display:grid;gap:6px}
-.lm-dl{background:light-dark(#fff,#24342f);border-radius:12px;padding:4px 10px;margin-right:12%}
-.lm-dl.me{margin:0 0 0 12%;background:light-dark(#d9efe9,#1f4a40)}
-.lm-who{font:700 12px "Hind Siliguri",sans-serif;color:light-dark(#0f5c4d,#7fd6c2)}
-.lm-ans summary{cursor:pointer;font-weight:700;color:light-dark(#0f5c4d,#7fd6c2);min-height:44px;display:flex;align-items:center}
+.lm-dl{background:var(--lm-c2);border-radius:12px;padding:4px 10px;margin-right:12%}
+.lm-dl.me{margin:0 0 0 12%;background:var(--lm-gsoft);border:1px solid var(--lm-gline)}
+.lm-who{font:700 12px "Hind Siliguri",sans-serif;color:var(--muted)}
+.lm-dl.me .lm-who{color:var(--lm-gi)}
+.lm-ans summary{cursor:pointer;font-weight:700;color:var(--lm-gi);min-height:44px;display:flex;align-items:center}
+.lm-lc-try{background:var(--card);border:1.5px dashed var(--lm-gline)}
 .lm-vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:0 18px}
 .lm-gs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:12px}
 .lm-gc{padding:12px}
-.lm-gc .lm-lc{background:transparent;color:inherit;padding:4px 0 0}
-.lm-gc .lm-lc .lm-ro1{color:inherit}.lm-gc .lm-lc .lm-en,.lm-gc .lm-lc .lm-bn{color:var(--muted,#6b625a)}
-.lm-gc .lm-pat{background:transparent}
+.lm-gc .lm-lc{background:transparent;color:inherit;padding:4px 0 0;border:0}
+.lm-gc .lm-lc .lm-ro1{color:inherit}.lm-gc .lm-lc .lm-en,.lm-gc .lm-lc .lm-bn{color:var(--muted)}
+.lm-gc .lm-pat{background:var(--lm-gsoft)}
 .lm-num .lm-d .lm-opt{display:inline}
 .lm.lm-ns .lm-num .lm-d .lm-opt{display:none!important}
 /* v3: lesson gallery */
 .lm-vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.lm-lprog{padding:16px;margin-bottom:8px;background:var(--green,#0f5c4d);color:#fff;border:0;display:grid;gap:10px}
+.lm-lprog{padding:16px;margin-bottom:8px;display:grid;gap:10px}
 .lm-lpt{display:flex;align-items:baseline;gap:10px;font-size:18px;flex-wrap:wrap}
-.lm-lpt .lm-big{font:800 44px/1 "Baloo Da 2",sans-serif;color:var(--gold,#f5b82e)}
-.lm-pbar{display:block;flex:1;height:10px;border-radius:6px;background:light-dark(#e9dfcf,#2c3b36);overflow:hidden}
-.lm-pbar i{display:block;height:100%;border-radius:6px;background:light-dark(#167a66,#2bb3b1)}
-.lm-lprog .lm-pbar{background:rgba(255,255,255,.22)}.lm-lprog .lm-pbar i{background:var(--gold,#f5b82e)}
+.lm-lpt .lm-big{font:800 44px/1 "Baloo Da 2",sans-serif;color:var(--lm-gi)}
+.lm-pbar{display:block;flex:1;height:10px;border-radius:6px;background:var(--lm-c2);border:1px solid var(--line);overflow:hidden}
+.lm-pbar i{display:block;height:100%;border-radius:6px;background:var(--green)}
+.lm-lprog .lm-pbar{background:var(--card);border-color:var(--lm-gline)}
 .lm-pbar-big{height:14px;flex:none}
 .lm-lvbars{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:4px 14px}
-.lm-lvb{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 6px;margin:0 -6px;border:0;border-radius:10px;background:transparent;color:#fff;font:600 15px "Hind Siliguri",sans-serif;cursor:pointer;text-align:left}
-.lm-lvb:hover{background:rgba(255,255,255,.1)}
-.lm-lvbn{font-weight:700;width:24px}.lm-lvbc{font-size:14px;color:#dff3ec;min-width:34px;text-align:right}
-.lm-go{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:52px;padding:10px 16px;border:0;border-radius:14px;background:var(--gold,#f5b82e);color:#2a1f1a;font:700 17px/1.2 "Baloo Da 2","Hind Siliguri",sans-serif;cursor:pointer;text-align:left}
+.lm-lvb{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 6px;margin:0 -6px;border:0;border-radius:10px;background:transparent;color:var(--ink);font:600 15px "Hind Siliguri",sans-serif;cursor:pointer;text-align:left}
+.lm-lvb:hover{background:color-mix(in srgb,var(--green) 10%,transparent)}
+.lm-lvbn{font-weight:700;width:24px;color:var(--lm-gi)}.lm-lvbc{font-size:14px;color:var(--muted);min-width:34px;text-align:right}
+/* the one accent on the Lessons page: today's lesson (marigold fill, ink text) */
+.lm-go{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:52px;padding:10px 16px;border:0;border-radius:14px;background:var(--gold);color:var(--lm-ono);font:700 17px/1.2 "Baloo Da 2","Hind Siliguri",sans-serif;cursor:pointer;text-align:left;box-shadow:0 2px 0 color-mix(in srgb,var(--gold) 55%,var(--ink))}
+.lm-go:hover{background:color-mix(in srgb,var(--gold) 90%,var(--ink))}
 .lm-go svg{width:22px;height:22px;flex:none}
 .lm-go-sm{width:auto;min-height:48px;font-size:16px;margin-top:10px}
-.lm-alldone{margin:0;color:#dff3ec}
-.lm-lprog .lm-lvb:focus-visible,.lm-lprog .lm-go:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.lm-alldone{margin:0;color:var(--muted)}
 .lm-lsec{margin:28px 0 8px;scroll-margin-top:76px}
 .lm-lsh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .lm-lsh h3{font-size:24px;color:var(--ink)}
 .lm-lsh .lm-when{margin-left:0}
 .lm-cando{margin:6px 0 8px;color:var(--ink);font-size:15.5px;max-width:66ch}
-.lm-cando b{color:light-dark(#0f5c4d,#7fd6c2)}
+.lm-cando b{color:var(--lm-gi)}
 .lm-lsp{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--muted);margin-bottom:12px;max-width:420px}
 .lm-lsp span:last-child{white-space:nowrap}
 .lm-lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 @media(min-width:700px){.lm-lgrid{grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}}
 .lm-lcard{display:flex;flex-direction:column;padding:0;border-radius:16px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:inherit;text-align:left;cursor:pointer;overflow:hidden;box-shadow:0 2px 0 var(--line);transition:transform .15s ease,box-shadow .15s ease}
-.lm-lcard:hover{transform:translateY(-2px);box-shadow:0 6px 14px rgba(0,0,0,.12)}
-.lm-lcard:focus-visible{outline:3px solid var(--gold,#f5b82e);outline-offset:2px}
-.lm-thumb{position:relative;display:block;aspect-ratio:5/4;background:var(--tea,#f6e7cf);overflow:hidden}
+.lm-lcard:hover{transform:translateY(-2px);box-shadow:0 6px 14px rgba(43,36,33,.14);border-color:var(--lm-gline)}
+.lm-lcard:focus-visible{outline:3px solid var(--lm-focus);outline-offset:2px}
+.lm-thumb{position:relative;display:block;aspect-ratio:5/4;background:var(--tea);overflow:hidden;border-bottom:1px solid var(--line)}
 .lm-thumb svg{display:block;width:100%;height:100%}
 .lm-lgrid .lm-thumb *{animation-play-state:paused!important}
 .lm-thumb .lm-lst{position:absolute;left:6px;top:6px}
@@ -435,43 +472,47 @@ const CSS = `
 .lm-lcard .lm-lt{font-size:17px;line-height:1.15;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .lm-lcard .lm-lg{font-size:13px;margin-top:2px;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .lm-lcard .lm-ldn{font-size:12.5px}
-.lm-lst{display:inline-flex;align-items:center;gap:4px;font:700 12.5px/1 "Hind Siliguri",sans-serif;padding:5px 9px 5px 7px;border-radius:999px;white-space:nowrap;border:1.5px solid transparent;box-shadow:0 1px 3px rgba(0,0,0,.18)}
+/* lesson status pills sit on artwork: always opaque, fill + matching on-colour text */
+.lm-lst{display:inline-flex;align-items:center;gap:4px;font:700 12.5px/1 "Hind Siliguri",sans-serif;padding:5px 9px 5px 7px;border-radius:999px;white-space:nowrap;border:1.5px solid transparent;box-shadow:0 1px 2px rgba(43,36,33,.2)}
 .lm-lst svg{width:14px;height:14px;flex:none}
-.lm-s-done{background:#157a41;color:#fff}
-.lm-s-today{background:var(--gold,#f5b82e);color:#2a1f1a;border-color:#2a1f1a}
-.lm-s-tomorrow{background:#fff4d6;color:#2a1f1a;border-color:#c98b1a}
-.lm-s-open{background:#fff;color:#0f5c4d;border-color:#167a66}
-.lm-s-later{background:light-dark(#f3ece2,#2b3a35);color:light-dark(#4f453d,#e6dccd);border-color:light-dark(#d9cbb5,#4d6159)}
-.lm-c-today.lm-lcard{border:3px solid var(--gold,#f5b82e);box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 30%,transparent)}
-.lm-c-done.lm-lcard{border-color:color-mix(in srgb,#157a41 45%,var(--line))}
-.lm-c-later.lm-lcard{border-style:dashed;box-shadow:none;background:light-dark(#fdfaf5,#19251f)}
-.lm-c-later .lm-thumb svg{filter:saturate(.45);opacity:.78}
-.lm-c-later .lm-lt{color:light-dark(#4f453d,#e1d8ca)}
+.lm-s-done{background:var(--ok);color:var(--lm-onok);border-color:var(--ok)}
+.lm-s-today{background:var(--gold);color:var(--lm-ono);border-color:color-mix(in srgb,var(--gold) 55%,var(--ink))}
+.lm-s-tomorrow{background:var(--card);color:var(--lm-oi);border-color:var(--gold)}
+.lm-s-open{background:var(--card);color:var(--lm-gi);border-color:var(--lm-gi)}
+.lm-s-later{background:var(--lm-c2);color:var(--muted);border-color:var(--lm-fl)}
+.lm-c-today.lm-lcard{border:3px solid var(--gold);box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 28%,transparent)}
+.lm-c-done.lm-lcard{border-color:color-mix(in srgb,var(--ok) 45%,var(--line))}
+.lm-c-later.lm-lcard{border-style:dashed;box-shadow:none;background:var(--bg)}
+.lm-c-later .lm-thumb svg{filter:saturate(.5);opacity:.8}
+.lm-c-later .lm-lt{color:var(--ink)}
 .lm-ld{display:grid;gap:12px}
 .lm-ldbar{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.lm-back{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:6px 16px 6px 10px;border-radius:999px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:600 15px "Hind Siliguri",sans-serif;cursor:pointer}
+.lm-back{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:6px 16px 6px 10px;border-radius:999px;border:1.5px solid var(--lm-fl);background:var(--card);color:var(--ink);font:600 15px "Hind Siliguri",sans-serif;cursor:pointer}
+.lm-back:hover{border-color:var(--lm-gi)}
 .lm-back svg{width:20px;height:20px}
 .lm-back2{justify-self:center;margin-top:6px}
-.lm-banner{border-radius:18px;overflow:hidden;aspect-ratio:400/160;background:var(--tea,#f6e7cf);border:1.5px solid var(--line)}
+.lm-banner{border-radius:18px;overflow:hidden;aspect-ratio:400/160;background:var(--tea);border:1.5px solid var(--line)}
 .lm-banner svg{display:block;width:100%;height:100%}
 .lm-ld.lm-c-later .lm-banner svg{filter:saturate(.6)}
 .lm-ldh h2{font-size:clamp(26px,7vw,38px);color:var(--ink);line-height:1.1;margin:2px 0 4px}
 .lm-ldh h2:focus{outline:none}
 .lm-goal{margin:0;font-size:16px;color:var(--muted)}
-.lm-prev{margin:10px 0 0;padding:10px 12px;border-radius:12px;border:1.5px dashed var(--line);font-size:15px;color:var(--ink)}
+.lm-prev{margin:10px 0 0;padding:10px 12px;border-radius:12px;border:1.5px dashed var(--lm-fl);font-size:15px;color:var(--ink);background:var(--lm-c2)}
 .lm-ldnav{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
 .lm-nb{display:flex;align-items:center;gap:8px;min-height:56px;padding:8px 12px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:600 15px/1.2 "Hind Siliguri",sans-serif;text-align:left;cursor:pointer}
+.lm-nb:hover{border-color:var(--lm-gi)}
 .lm-nb-next{justify-content:flex-end;text-align:right}
-.lm-nb svg{width:20px;height:20px;flex:none}
-.lm-nb small{display:block;font-size:12.5px;font-weight:700;color:light-dark(#b8235a,#ff8fb5)}
-.lm-lc-culture{position:relative;background:light-dark(#fff1e0,#3a2618);border:2px dashed light-dark(#e3a35a,#b9733a);padding:14px 16px 12px}
-.lm-lc-culture::after{content:"";position:absolute;inset:5px;border-radius:10px;border:1px solid light-dark(rgba(232,65,122,.18),rgba(255,143,181,.18));pointer-events:none}
-.lm-cbadge{display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 4px;border-radius:999px;background:light-dark(#fde2c4,#5a3a22);color:light-dark(#7a3510,#ffd9b0);font:700 12.5px/1 "Hind Siliguri",sans-serif;letter-spacing:.03em;text-transform:uppercase;margin-bottom:6px}
+.lm-nb svg{width:20px;height:20px;flex:none;color:var(--lm-gi)}
+.lm-nb small{display:block;font-size:12.5px;font-weight:700;color:var(--muted)}
+/* culture fun fact: brick-tinted card (tea tokens), ink text */
+.lm-lc-culture{position:relative;background:var(--tea);border:1.5px dashed var(--tea2);padding:14px 16px 12px}
+.lm-cbadge{display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 4px;border-radius:999px;background:var(--card);border:1px solid var(--tea2);color:var(--ink);font:700 12.5px/1 "Hind Siliguri",sans-serif;letter-spacing:.03em;text-transform:uppercase;margin-bottom:6px}
 .lm-cbadge svg{width:22px;height:22px;flex:none}
-.lm-lc-culture h4{color:light-dark(#7a3510,#ffd9b0)}
+.lm-lc-culture h4{color:var(--ink)}
+.lm-lc-culture .lm-en,.lm-lc-culture .lm-bn{color:var(--muted)}
 .lm-src{margin:8px 0 0!important;font-size:13.5px!important;color:var(--muted)}
-.lm-src a{color:light-dark(#0f5c4d,#7fd6c2);font-weight:600;text-underline-offset:2px;padding:4px 0}
-.lm-src a:focus-visible{outline:3px solid var(--gold,#f5b82e);outline-offset:2px;border-radius:4px}
+.lm-src a{color:var(--lm-gi);font-weight:600;text-underline-offset:2px;padding:4px 0}
+.lm-src a:focus-visible{outline:3px solid var(--lm-focus);outline-offset:2px;border-radius:4px}
 .lm-ff{display:grid;gap:8px;align-content:start}
 .lm-ffo{margin:0;justify-self:start}
 @media (prefers-reduced-motion:reduce){.lm-lcard:hover{transform:none}}
@@ -529,13 +570,13 @@ R.phrases = (el, st) => {
     if (d.dataset.done) return; d.dataset.done = '1';
     const pic = sceneSvg(it);
     let extra = '';
-    if (it.ex) extra += `<div class="lm-ex"><div class="lm-en" style="font-size:13px;font-weight:700">Example</div><div class="lm-exl">${tri(it.ex.bn, it.ex.ro, it.ex.en, 'm')}${speak(it.ex.bn)}</div></div>`;
-    if (it.ami) extra += `<div class="lm-ex"><div class="lm-en" style="font-size:13px;font-weight:700">Forms</div><div>ami <b class="lm-ro">${esc(it.ami)}</b> · tumi <b class="lm-ro">${esc(it.tumi)}</b> · apni <b class="lm-ro">${esc(it.apni)}</b></div></div>`;
+    if (it.ex) extra += `<div class="lm-ex"><div class="lm-en lm-lab">Example</div><div class="lm-exl">${tri(it.ex.bn, it.ex.ro, it.ex.en, 'm')}${speak(it.ex.bn)}</div></div>`;
+    if (it.ami) extra += `<div class="lm-ex"><div class="lm-en lm-lab">Forms</div><div>ami <b class="lm-ro">${esc(it.ami)}</b> · tumi <b class="lm-ro">${esc(it.tumi)}</b> · apni <b class="lm-ro">${esc(it.apni)}</b></div></div>`;
     if (it.note) extra += `<div class="lm-ex lm-en">${esc(it.note)}</div>`;
     if (it.sit) extra += `<div class="lm-ex lm-en">Situation: ${esc(it.sit)}</div>`;
     if (!extra) extra = `<div class="lm-ex lm-en">Say it out loud twice after the audio: copy the rhythm, not just the sounds.</div>`;
     if (pic) d.classList.add('has-pic');
-    d.innerHTML = (pic ? `<div class="lm-pic">${pic}</div>` : '') + `<div style="display:grid;gap:10px">${extra}</div>`;
+    d.innerHTML = (pic ? `<div class="lm-pic">${pic}</div>` : '') + `<div class="lm-xgrid">${extra}</div>`;
   }
   draw();
 };
@@ -559,7 +600,7 @@ R.script = el => {
     el.querySelectorAll('.lm-letter.on').forEach(x => x.classList.remove('on')); b.classList.add('on');
     say(L[0].length > 1 && /্/.test(L[0]) ? L[3] : L[0]);
     xp.hidden = false;
-    xp.innerHTML = `<div class="lm-bn" style="font-size:40px;color:var(--gold,#f5b82e)">${esc(L[0])}</div><div class="lm-txt"><div class="lm-bn lm-keep">${esc(L[3])}</div><div class="lm-ro">${esc(L[4])}</div><div class="lm-en">${esc(L[5])}</div></div>${pair(L[3])}`;
+    xp.innerHTML = `<div class="lm-bn lm-xbig">${esc(L[0])}</div><div class="lm-txt"><div class="lm-bn lm-keep">${esc(L[3])}</div><div class="lm-ro">${esc(L[4])}</div><div class="lm-en">${esc(L[5])}</div></div>${pair(L[3])}`;
   });
   function letterCard(L) { const i = flat.indexOf(L); return `<button type="button" class="lm-letter" data-i="${i}" aria-label="${esc(L[0] + ', ' + L[1] + ', as in ' + L[4])}">${L[2] ? `<span class="lm-sign">${esc('◌' + L[2])}</span>` : ''}<span class="lm-big">${esc(L[0])}</span><span class="lm-r">${esc(L[1])}</span></button>`; }
 };
@@ -607,7 +648,7 @@ R.numbers = (el, st) => {
   const draw = () => {
     const n = NUMS[st.n - 1]; rng.value = st.n;
     const bn = n.bn + ' টাকা';
-    tag.innerHTML = `<div class="lm-txt"><div class="lm-en" style="font-size:13px;font-weight:700">${st.n} Taka</div><div class="lm-ro1">${esc(n.ro)} Taka</div><div class="lm-bn lm-opt">${esc(bn)}</div><div class="lm-en">"${st.n} taka"</div></div>${pair(bn)}`;
+    tag.innerHTML = `<div class="lm-txt"><div class="lm-en lm-lab">${st.n} Taka</div><div class="lm-ro1">${esc(n.ro)} Taka</div><div class="lm-bn lm-opt">${esc(bn)}</div><div class="lm-en">"${st.n} taka"</div></div>${pair(bn)}`;
   };
   rng.addEventListener('input', () => { st.n = +rng.value; draw(); });
   rng.addEventListener('change', () => say(NUMS[st.n - 1].bn + ' টাকা'));
@@ -621,7 +662,7 @@ R.numbers = (el, st) => {
 R.bdk = el => {
   el.innerHTML = `<div class="lm-head"><h2>Bangladesh or Kolkata?</h2><p>Both speak the same standard Bangla and understand each other. About 15 everyday words differ. This app uses the Bangladesh word by default, since that's who you'll be talking to; the Kolkata word is good to recognize.</p></div>
   <table class="lm-table lm-stack"><thead><tr><th>English</th><th>Bangladesh (use this)</th><th>Kolkata (recognize)</th></tr></thead><tbody>
-  ${BDK.map(r => `<tr><td data-l="English"><b>${esc(r[0])}</b></td><td data-l="Bangladesh"><span class="lm-cell">${tri(r[1], r[2], '', 'm')}${speak(clean(r[1]))}</span></td><td data-l="Kolkata"><span class="lm-cell" style="opacity:.85">${tri(r[3], r[4], '', 'm')}${speak(clean(r[3]))}</span></td></tr>`).join('')}
+  ${BDK.map(r => `<tr><td data-l="English"><b>${esc(r[0])}</b></td><td data-l="Bangladesh"><span class="lm-cell">${tri(r[1], r[2], '', 'm')}${speak(clean(r[1]))}</span></td><td data-l="Kolkata"><span class="lm-cell lm-kol">${tri(r[3], r[4], '', 'm')}${speak(clean(r[3]))}</span></td></tr>`).join('')}
   </tbody></table>
   <p class="lm-count" style="margin-top:14px">Sylheti (most of the UK Bangladeshi community) and Chittagonian differ more. Learn the standard first: speakers of both understand it.</p>`;
 };
@@ -674,9 +715,9 @@ R.mine = el => {
   recs.sort((a, b) => (b.s.weak - a.s.weak) || ((isDue(b.s) ? 1 : 0) - (isDue(a.s) ? 1 : 0)) || String(a.s.due || '').localeCompare(String(b.s.due || '')));
   const pct = total ? Math.round(lit / total * 100) : 0;
   el.innerHTML = `<div class="lm-head"><h2>My words</h2><p>Every phrase you've met is a lamp on your stall. A lamp lights once you've recalled it correctly on two different days. Words Didi marks as weak come back first.</p></div>
-  <div class="lm-card lm-lamps">${ICON.lamp}<div style="flex:1"><div><span class="lm-big">${lit}</span> <span style="font-size:18px">of ${total} lamps lit</span></div><div class="lm-bar"><i style="width:${pct}%"></i></div></div></div>
+  <div class="lm-card lm-lamps">${ICON.lamp}<div style="flex:1"><div><span class="lm-big">${lit}</span> <span class="lm-lof">of ${total} lamps lit</span></div><div class="lm-bar"><i style="width:${pct}%"></i></div></div></div>
   ${total ? `<table class="lm-table lm-mine"><thead><tr><th>Phrase</th><th>Status</th><th>Next review</th></tr></thead><tbody>
-  ${recs.map(r => { const st = r.s.weak ? '<span class="lm-st-weak">Weak</span>' : r.s.lit ? '<span class="lm-st-lit">Lit</span>' : isDue(r.s) ? '<span class="lm-st-due">Due</span>' : 'Learning';
+  ${recs.map(r => { const st = r.s.weak ? '<span class="lm-st-weak">Weak</span>' : r.s.lit ? '<span class="lm-st-lit">Lit</span>' : isDue(r.s) ? '<span class="lm-st-due">Due</span>' : '<span class="lm-st-learn">Learning</span>';
     return `<tr><td data-l="Phrase"><span class="lm-cell">${tri(r.it.bn, r.it.ro, r.it.en, 'm')}${speak(clean(r.it.bn))}</span></td><td data-l="Status">${st}</td><td data-l="Next review">${esc(fmtDue(r.s.due, today))}</td></tr>`; }).join('')}
   </tbody></table>` : `<div class="lm-card lm-empty">No lamps yet. Play today's Tea Stall episode to meet your first customer and their phrases.</div>`}`;
 };
@@ -762,7 +803,7 @@ function renderCard(c) {
 
 /* small SVG motifs (no emoji) */
 const MOTIF = {
-  rosette: '<svg viewBox="0 0 32 32" aria-hidden="true">' + [0, 45, 90, 135, 180, 225, 270, 315].map((a, i) => `<ellipse cx="16" cy="7.5" rx="3.6" ry="6.2" fill="${i % 2 ? '#2bb3b1' : '#e8417a'}" stroke="#2a1f1a" stroke-width="1.2" transform="rotate(${a} 16 16)"/>`).join('') + '<circle cx="16" cy="16" r="4.6" fill="#f5b82e" stroke="#2a1f1a" stroke-width="1.4"/></svg>',
+  rosette: '<svg viewBox="0 0 32 32" aria-hidden="true">' + [0, 45, 90, 135, 180, 225, 270, 315].map((a, i) => `<ellipse cx="16" cy="7.5" rx="3.6" ry="6.2" fill="${i % 2 ? '#2F6F5E' : '#C9506A'}" stroke="#2B2421" stroke-width="1.2" transform="rotate(${a} 16 16)"/>`).join('') + '<circle cx="16" cy="16" r="4.6" fill="#E8A33D" stroke="#2B2421" stroke-width="1.4"/></svg>',
   check: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   star: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6-4.5-4.2 6.1-.7z" fill="currentColor"/></svg>',
   clock: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',

@@ -66,7 +66,7 @@ function normalize(p) {
   return o;
 }
 let P = normalize(LS.get(PKEY, null));
-let voiceSet = Object.assign({ engine: 'auto', voiceURI: '', rate: 1, cast: true }, LS.get(VKEY, {}));
+let voiceSet = Object.assign({ engine: 'auto', voiceURI: '', rate: 1, cast: true, clips: true }, LS.get(VKEY, {}));
 let dbRef = null, dbReady = false, saveTimer = null, saving = false, saveAgain = false;
 
 function save() {
@@ -179,13 +179,16 @@ function dueItems(max = 40) {
 let bnVoices = [], ttsCap = null, settingsEls = [];
 /* voice gender from well-known Bangla voice names (Microsoft: Nabanita/Pradeep bn-BD, Tanishaa/Bashkar bn-IN) */
 const voiceGender = v => { const n = (v && v.name || '').toLowerCase(); return /pradeep|bashkar|\bmale\b/.test(n) ? 'm' : /nabanita|tanishaa|female/.test(n) ? 'f' : ''; };
+/* how natural a device voice sounds: 3 Microsoft neural Bangla, 2 natural/online/neural, 1 Google or vendor voice, 0 unknown, -1 robotic (eSpeak, MBROLA, Festival, Pico) */
+const voiceQuality = v => { const n = (v && v.name || ''); return /espeak|mbrola|festival|pico|robot/i.test(n) ? -1 : /nabanita|pradeep|tanishaa|bashkar/i.test(n) ? 3 : /natural|online|neural/i.test(n) ? 2 : /google|microsoft|apple|samsung/i.test(n) ? 1 : 0; };
+const qGroup = v => { const q = voiceQuality(v); return q >= 2 ? 0 : q >= 0 ? 1 : 2; };
 function loadVoices() {
   if (!('speechSynthesis' in window)) return;
   const all = speechSynthesis.getVoices() || [];
   const rank = v => { const l = (v.lang || '').toLowerCase().replace('_', '-'); return l === 'bn-bd' ? 0 : l === 'bn-in' ? 1 : 2; };
-  const good = v => /nabanita|pradeep/i.test(v.name) ? 3 : /natural|online|neural/i.test(v.name) ? 2 : /google/i.test(v.name) ? 1 : 0;
+  // natural voices first (Edge "Online (Natural)", neural, Google), robotic engines (eSpeak etc.) last, whatever their accent
   bnVoices = all.filter(v => /^bn/i.test(v.lang || '') || /bangla|bengali|বাংলা/i.test(v.name || ''))
-    .sort((a, b) => rank(a) - rank(b) || good(b) - good(a) || (voiceGender(a) === 'f' ? -1 : 0) - (voiceGender(b) === 'f' ? -1 : 0));
+    .sort((a, b) => qGroup(a) - qGroup(b) || rank(a) - rank(b) || voiceQuality(b) - voiceQuality(a) || (voiceGender(a) === 'f' ? -1 : 0) - (voiceGender(b) === 'f' ? -1 : 0));
   refreshVoicePanel();
 }
 if ('speechSynthesis' in window) {
@@ -214,12 +217,13 @@ function voiceFor(who) {
   const same = bnVoices.find(v => voiceGender(v) === c.g && v.lang === base.lang) || bnVoices.find(v => voiceGender(v) === c.g);
   return same || base;
 }
+function deviceVoiceOk() { const v = pickVoice(); return !!v && (voiceQuality(v) >= 0 || voiceSet.voiceURI === v.voiceURI); }
 function engineName() {
   const e = voiceSet.engine;
-  if ((e === 'auto' || e === 'browser') && pickVoice()) return 'browser';
+  if ((e === 'auto' || e === 'browser') && deviceVoiceOk()) return 'browser';
   if ((e === 'auto' || e === 'claude') && ttsCap) return 'claude';
   if (e === 'browser' && ttsCap) return 'claude';
-  if (e === 'claude' && pickVoice()) return 'browser';
+  if (e === 'claude' && deviceVoiceOk()) return 'browser';
   return 'none';
 }
 function cleanSpeech(t) {
@@ -231,20 +235,44 @@ function cleanSpeech(t) {
     .replace(/\s+/g, ' ').trim();
 }
 let warnedNoVoice = false, sayToken = 0;
-/* say(text, {slow, who}) — who = speaker id (didi, rahim, ...) for per-character voice; old say(text, {slow}) still works */
+/* recorded natural clips (voice.js, Microsoft neural bn-BD "Nabanita"/"Pradeep"), keyed on the Bangla text */
+const clips = () => { const V = window.Voice; return V && typeof V.has === 'function' && typeof V.play === 'function' ? V : null; };
+const clipsOn = () => voiceSet.clips !== false && !!clips();
+function hasClip(text) { const V = clips(); if (!V) return false; try { return !!(V.has(text) || V.has(cleanSpeech(text))); } catch (e) { return false; } }
+function stopAll() {
+  try { const V = clips(); if (V && V.stop) V.stop(); } catch (e) {}
+  try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch (e) {}
+  try { if (ttsCap && ttsCap.stop) ttsCap.stop(); } catch (e) {}
+}
+/* the romanization for a Bangla line: from the word lists when known, else a letter-by-letter reading */
+function roFor(bn) {
+  const k = String(bn || '').normalize('NFC').replace(/[।?!,.]/g, '').trim();
+  const it = ITEMS.find(x => x.bn && String(x.bn).normalize('NFC').replace(/[।?!,.]/g, '').trim() === k);
+  return it && it.ro ? it.ro : bnToRo(k);
+}
+/* say(text, {slow, who}) — who = speaker id (didi, rahim, ...) for per-character voice; old say(text, {slow}) still works.
+   Order: recorded natural clip (if voice.js has this line) -> device Bangla voice -> Claude voice -> romanized text on screen. */
 function say(text, opts = {}) {
   opts = opts || {};
-  const slow = !!opts.slow;
   const t = cleanSpeech(text);
   if (!t) return Promise.resolve();
   const my = ++sayToken;
+  stopAll();
+  if (clipsOn() && hasClip(text)) {
+    let p;
+    try { p = Promise.resolve(clips().play(clips().has(text) ? text : t, { slow: !!opts.slow, who: voiceSet.cast === false ? '' : (opts.who || '') })); } catch (e) { p = Promise.resolve(false); }
+    return p.catch(() => false).then(ok => { if (ok === false && my === sayToken) return speak(t, opts, my); });
+  }
+  return speak(t, opts, my);
+}
+function speak(t, opts, my) {
+  const slow = !!opts.slow;
   const eng = engineName();
   const c = castFor(opts.who);
   const userRate = voiceSet.rate || 1;
   if (eng === 'browser') {
     return new Promise(res => {
       try {
-        speechSynthesis.cancel();
         const u = new SpeechSynthesisUtterance(t);
         const v = voiceFor(opts.who); if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'bn-BD';
         u.rate = Math.max(0.5, Math.min(1.6, (slow ? 0.65 : 0.95) * userRate * (c ? (slow ? Math.max(0.9, c.rate) : c.rate) : 1)));
@@ -262,7 +290,9 @@ function say(text, opts = {}) {
         .catch(e => { if (my === sayToken && e && e.code === 'not_granted') { ttsCap = null; toast('Claude voice is turned off for this page.'); refreshVoicePanel(); } });
     } catch (e) { return Promise.resolve(); }
   }
-  if (!warnedNoVoice) { warnedNoVoice = true; toast('No Bangla voice on this device yet. Open Settings (gear, top right) for options.'); }
+  // no Bangla voice worth hearing: show the line romanized rather than read Bangla with an English or robotic voice
+  toast('Say it: ' + roFor(t) + (warnedNoVoice ? '' : '. (No natural Bangla voice on this device for this line. Settings, the gear at the top, has options.)'));
+  warnedNoVoice = true;
   return Promise.resolve();
 }
 const ICON = {
@@ -369,7 +399,8 @@ function celebrate() {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const b = document.createElement('div'); b.className = 'a-burst';
   const cx = innerWidth / 2, cy = innerHeight * 0.4;
-  const cols = ['#f5b82e', '#e8417a', '#2bb3b1', '#ffd970'];
+  // palette tokens (styles.css): marigold, rose, dusty teal, rickshaw green
+  const cols = ['var(--gold)', 'var(--pink)', 'var(--teal)', 'var(--green)'];
   for (let i = 0; i < 28; i++) {
     const s = document.createElement('i'); const a = Math.random() * Math.PI * 2, r = 80 + Math.random() * 180;
     s.style.left = cx + 'px'; s.style.top = cy + 'px'; s.style.background = cols[i % 4];
@@ -837,7 +868,7 @@ function renderBubble(bub, text, lv, mode, who) {
 }
 function avatarSvg(id) {
   try { if (window.Art && Art.avatar) return Art.avatar(id); } catch (e) {}
-  return '<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="32" fill="#f5b82e"/><circle cx="32" cy="28" r="13" fill="#a8683f" stroke="#2a1f1a" stroke-width="2.5"/><path d="M14 60c2-12 10-17 18-17s16 5 18 17" fill="#167a66" stroke="#2a1f1a" stroke-width="2.5"/><path d="M19 27c0-10 6-15 13-15s13 5 13 15c-3-5-8-7-13-7s-10 2-13 7z" fill="#2a1f1a"/><circle cx="27" cy="29" r="1.8" fill="#2a1f1a"/><circle cx="37" cy="29" r="1.8" fill="#2a1f1a"/><path d="M27 35q5 4 10 0" fill="none" stroke="#2a1f1a" stroke-width="2" stroke-linecap="round"/></svg>';
+  return '<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="32" fill="#F8E2B6"/><circle cx="32" cy="28" r="13" fill="#C08559" stroke="#2B2421" stroke-width="2"/><path d="M14 60c2-12 10-17 18-17s16 5 18 17" fill="#2F6F5E" stroke="#2B2421" stroke-width="2"/><path d="M19 27c0-10 6-15 13-15s13 5 13 15c-3-5-8-7-13-7s-10 2-13 7z" fill="#2B2421"/><circle cx="44" cy="16" r="4" fill="#E8A33D" stroke="#2B2421" stroke-width="1.5"/><ellipse cx="27" cy="29" rx="1.6" ry="2" fill="#2B2421"/><ellipse cx="37" cy="29" rx="1.6" ry="2" fill="#2B2421"/><path d="M27 35q5 4 10 0" fill="none" stroke="#2B2421" stroke-width="2" stroke-linecap="round"/></svg>';
 }
 
 /* ---------- Didi offline: set questions with a local sound check (used when Claude isn't reachable) ---------- */
@@ -1153,7 +1184,7 @@ function createChat(host, opts) {
   mic.addEventListener('click', () => {
     if (listening) { stopTalk(false); return; }
     if (busy) return;
-    try { if ('speechSynthesis' in window) speechSynthesis.cancel(); if (ttsCap) ttsCap.stop(); } catch (e) {}
+    sayToken++; stopAll();
     said = ''; partial = ''; cancelSend = false;
     listening = listen({
       onPartial: t => { partial = t; heard.textContent = (said + ' ' + t).trim() || '…'; armSilence(); },
@@ -1289,7 +1320,7 @@ function openMode(el) {
 function voiceLabel(v) { return v ? v.name.replace(/^Microsoft\s+/, '').replace(/\s*\(Natural\)/, '').replace(/\s+Online/, '').replace(/\s*-\s*(Bangla|Bengali|বাংলা).*$/i, '') + (/bn-bd|bn_bd/i.test(v.lang) ? ' (Bangladesh)' : /bn-in|bn_in/i.test(v.lang) ? ' (India)' : '') : ''; }
 function refreshVoicePanel() {
   const eng = engineName();
-  const label = eng === 'browser' ? 'Voice: ' + voiceLabel(pickVoice()) : eng === 'claude' ? 'Voice: Claude (no Bangla voice on this device)' : 'No Bangla voice on this device';
+  const label = eng === 'browser' ? 'Didi\'s voice: ' + voiceLabel(pickVoice()) : eng === 'claude' ? 'Didi\'s voice: Claude (no Bangla voice on this device)' : 'No natural Bangla voice here: replies shown romanized';
   const vs = $('#a-voicestat'); if (vs) vs.textContent = label;
   settingsEls = settingsEls.filter(x => x.isConnected);
   settingsEls.forEach(el => fillVoice(el));
@@ -1305,15 +1336,24 @@ function deviceHint() {
 }
 function fillVoice(el) {
   const st = el.querySelector('#s-engine-now'); if (!st) return;
+  const cs = el.querySelector('#s-clips-now');
+  if (cs) {
+    const on = clipsOn();
+    cs.className = 'a-vnow ' + (on ? 'ok' : 'warn');
+    cs.innerHTML = on ? '<b>Natural recorded voice (Nabanita, bn-BD) for lesson lines</b><span>Device voice for Didi\'s live replies, which are new every time.</span>'
+      : clips() ? '<b>Recorded voice is off</b><span>Every line uses the device voice below. Turn it on for the natural Bangladeshi voice.</span>'
+      : '<b>Recorded voice not loaded</b><span>Every line uses the device voice below. Reload the page to try again.</span>';
+    const cb = el.querySelector('#s-clips'); if (cb) { cb.checked = voiceSet.clips !== false; cb.disabled = !clips(); }
+  }
   const eng = engineName(), v = pickVoice();
   const hasBn = bnVoices.length > 0, bd = bnVoices.some(x => /bn[-_]bd/i.test(x.lang));
   st.className = 'a-vnow ' + (eng === 'browser' ? 'ok' : 'warn');
-  st.innerHTML = '<b>' + (eng === 'browser' ? 'Speaking with: ' + esc(voiceLabel(v)) : eng === 'claude' ? 'Speaking with: Claude voice' : 'No Bangla voice on this device') + '</b>' +
+  st.innerHTML = '<b>' + (eng === 'browser' ? 'Live replies: ' + esc(voiceLabel(v)) : eng === 'claude' ? 'Live replies: Claude voice' : 'No natural Bangla device voice') + '</b>' +
     '<span>' + (eng === 'browser' ? (bd ? 'A Bangladeshi voice from your device.' : 'A Bangla voice from your device (India accent). ' + esc(deviceHint())) :
       eng === 'claude' ? 'Claude reads the Bangla, but its voices can\'t take a Bangladeshi accent. ' + esc(deviceHint()) :
-      esc(deviceHint())) + '</span>';
+      (bnVoices.length ? 'Only a robotic-sounding Bangla voice was found, so live replies are shown romanized instead of read out. Pick it above to use it anyway. ' : 'Live replies are shown romanized instead. ') + esc(deviceHint())) + '</span>';
   const sel = el.querySelector('#s-voice');
-  sel.innerHTML = hasBn ? bnVoices.map(x => '<option value="' + esc(x.voiceURI) + '"' + (x.voiceURI === (v || {}).voiceURI ? ' selected' : '') + '>' + esc(voiceLabel(x) + (voiceGender(x) ? (voiceGender(x) === 'm' ? ', male' : ', female') : '')) + '</option>').join('') : '<option value="">None on this device</option>';
+  sel.innerHTML = hasBn ? (deviceVoiceOk() ? '' : '<option value="" selected>Not used (robotic)</option>') + bnVoices.map(x => '<option value="' + esc(x.voiceURI) + '"' + (deviceVoiceOk() && x.voiceURI === (v || {}).voiceURI ? ' selected' : '') + '>' + esc(voiceLabel(x) + (voiceGender(x) ? (voiceGender(x) === 'm' ? ', male' : ', female') : '')) + '</option>').join('') : '<option value="">None on this device</option>';
   sel.disabled = !hasBn;
   const genders = new Set(bnVoices.map(voiceGender).filter(Boolean));
   const cn = el.querySelector('#s-castnote');
@@ -1323,8 +1363,10 @@ function fillVoice(el) {
 function renderSettings(el) {
   el.innerHTML = `<div class="a-set">
   <div class="a-card"><h3>Voice</h3>
+    <div id="s-clips-now" class="a-vnow"></div>
+    <label class="row"><span>Natural recorded voice for lesson lines<br><small class="a-muted">Recorded Bangladeshi voices, the same on every device.</small></span> <input type="checkbox" id="s-clips"></label>
     <div id="s-engine-now"></div>
-    <label class="row">Bangla voice <select id="s-voice"></select></label>
+    <label class="row">Device voice (Didi's live replies) <select id="s-voice"></select></label>
     <label class="row">Voice engine <select id="s-engine"><option value="auto">Automatic</option><option value="browser">Device voice</option><option value="claude">Claude voice</option></select></label>
     <label class="row">Speed <input type="range" id="s-rate" min="0.7" max="1.2" step="0.05" aria-label="Speaking speed"></label>
     <label class="row"><span>A different voice for each character<br><small class="a-muted" id="s-castnote"></small></span> <input type="checkbox" id="s-cast"></label>
@@ -1357,6 +1399,7 @@ function renderSettings(el) {
   q('#s-test').onclick = () => say('আসসালামু আলাইকুম! আপনি কেমন আছেন? আমি ভালো আছি।', { who: 'didi' });
   q('#s-test2').onclick = () => say('আসসালামু আলাইকুম! আপনি কেমন আছেন?', { slow: true, who: 'didi' });
   q('#s-cast').checked = voiceSet.cast !== false;
+  q('#s-clips').onchange = e => { voiceSet.clips = e.target.checked; sv(); };
   q('#s-cast').onchange = e => { voiceSet.cast = e.target.checked; sv(); };
   q('#s-test3').onclick = async () => {
     for (const [who, t] of [['rahim', 'মামা, এক কাপ চা দেন।'], ['rina', 'আপু, চা কত?'], ['dadu', 'বাবা, ভালো আছো?']]) {
@@ -1452,18 +1495,29 @@ Object.assign(App, {
 if (!document.getElementById('a-voice-css')) {
   const st = document.createElement('style'); st.id = 'a-voice-css';
   st.textContent = `
-.a-pron{display:flex;gap:10px;align-items:center;border:2px solid var(--teal);background:color-mix(in srgb,var(--teal) 14%,var(--card));border-radius:14px;padding:8px 12px;text-align:start;max-width:100%}
-.a-pron .a-say{width:44px;height:44px;border-color:light-dark(#11706e,#7fe0de);color:light-dark(#11706e,#7fe0de)}
+/* all colours are palette tokens from styles.css (STYLE-GUIDE §6); SAY chip = calm dusty teal, so marigold/rose stay the one accent */
+.a-pron{display:flex;gap:10px;align-items:center;border:1.5px solid color-mix(in srgb,var(--teal) 70%,var(--card));background:color-mix(in srgb,var(--teal) 12%,var(--card));border-radius:14px;padding:8px 12px;text-align:start;max-width:100%;color:var(--ink)}
+.a-pron .a-say{width:44px;height:44px;border-color:var(--teal-ink,var(--green-ink));color:var(--teal-ink,var(--green-ink))}
+.a-pron .a-say:hover{background:color-mix(in srgb,var(--teal) 18%,transparent)}
+.a-pron .a-say.playing{background:var(--teal-ink,var(--green-ink));border-color:var(--teal-ink,var(--green-ink));color:var(--card)}
 .a-pron .pt{display:grid;gap:1px;min-width:0}
-.a-pron .pt b{font-family:var(--head);font-size:14px;font-weight:700;color:light-dark(#11706e,#7fe0de)}
+.a-pron .pt b{font-family:var(--head);font-size:14px;font-weight:700;color:var(--teal-ink,var(--green-ink))}
 .a-pron .pw{font-family:var(--head);font-size:19px;font-weight:700;color:var(--ink);line-height:1.2}
 .a-pron .pn{font-size:15px;line-height:1.35;color:var(--ink)}
 .a-mecol .a-pron{margin-top:4px;font-size:14px}
 .a-mecol .a-pron .pn{font-size:14px}
 .a-vnow{display:grid;gap:2px;border-radius:12px;padding:10px 12px;border:1.5px solid;margin-bottom:8px;font-size:14px;line-height:1.4;color:var(--ink)}
 .a-vnow b{font-family:var(--head);font-size:16px}
-.a-vnow.ok{background:color-mix(in srgb,var(--ok) 12%,var(--card));border-color:color-mix(in srgb,var(--ok) 50%,transparent)}
-.a-vnow.warn{background:color-mix(in srgb,var(--gold) 18%,var(--card));border-color:var(--gold)}
+.a-vnow.ok{background:color-mix(in srgb,var(--green) 10%,var(--card));border-color:color-mix(in srgb,var(--green) 45%,var(--card))}
+.a-vnow.ok b{color:var(--green-ink)}
+.a-vnow.warn{background:var(--card2,var(--tea));border-color:var(--field-line,var(--line))}
+.a-vnow.warn b{color:var(--ink)}
+.a-set .a-card h3{color:var(--ink)}
+.a-set label.row small{display:block;margin-top:2px;line-height:1.35}
+.a-set input[type=checkbox][disabled]{opacity:.55}
+/* settings gear on the green header: same ink as header text (dark text on the light dark-mode green) */
+#a-gear{border-color:color-mix(in srgb,var(--on-green,#F8F4EC) 55%,transparent);color:var(--on-green,#F8F4EC);background:transparent}
+#a-gear:hover{background:color-mix(in srgb,var(--on-green,#F8F4EC) 16%,transparent)}
 .a-offnote{padding:10px 12px;font-size:14px;line-height:1.4}
 .a-offnote .a-btn{display:inline-flex;align-items:center;gap:6px;margin-top:6px;min-height:44px}
 .a-offnote .a-btn svg{width:18px;height:18px}
@@ -1476,7 +1530,7 @@ rebuildItems();
 {
   const head = $('.a-stat');
   if (head && !$('#a-gear')) {
-    const g = document.createElement('button'); g.id = 'a-gear'; g.type = 'button'; g.className = 'a-say'; g.style.borderColor = 'rgba(255,255,255,.5)'; g.style.color = '#fff';
+    const g = document.createElement('button'); g.id = 'a-gear'; g.type = 'button'; g.className = 'a-say';
     g.setAttribute('aria-label', 'Settings'); g.title = 'Settings'; g.innerHTML = ICON.gear; g.onclick = openSettings; head.appendChild(g);
   }
 }
