@@ -311,6 +311,16 @@ const CSS = `
 .g-cliff{background:var(--green);color:var(--g-ong);border-radius:var(--radius);padding:16px;font-size:18px;border-inline-start:6px solid var(--gold)}
 .g-cliff b{font-family:var(--head);display:block;font-size:14px;color:var(--g-ong);font-weight:700;letter-spacing:.04em;text-transform:uppercase}
 .g-done{display:grid;justify-items:center;gap:6px;text-align:center}
+.g-prep{display:grid;gap:6px}
+.g-prep .g-prompt,.g-prep>.g-sub{text-align:center}
+.g-wlh{font-family:var(--head);font-size:16px;margin:8px 0 2px;color:var(--ink);justify-self:stretch;text-align:left}
+.g-wl{list-style:none;margin:0;padding:0;display:grid;gap:6px;justify-self:stretch;text-align:left}
+.g-wl li{display:flex;align-items:center;gap:10px;padding:6px 6px 6px 12px;border-radius:12px;background:var(--g-raise);border:1.5px solid var(--line)}
+.g-wlt{flex:1;min-width:0;display:grid}
+.g-wlro{color:var(--g-ro);font-size:17px}
+.g-wlen{color:var(--muted);font-size:14px;line-height:1.3}
+.g-kinds{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.g-done .g-again{margin:6px 0 2px}
 .g-done svg.g-lampbig{width:80px;height:100px}
 @keyframes g-in{from{opacity:0;transform:translateY(8px)}}
 @keyframes g-pop{50%{transform:scale(1.05)}}
@@ -1103,7 +1113,7 @@ function render() {
     el.innerHTML = `<div class="g-root">
       <div class="g-hero">${stallSvg({ time: 'night', lamps, customer: null, state: 'idle', steam: false })}</div>
       <div class="g-wrap"><div class="g-card g-closed g-today">
-        <h2 class="g-title">${allDone ? 'All 30 days done. You ran the stall!' : 'Done for today. Great work!'}</h2>
+        <h2 class="g-title">${allDone ? 'All 30 days done. You ran the stall!' : 'Great work today!'}</h2>
         <p class="g-intro" style="margin:0 auto 12px">${allDone ? 'Next step: learning to read Bangla script (see Learn More). Keep your lamps lit with a few minutes of review a day.' : next ? `Tomorrow: ${esc(custName(next.customer))} comes by for “${esc(next.title)}”. Want more today? Play below or chat with Didi.` : 'Come back tomorrow for the next customer.'}</p>
         ${weekHtml().replace('class="g-week"', 'class="g-week" style="justify-content:center"')}
         <div class="g-row"><button type="button" class="a-btn g-todidi">Chat with Didi</button><button type="button" class="a-btn gold g-extra">Extra review</button><button type="button" class="a-btn ghost g-tofree">Free play</button></div>
@@ -1253,6 +1263,8 @@ document.addEventListener('keydown', e => {
   if (e.target.matches && e.target.matches('input,textarea,[contenteditable]')) return;
   const foot = RT.foot; const cont = foot && !foot.hidden && foot.querySelector('.g-cont');
   if (e.key === 'Enter') {
+    // Enter on another focused control (a speaker, "Practise these again") activates that control, not the footer
+    if (e.target !== cont && e.target.closest && e.target.closest('button,a[href],summary,select')) return;
     if (cont) { e.preventDefault(); cont.click(); return; }
     const chk = RT.stage.querySelector('.g-check:not([disabled]), [data-act=enter]');
     if (chk) { e.preventDefault(); chk.click(); }
@@ -1481,6 +1493,10 @@ function bindMic(mic, out, onText) {
   };
 }
 
+/* compact word list: romanized, English, a speaker per word (named for screen readers) */
+function wordList(cs) {
+  return `<ul class="g-wl">${cs.map(c => `<li><span class="g-wlt"><b class="g-wlro">${esc(c.ro)}</b>${scriptSub(c.bn)}<span class="g-wlen">${esc(shortEn(c.en))}</span></span>${spk(c.bn || c.ro, { ro: c.ro }).replace(/aria-label="[^"]*"/, `aria-label="Hear ${esc(c.ro)}"`)}</li>`).join('')}</ul>`;
+}
 /* ---------- practice ---------- */
 async function runPractice(ep) {
   const rt = openPanel('Practice');
@@ -1494,7 +1510,13 @@ async function runPractice(ep) {
     if (!more.length) break;
     qs = qs.concat(more).slice(0, maxQ);
   }
-  rt.stage.innerHTML = `<div class="g-q g-done"><h2 class="g-prompt">Practice</h2><p class="g-sub">${qs.length} quick games on ${ep.boss ? 'this week’s words' : 'today’s lesson'}: listen, match, build sentences and say them.</p></div>`;
+  // preview: today's words and the kinds of game coming, so the screen above Start is useful
+  const seenW = new Set(); const words = items.map(clean).filter(c => c && c.ro && !isBlanky(c) && !seenW.has(c.id) && seenW.add(c.id));
+  const kinds = [...new Set(qs.map(q => KIND[q.type]).filter(Boolean))];
+  const shown = words.slice(0, 8);
+  rt.stage.innerHTML = `<div class="g-q g-prep"><h2 class="g-prompt">Practice</h2><p class="g-sub">${qs.length} quick games on ${ep.boss ? 'this week’s words' : 'today’s lesson'}.</p>
+    ${shown.length ? `<h3 class="g-wlh">${ep.boss ? 'Words from this week' : 'Today’s words'}</h3>${wordList(shown)}${words.length > shown.length ? `<p class="g-note">and ${words.length - shown.length} more</p>` : ''}` : ''}
+    ${kinds.length ? `<h3 class="g-wlh">Games coming up</h3><ul class="g-kinds">${kinds.map(k => `<li class="g-chip">${esc(k)}</li>`).join('')}</ul>` : ''}</div>`;
   await setFoot('', `<div><b style="color:var(--ink)">Ready?</b><span class="g-en">Sound on. Tap Start.</span></div>`, 'Start');
   if (!alive(rt)) return;
   const res = await runQs(rt.stage, qs, (k, n) => setProg(k / Math.max(1, n)));
@@ -1502,8 +1524,27 @@ async function runPractice(ep) {
   const ok = res.filter(r => r.ok).length;
   const st = dayState(ep); st.practice = true; st.practiceOk = ok; st.answers = (st.answers || 0) + res.length; saveDay(ep, st);
   try { App().celebrate && App().celebrate(); } catch (e) {}
-  await stepDone(rt, ep, 'practice', `<h2 class="g-prompt">${ok} of ${res.length} answers right</h2><p class="g-sub">${ok === res.length ? 'Clean sweep! ' : 'Anything you missed comes back in review. '}Now ${esc(custName(ep.customer))} is at the stall.</p>`);
-  if (!alive(rt)) return;
+  // results: list the missed words (with a way to practise just those), or a short well-done line
+  const byId = {}; qs.forEach(q => (q.items || []).forEach(c => { if (c && c.id) byId[c.id] = c; }));
+  const missOf = r => [...new Set(r.filter(x => !x.ok).map(x => x.id))].map(id => byId[id]).filter(c => c && c.ro);
+  let missed = missOf(res), round = 0;
+  for (;;) {
+    const body = missed.length
+      ? `<h3 class="g-wlh">${round ? 'Still tricky' : 'Words to look at again'}</h3>${wordList(missed)}<button type="button" class="a-btn ghost g-again">Practise these again</button><p class="g-sub">They also come back in review. Next, ${esc(custName(ep.customer))} is at the stall.</p>`
+      : `<p class="g-sub">${round ? 'All fixed. ' : 'Clean sweep: every word right. '}Now ${esc(custName(ep.customer))} is at the stall.</p>`;
+    const again = await new Promise(done => {
+      stepDone(rt, ep, 'practice', `<h2 class="g-prompt">${ok} of ${res.length} answers right</h2>${body}`).then(() => done(false));
+      const ab = rt.stage.querySelector('.g-again'); if (ab) ab.onclick = () => done(true);
+    });
+    if (!alive(rt)) return;
+    if (!again) break;
+    hideFoot(); afterNav(); round++;
+    const rq = plan(shuffle(missed.map(c => c.raw || c)), GAME_TYPES.filter(t => t !== 'match'), missed.length);
+    const r2 = await runQs(rt.stage, rq, (k, n) => setProg(k / Math.max(1, n)));
+    if (!alive(rt)) return;
+    rq.forEach(q => (q.items || []).forEach(c => { if (c && c.id) byId[c.id] = c; }));
+    missed = missOf(r2);
+  }
   chain(ep, 'practice');
 }
 
@@ -1580,7 +1621,7 @@ async function runStory(ep) {
     if (!live && scriptedServe(box, ep, rt, goal)) {
       // offline: the dialogue log below carries the conversation, so drop the duplicate greeting bubble and the "Didi will help" line
       const tb = rt.stage.querySelector('.g-cust .g-bubble'); if (tb) tb.hidden = true;
-      const me = rt.stage.querySelector('.g-mission .g-en'); if (me && !ep.boss) me.textContent = 'Pick what you would say, then say it out loud. Each turn has an English hint.';
+      const me = rt.stage.querySelector('.g-mission .g-en'); if (me && !ep.boss) me.textContent = 'Pick what you would say, then say it out loud.';
       // the mission line describes what this scripted conversation actually asks of you
       const mt = rt.stage.querySelector('.g-mtext'); if (mt) mt.textContent = scriptedMission(ep);
       rt.stage.querySelector('.g-skip').onclick = () => { if (fired) return; fired = true; st.story = true; st.served = false; saveDay(ep, st); res(); }; return; }
@@ -1611,7 +1652,7 @@ function scriptedServe(box, ep, rt, goal) {
   // wrong options come only from days the learner has reached (no "chhoy" on day 2)
   const met = []; (window.EPISODES || []).filter(e => e.day <= ep.day).forEach(e => { try { todaysItems(e).forEach(x => met.push(x)); } catch (err) {} });
   const pool = met.map(clean).filter(c => c && c.ro && !isBlanky(c)).map(c => ({ ro: c.ro, bn: c.bn, en: shortEn(c.en) }));
-  box.innerHTML = `<div class="g-card g-scripted"><p class="g-note" style="text-align:left;margin:0 0 10px">Live chat with ${esc(custName(ep.customer))} works inside claude.ai.</p><div class="g-slog"></div><div class="g-sq"></div></div>`;
+  box.innerHTML = `<div class="g-card g-scripted"><div class="g-slog"></div><div class="g-sq"></div></div>`;
   const log = box.querySelector('.g-slog'), q = box.querySelector('.g-sq');
   const bubble = (l, me) => `<div class="g-dl${me ? ' me' : ''}"><span class="g-dav">${avatarSvg(me ? 'you' : (l.who || ep.customer))}</span><div class="g-dbub"><small>${esc(me ? 'You' : custName(l.who || ep.customer))}</small>${lineHtml(l)}</div>${spk(l.bn || l.ro, (me ? spkO({ ro: l.ro }) : spkO(l, ep.customer)))}</div>`;
   let k = 0, ti = 0;

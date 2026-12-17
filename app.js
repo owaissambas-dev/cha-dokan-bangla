@@ -1551,15 +1551,6 @@ function refreshVoicePanel() {
   settingsEls = settingsEls.filter(x => x.isConnected);
   settingsEls.forEach(el => fillVoice(el));
 }
-function deviceHint() {
-  const ua = navigator.userAgent || '';
-  const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
-  const android = /Android/.test(ua), edge = /Edg\//.test(ua);
-  if (ios) return 'On iPhone or iPad: Settings > Accessibility > Spoken Content > Voices, pick Bengali (India) if it is listed and download it, then reload this page. For a Bangladeshi accent, open the app in Microsoft Edge on a computer.';
-  if (android) return 'On Android: Settings > Accessibility > Text-to-speech output > Speech Services by Google (gear) > Install voice data > Bangla (Bangladesh), then reload this page. Microsoft Edge on a computer also has Bangladeshi voices.';
-  if (edge) return 'Edge\'s Bangla (Bangladesh) voices, Nabanita and Pradeep, are online voices: check your internet connection and reload the page.';
-  return 'For a Bangladeshi voice, open this app in Microsoft Edge (Windows or Mac): it has free natural Bangla (Bangladesh) voices, Nabanita and Pradeep. On Android, install Google\'s Bangla (Bangladesh) voice data (Settings > Accessibility > Text-to-speech output). On iPhone, look for Bengali in Settings > Accessibility > Spoken Content > Voices.';
-}
 function fillVoice(el) {
   const st = el.querySelector('#s-engine-now'); if (!st) return;
   const cs = el.querySelector('#s-clips-now');
@@ -1567,6 +1558,7 @@ function fillVoice(el) {
     const V = clips(), on = clipsOn();
     const none = on && !clipsPending && typeof V.count === 'function' && !(V.count() > 0);
     cs.className = 'a-vnow ' + (on && !none ? 'ok' : 'warn');
+    cs.hidden = on && !none && !clipsPending;
     cs.innerHTML = on && clipsPending ? '<b>Loading the natural recorded voice\u2026</b><span>Lesson lines will use it as soon as it is ready.</span>'
       : none ? '<b>Recorded voice not available</b><span>The recorded lines did not load, so every line uses the device voice below. Reload the page to try again.</span>'
       : on ? '<b>Natural recorded voice (Nabanita, bn\u2011BD) for lesson lines</b><span>Device voice for Didi\'s live replies, which are new every time.</span>'
@@ -1578,9 +1570,9 @@ function fillVoice(el) {
   const hasBn = bnVoices.length > 0, bd = bnVoices.some(x => /bn[-_]bd/i.test(x.lang));
   st.className = 'a-vnow ' + (eng === 'browser' ? 'ok' : 'warn');
   st.innerHTML = '<b>' + (eng === 'browser' ? 'Live replies: ' + esc(voiceLabel(v)) : eng === 'claude' ? 'Live replies: Claude voice' : clipsOn() ? 'Live replies: no natural device voice' : 'No natural Bangla device voice') + '</b>' +
-    '<span>' + (eng === 'browser' ? (bd ? 'A Bangladeshi voice from your device.' : 'A Bangla voice from your device (India accent). ' + esc(deviceHint())) :
-      eng === 'claude' ? 'Claude reads the Bangla, but its voices can\'t take a Bangladeshi accent. ' + esc(deviceHint()) :
-      (clipsOn() ? 'Lesson lines still play in the natural recorded voice; only Didi\'s live replies need a device voice. ' : '') + (bnVoices.length ? 'Only a robotic-sounding Bangla voice was found, so live replies are shown romanized instead of read out. Pick it above to use it anyway. ' : 'Live replies are shown romanized instead. ') + esc(deviceHint())) + '</span>';
+    '<span>' + (eng === 'browser' ? (bd ? 'A Bangladeshi voice from your device.' : 'A Bangla voice from your device (India accent).') :
+      eng === 'claude' ? 'Claude reads the Bangla, but its voices can\'t take a Bangladeshi accent.' :
+      (bnVoices.length ? 'Only a robotic-sounding Bangla voice was found, so live replies are shown romanized. Pick it below to use it anyway.' : 'Live replies are shown romanized instead.')) + (eng === 'browser' && bd ? '' : ' See \u201cHow to get a Bangla voice\u201d below.') + '</span>';
   const sel = el.querySelector('#s-voice');
   sel.innerHTML = hasBn ? (deviceVoiceOk() ? '' : '<option value="" selected>Not used (robotic)</option>') + bnVoices.map(x => '<option value="' + esc(x.voiceURI) + '"' + (deviceVoiceOk() && x.voiceURI === (v || {}).voiceURI ? ' selected' : '') + '>' + esc(voiceLabel(x) + (voiceGender(x) ? (voiceGender(x) === 'm' ? ', male' : ', female') : '')) + '</option>').join('') : '<option value="">None on this device</option>';
   sel.disabled = !hasBn;
@@ -1592,16 +1584,24 @@ function fillVoice(el) {
 function renderSettings(el) {
   el.innerHTML = `<div class="a-set">
   <div class="a-card"><h3>Voice</h3>
+    <p class="a-vlead">Lessons use a recorded Bangladeshi voice. Didi's live replies use your device's voice.</p>
     <div id="s-clips-now" class="a-vnow"></div>
-    <label class="row"><span>Natural recorded voice for lesson lines<br><small class="a-muted">Recorded Bangladeshi voices, the same on every device.</small></span> <input type="checkbox" id="s-clips"></label>
     <div id="s-engine-now"></div>
     <label class="row">Device voice (Didi's live replies) <select id="s-voice"></select></label>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 8px"><button type="button" class="a-btn small" id="s-test">${ICON.speaker} Test voice</button><button type="button" class="a-btn small ghost" id="s-test2">${ICON.slow} Test slowly</button><button type="button" class="a-btn small ghost" id="s-test3">${ICON.speaker} Hear the customers</button></div>
+    <label class="row"><span>Natural recorded voice for lesson lines<br><small class="a-muted">Recorded Bangladeshi voices, the same on every device.</small></span> <input type="checkbox" id="s-clips"></label>
     <label class="row">Voice engine <select id="s-engine"><option value="auto">Automatic</option><option value="browser">Device voice</option><option value="claude">Claude voice</option></select></label>
     <label class="row">Speed <input type="range" id="s-rate" min="0.7" max="1.2" step="0.05" aria-label="Speaking speed"></label>
     <label class="row"><span>A different voice for each character<br><small class="a-muted" id="s-castnote"></small></span> <input type="checkbox" id="s-cast"></label>
-    <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="a-btn small" id="s-test">${ICON.speaker} Test voice</button><button type="button" class="a-btn small ghost" id="s-test2">${ICON.slow} Test slowly</button><button type="button" class="a-btn small ghost" id="s-test3">${ICON.speaker} Hear the customers</button></div>
-    <p class="a-muted" id="s-claude" style="font-size:14px"></p>
-    <p class="a-muted" style="font-size:14px">Why not Claude's own voice? Claude's voices can't be given a Bangladeshi accent, so the app uses your device's Bangla voice whenever there is one.</p>
+    <details class="a-vhow"><summary>How to get a Bangla voice on your device</summary>
+      <ul>
+        <li><b>Computer (Windows or Mac):</b> open this app in Microsoft Edge. It has free natural Bangla (Bangladesh) voices, Nabanita and Pradeep. They are online voices, so stay connected.</li>
+        <li><b>Android:</b> Settings &gt; Accessibility &gt; Text-to-speech output &gt; Speech Services by Google (gear) &gt; Install voice data &gt; Bangla (Bangladesh). Then reload this page.</li>
+        <li><b>iPhone or iPad:</b> Settings &gt; Accessibility &gt; Spoken Content &gt; Voices, pick Bengali if it is listed and download it. Then reload this page.</li>
+      </ul>
+      <p class="a-muted" id="s-claude" style="font-size:14px"></p>
+      <p class="a-muted" style="font-size:14px">Why not Claude's own voice? Claude's voices can't be given a Bangladeshi accent, so the app uses your device's Bangla voice whenever there is one.</p>
+    </details>
   </div>
   <div class="a-card"><h3>Learning</h3>
     <label class="row">Auto-play Didi's first Bangla line <input type="checkbox" id="s-auto"></label>
@@ -1745,6 +1745,13 @@ if (!document.getElementById('a-voice-css')) {
 .a-pron .pn{font-size:15px;line-height:1.35;color:var(--ink)}
 .a-mecol .a-pron{margin-top:4px;font-size:14px}
 .a-mecol .a-pron .pn{font-size:14px}
+.a-vlead{margin:0 0 10px;font-size:16px;line-height:1.45;color:var(--ink)}
+.a-vhow{margin-top:8px;border-top:1px solid var(--line);font-size:14px;line-height:1.45;color:var(--ink)}
+.a-vhow summary{min-height:44px;display:flex;align-items:center;gap:4px;cursor:pointer;list-style:none;font-family:var(--head);font-size:16px}
+.a-vhow summary::-webkit-details-marker{display:none}
+.a-vhow summary::after{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin:-3px 4px 0 auto;flex:none}
+.a-vhow[open] summary::after{transform:rotate(-135deg);margin-top:3px}
+.a-vhow ul{margin:0 0 8px;padding-left:20px;display:grid;gap:6px}
 .a-vnow{display:grid;gap:2px;border-radius:12px;padding:10px 12px;border:1.5px solid;margin-bottom:8px;font-size:14px;line-height:1.4;color:var(--ink)}
 .a-vnow b{font-family:var(--head);font-size:16px}
 .a-vnow.ok{background:var(--green-soft,color-mix(in srgb,var(--green) 10%,var(--card)));border-color:color-mix(in srgb,var(--green) 45%,var(--card))}
