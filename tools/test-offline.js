@@ -2,7 +2,7 @@
    Run: (cd /home/user/repo && python3 -m http.server 8802 &) ; node tools/test-offline.js [outdir]
    Uses no Claude (window.claude is absent), so every conversation runs on App.offline. */
 const { chromium } = require('playwright');
-const BASE = 'http://localhost:8802/index.html';
+const BASE = 'http://localhost:' + (process.env.PORT || 8802) + '/index.html';
 const OUT = process.argv[2] || '/tmp/od';
 let fails = 0, passes = 0;
 const ok = (cond, msg) => { if (cond) passes++; else { fails++; console.log('FAIL', msg); } };
@@ -65,6 +65,32 @@ async function didiChat(b) {
   ok(/You did 4 turns: all on your own/.test(t), 'day2 free: accurate summary count (' + (t.match(/You did[^\n]*/) || [''])[0] + ')');
   ok(/amar nam Sam = My name is Sam/.test(t), 'day2 free: summary shows the learner\'s own name');
   ok(!p.errs.length, 'day2 free console errors ' + p.errs.join(' | '));
+  await p.context().close();
+
+  // ---- negation: "ami bhalo nai" / "bhalo na" / "bhalo noi" after "kemon achhen?" is NOT "I'm fine"
+  p = await page(b, 1);
+  const neg = await p.evaluate(() => ['ami bhalo nai', 'bhalo na', 'bhalo noi', 'ami bhalo ni', 'bhalo nei'].map(t => {
+    const s = App.offline.session({ mode: 'stall', episode: EPISODES[0], up: 1 }); s.start(); s.reply('walaikum assalam. kemon achhen?');
+    const r = s.reply(t); return { t, heard: r.heard.join(';'), lines: r.lines.map(l => l.ro).join(' / '), tip: r.tip };
+  }));
+  neg.forEach(r => ok(r.heard === 'Not well' && /you're not well/.test(r.tip) && /aha!|ki hoyechhe/.test(r.lines) && !/khub bhalo/.test(r.lines), 'negation: "' + r.t + '" understood as not well, kind reply ' + JSON.stringify(r)));
+  const negR = await p.evaluate(() => ['ami bhalo achhi', 'dhonnobad na', 'amar machh bhalo lage na', 'lagbe na', 'ami jani na'].map(t => App.offline.recognise(t, 30).map(x => x.intent + '=' + x.meaning).join(',')));
+  ok(negR[0] === 'well=I am fine', 'negation: plain "ami bhalo achhi" still fine ' + negR[0]);
+  ok(/^neg=not “thank you”/.test(negR[1]), 'negation: other phrase + na is flagged ' + negR[1]);
+  ok(/I don't like fish/.test(negR[2]) && /no=I don't need it/.test(negR[3]) && /I don't know/.test(negR[4]), 'negation: taught negatives unchanged ' + negR.slice(2).join(' | '));
+  // in the chat: the check names the meaning and Didi doesn't say khub bhalo
+  await p.click('[data-m="stall"]');
+  await send(p, 'walaikum assalam');
+  await send(p, 'ami bhalo nai. apni?');
+  t = await chatText(p);
+  ok(/Not well/.test(t) && /not well\./.test(t) && !/khub bhalo/.test(t), 'negation chat: "ami bhalo nai" shown as Not well');
+  // shadowing: a stray negation is never "understood… khub bhalo!"
+  await p.click('[data-m="shadow"]');
+  const line = await p.evaluate(() => (document.querySelector('#a-chathost').innerText.match(/(?:^|\n)([a-zA-Zãĩ ,.?!]+)\n[^\n]*[\u0980-\u09ff]/) || [, ''])[1].trim());
+  await send(p, line.replace(/[.?!]/g, '') + ' na');
+  t = await chatText(p);
+  ok(!/khub bhalo/.test(t) && /means “not”/.test(t), 'negation shadow: "' + line + ' na" points at the negation');
+  ok(!p.errs.length, 'negation console errors ' + p.errs.join(' | '));
   await p.context().close();
 
   // ---- Today's customer (Didi tab) days 1, 2, 12: following the mission works

@@ -1008,6 +1008,16 @@ let ROOT = null;
    finished steps until the day is completed; a finished day replayed on a later date starts fresh.
    Kept in memory and mirrored to localStorage, so the steps still advance when storage is missing or throws. */
 const dayKey = ep => 'g2-day-' + (ep ? ep.day : 0);
+/* day 2+: one line on the day before ("Yesterday: greetings, 6 words"); "Last time" when it wasn't literally yesterday */
+function recapHtml(ep) {
+  const prev = (window.EPISODES || []).find(e => e.day === ep.day - 1); if (!prev) return '';
+  const n = epItems(prev).filter(it => it.ro && !/\.\.\.|…|_{2,}/.test(it.ro)).length;
+  let when = 'Last time';
+  try { const d = new Date(); d.setDate(d.getDate() - 1); const y = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    const done = (progress().epDates || {})[prev.day]; if (done === y) when = 'Yesterday'; else if (done === todayStr()) when = 'Earlier today'; } catch (e) {}
+  const what = prev.theme || prev.title || '';
+  return `<p class="g-recap"><b>${when}:</b> ${esc(what)}${n ? `, ${n} word${n === 1 ? '' : 's'}` : ''}</p>`;
+}
 function todayStr() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 const DAY_MEM = {};
 const dayDefault = () => ({ lesson: false, practice: false, story: false, lamps: false, heard: 0, said: 0, served: false, answers: 0, practiceOk: null, lampsOk: null, date: todayStr() });
@@ -1153,6 +1163,7 @@ function render() {
   el.innerHTML = `<div class="g-root">
     <div class="g-hero">${stallSvg({ time: ep.time || 'morning', lamps, customer: st.story ? null : ep.customer, state: st.story ? 'leave' : 'arrive', steam: true })}</div>
     <div class="g-wrap">
+      ${recapHtml(ep)}
       <div class="g-card g-today">
         <div class="g-chips"><span class="g-chip">Day ${ep.day} of 30</span><span class="g-chip">Level ${(+ep.level || 0) + 1}</span>${ep.boss ? '<span class="g-chip boss">Boss day</span>' : ''}</div>
         <h2 class="g-title">${esc(lesson.title || ep.title)}</h2>
@@ -1575,12 +1586,13 @@ async function runPractice(ep) {
   if (!alive(rt)) return;
   const ok = res.filter(r => r.ok).length;
   const st = dayState(ep); st.practice = true; st.practiceOk = ok; st.answers = (st.answers || 0) + res.length; saveDay(ep, st);
-  try { App().celebrate && App().celebrate(); } catch (e) {}
   // results: list the missed words (with a way to practise just those), or a short well-done line
   const byId = {}; qs.forEach(q => (q.items || []).forEach(c => { if (c && c.id) byId[c.id] = c; }));
   const missOf = r => [...new Set(r.filter(x => !x.ok).map(x => x.id))].map(id => byId[id]).filter(c => c && c.ro);
   let missed = missOf(res), round = 0;
   for (;;) {
+    // the burst would draw over the missed-words list: only a clean sweep (or all fixed) gets it
+    if (!missed.length) { try { App().celebrate && App().celebrate(); } catch (e) {} }
     const body = missed.length
       ? `<h3 class="g-wlh">${round ? 'Still tricky' : 'Words to look at again'}</h3>${wordList(missed)}<button type="button" class="a-btn ghost g-again">Practise these again</button><p class="g-sub">They also come back in review. Next, ${esc(custName(ep.customer))} is at the stall.</p>`
       : `<p class="g-sub">${round ? 'All fixed. ' : 'Clean sweep: every word right. '}Now ${esc(custName(ep.customer))} is at the stall.</p>`;
@@ -1948,6 +1960,7 @@ const CSS2 = `
 .g-today{margin:0 0 14px;border:1.5px solid var(--line);border-top:6px solid var(--gold);background:var(--card);color:var(--ink)}
 .g-today .g-title{margin:2px 0 4px}
 .g-goal{margin:0 0 10px;color:var(--muted);font-size:17px}
+.g-recap{margin:0 0 8px;color:var(--muted);font-size:15px;line-height:1.4}.g-recap b{color:var(--ink);font-weight:700}
 .g-nowstep{display:grid;gap:2px;margin:6px 0 12px;padding:10px 12px;border-radius:14px;background:var(--g-raise);border:1.5px solid var(--line)}
 .g-nowstep b{font-family:var(--head);font-size:22px;line-height:1.1}
 .g-stepk{font-size:13px;font-weight:700;color:var(--g-ro);letter-spacing:.04em;text-transform:uppercase}

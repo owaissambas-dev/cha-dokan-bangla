@@ -1033,7 +1033,8 @@ const SEED = {
   greet: [L('assalamu alaikum', 'আসসালামু আলাইকুম', 'Hello (peace be upon you)'), L('salam', 'সালাম', 'Hello (salam)'), L('adab', 'আদাব', 'Hello (adab)'), L('nomoshkar', 'নমস্কার', 'Hello (nomoshkar)'), L('nomoskar', 'নমস্কার', 'Hello (nomoshkar)'), L('hello', 'হ্যালো', 'Hello')],
   greet_reply: [L('walaikum assalam', 'ওয়ালাইকুম আসসালাম', 'And peace be upon you'), L('walaikum salam', 'ওয়ালাইকুম সালাম', 'And peace be upon you'), L('wa alaikum assalam', 'ওয়া আলাইকুম আসসালাম', 'And peace be upon you'), L('walaikumus salam', 'ওয়ালাইকুমুস সালাম', 'And peace be upon you'), L('alaikum assalam', 'আলাইকুম আসসালাম', 'And peace be upon you')],
   ask_how: [L('kemon achhen?', 'কেমন আছেন?', 'How are you?'), L('apni kemon achhen?', 'আপনি কেমন আছেন?', 'How are you?'), L('kemon achho?', 'কেমন আছো?', 'How are you? (friendly)'), L('tumi kemon achho?', 'তুমি কেমন আছো?', 'How are you? (friendly)'), L('apni?', 'আপনি?', 'And you?'), L('ar apni?', 'আর আপনি?', 'And you?'), L('apnio?', 'আপনিও?', 'And you?'), L('tumi?', 'তুমি?', 'And you? (friendly)'), L('shob Thik?', 'সব ঠিক?', 'All good?'), L('ki khobor?', 'কী খবর?', 'What\'s up?')],
-  well: [L('bhalo', 'ভালো', 'Fine'), L('bhalo achhi', 'ভালো আছি', 'I\'m fine'), L('ami bhalo', 'আমি ভালো', 'I am fine'), L('ami bhalo achhi', 'আমি ভালো আছি', 'I am fine'), L('alhamdulillah', 'আলহামদুলিল্লাহ', 'Thank God (I\'m well)'), L('alhamdulillah, bhalo', 'আলহামদুলিল্লাহ, ভালো', 'Fine, thank God'), L('alhamdulillah, bhalo achhi', 'আলহামদুলিল্লাহ, ভালো আছি', 'I\'m fine, thank God'), L('khub bhalo', 'খুব ভালো', 'Very well'), L('onek bhalo', 'অনেক ভালো', 'Very well'), L('moTamuTi', 'মোটামুটি', 'So-so'), L('bhalo na', 'ভালো না', 'Not well'), L('shob Thik', 'সব ঠিক', 'All good')],
+  well: [L('bhalo', 'ভালো', 'Fine'), L('bhalo achhi', 'ভালো আছি', 'I\'m fine'), L('ami bhalo', 'আমি ভালো', 'I am fine'), L('ami bhalo achhi', 'আমি ভালো আছি', 'I am fine'), L('alhamdulillah', 'আলহামদুলিল্লাহ', 'Thank God (I\'m well)'), L('alhamdulillah, bhalo', 'আলহামদুলিল্লাহ, ভালো', 'Fine, thank God'), L('alhamdulillah, bhalo achhi', 'আলহামদুলিল্লাহ, ভালো আছি', 'I\'m fine, thank God'), L('khub bhalo', 'খুব ভালো', 'Very well'), L('onek bhalo', 'অনেক ভালো', 'Very well'), L('moTamuTi', 'মোটামুটি', 'So-so'), L('shob Thik', 'সব ঠিক', 'All good')],
+  unwell: [L('bhalo na', 'ভালো না', 'Not well'), L('ami bhalo na', 'আমি ভালো না', 'I\'m not well'), L('bhalo nei', 'ভালো নেই', 'Not well'), L('bhalo nai', 'ভালো নাই', 'Not well (dialect)'), L('ami bhalo nei', 'আমি ভালো নেই', 'I\'m not well'), L('amar shorir bhalo na', 'আমার শরীর ভালো না', 'I\'m not feeling well')],
   ask_name: [L('apnar nam ki?', 'আপনার নাম কী?', 'What\'s your name?'), L('apnar nam?', 'আপনার নাম?', 'Your name?'), L('nam ki?', 'নাম কী?', 'What\'s the name?'), L('tomar nam ki?', 'তোমার নাম কী?', 'What\'s your name? (friendly)'), L('apnar naam ki?', 'আপনার নাম কী?', 'What\'s your name?')],
   thanks: [L('dhonnobad', 'ধন্যবাদ', 'Thank you'), L('onek dhonnobad', 'অনেক ধন্যবাদ', 'Thank you very much'), L('thank you', 'থ্যাংক ইউ', 'Thank you')],
   yes: [L('hã', 'হ্যাঁ', 'Yes'), L('ha', 'হ্যাঁ', 'Yes'), L('hya', 'হ্যাঁ', 'Yes'), L('ji', 'জি', 'Yes (polite)'), L('ji hã', 'জি হ্যাঁ', 'Yes (polite)'), L('achchha', 'আচ্ছা', 'OK, I see'), L('Thik achhe', 'ঠিক আছে', 'All right'), L('ok', 'ওকে', 'OK'), L('okay', 'ওকে', 'OK')],
@@ -1050,7 +1051,9 @@ const SEED = {
 const ANSWERS = { ask_how: 'well', ask_name: 'name', ask_price: 'price' };
 const QWORD = { ask_how: 'how they are', ask_name: 'their name', ask_price: 'the price' };
 /* the intents a reply may use instead (a positive reaction thanks just as well) */
-const EQUIV = { greet_reply: ['greet_reply', 'greet'], thanks: ['thanks', 'yes', 'well', 'delicious'], yes: ['yes', 'serve'], price: ['price', 'count'], count: ['count', 'price'], serve: ['serve'] };
+const EQUIV = { well: ['well', 'unwell'], greet_reply: ['greet_reply', 'greet'], thanks: ['thanks', 'yes', 'well', 'delicious'], yes: ['yes', 'serve'], price: ['price', 'count'], count: ['count', 'price'], serve: ['serve'] };
+/* negation words: after a phrase that doesn't already contain them they flip its meaning ("ami bhalo nai" is NOT "I am fine") */
+const NEG = new Set(['na', 'nai', 'noi', 'ni', 'nei', 'nah']);
 const REQ = new Set(['din', 'deben', 'diben', 'den', 'dao', 'dite', 'cai', 'lagbe', 'hobe', 'niben', 'dien']);
 const NAME_STOP = new Set(['apnar', 'apni', 'ki', 'ar', 'tomar', 'tumi', 'donobad', 'kemon', 'ami', 'balo', 'aci', 'acen', 'hafez', 'na', 'ha', 'ji', 'r']);
 const CAST_RO = { didi: 'Didi', rahim: 'Rahim', rina: 'Rina', khala: 'Khala', shafiq: 'Shafiq', tuhin: 'Tuhin', nusrat: 'Nusrat', babul: 'Babul', dadu: 'Dadu', tourist: 'Emma' };
@@ -1159,6 +1162,17 @@ function recognise(text, up, seedOnly) {
         let best = null, bs = 0;
         D.forEach(e => { if (Math.abs(e.ks.length - ks.length) > Math.max(1, Math.round(ks.length * 0.3))) return; let s = simK(ks, e.ks); if (s < need && sk.length > 2 && sk === e.sk) s = 0.86; if (s > bs || (s === bs && best && e.intent && !/^say:/.test(e.intent) && /^say:/.test(best.intent))) { bs = s; best = e; } });
         if (best && bs >= need) hit = { e: best, j, fuzzy: true };
+      }
+    }
+    // a negation right after a phrase ("ami bhalo nai", "bhalo noi"): a different meaning, unless that negative is itself a taught phrase ("bhalo lage na")
+    if (hit && !seedOnly && T[hit.j] && NEG.has(T[hit.j].k) && hit.e.intent !== 'no' && hit.e.intent !== 'unwell') {
+      const key = ' ' + hit.e.k + ' ' + T[hit.j].k + ' '; let taught = false;
+      D.forEach((e, k) => { if (!taught && (' ' + k + ' ').includes(key)) taught = true; });
+      if (!taught) {
+        const raw = span(i, hit.j + 1), neg = T[hit.j].raw;
+        if (hit.e.intent === 'well') out.push({ intent: 'unwell', neg, ph: L(raw, '', 'Not well'), raw, toks: T.slice(i, hit.j + 1).map(x => x.k) });
+        else out.push({ intent: 'neg', neg, of: hit.e.intent, ph: L(raw, '', 'not “' + shortGloss(hit.e.en || hit.e.ro) + '”'), raw, toks: T.slice(i, hit.j + 1).map(x => x.k) });
+        i = hit.j + 1; continue;
       }
     }
     if (hit) { out.push({ intent: hit.e.intent, ph: hit.e, raw: span(i, hit.j), fuzzy: !!hit.fuzzy, toks: T.slice(i, hit.j).map(x => x.k) }); i = hit.j; continue; }
@@ -1420,6 +1434,13 @@ function session(o) {
       known.forEach(x => { if (GENERIC.has(x.intent)) return; if (!used.has(x) && !ANSWERS[x.intent] && nx.has(x.intent)) { S.ahead.add(x.intent); used.add(x); } else if (!used.has(x) && ANSWERS[x.intent] && nx.has(x.intent)) S.ahead.add(x.intent); });
       S.lastIntent = known[known.length - 1].intent;
       const heard = known.map(meanOf);
+      // "not well": a real answer, so she is kind about it before the conversation goes on
+      const sad = known.some(x => x.intent === 'unwell' && used.has(x));
+      if (sad) { const D = dict(sc.up), kh = D.get(lz('ki hoyechhe?')) || D.get(lz('ki hoyechhe'));
+        ans.unshift(Object.assign({ who }, kh ? L('o, ki hoyechhe?', 'ও, কী হয়েছে?', 'Oh, what happened?') : L('aha! bhalo thakben.', 'আহা! ভালো থাকবেন।', 'Oh dear, sorry to hear that! Take care.')));
+        tips.unshift(Who + ' understood: you\'re not well.'); }
+      // a negation that flipped a phrase and didn't fit the turn: point at the word
+      known.filter(x => x.neg && !used.has(x)).forEach(x => tips.push('“' + x.neg + '” means “not”: ' + x.raw + ' = ' + meanOf(x) + '.'));
       if (!open(s).length) {
         S.prompt = ans.slice(); out.push(...ans);
         flow(out);
@@ -1730,8 +1751,15 @@ function createChat(host, opts) {
     const o = S.off, ln = repLine(o.ri), cmd = userText.trim().toLowerCase();
     if (cmd === 'hint' || cmd === 'eng') { offReply('TIP: It means “' + ln.en + '”. Say: ' + ln.ro); return; }
     if (cmd === 'slow' || cmd === 'again') { offReply(repAsk(o.ri)); return; }
-    const sc = Math.max(soundScore(ln.ro, userText), simK(offKey(ln.ro), offKey(toRo(userText))));
+    let sc = Math.max(soundScore(ln.ro, userText), simK(offKey(ln.ro), offKey(toRo(userText))));
     const said = '"' + userText.trim() + '"';
+    // a negation word the line doesn't have ("bhalo nai" for "bhalo achhi") flips the meaning: never "khub bhalo!" for it
+    const want = new Set(toks(ln.ro).map(t => t.k)), negW = toks(userText).find(t => NEG.has(t.k) && !want.has(t.k));
+    if (negW) {
+      o.tries++; sc = Math.min(sc, 0.6);
+      const out = 'CHECK: partly — ' + said + ', close to ' + ln.ro + '\nFIX: “' + negW.raw + '” means “not”, so it turns the meaning around. Say it without “' + negW.raw + '”.\nFIXRO: ' + ln.ro + '\nFIXBN: ' + ln.bn;
+      setCheckLast(entry, out); offReply(out); return wrap(entry);
+    }
     if (sc >= 0.68 || o.tries >= 1) {
       const out = (sc >= 0.68 ? 'CHECK: understood — ' + (spoken ? 'you said ' : 'you wrote ') + said + '\n' : 'CHECK: partly — ' + said + ', close to ' + ln.ro + '\nFIX: Listen once more, then the next line.\nFIXRO: ' + ln.ro + '\nFIXBN: ' + ln.bn + '\n');
       setCheckLast(entry, out); o.tries = 0; o.ri++;
