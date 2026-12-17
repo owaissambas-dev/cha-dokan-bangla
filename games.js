@@ -46,16 +46,18 @@ const custName = id => CUST[id] || (id ? id[0].toUpperCase() + id.slice(1) : 'a 
 /* speaker button: App's if present, else our own */
 const SPK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/></svg>';
 const SNAIL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18h15a3 3 0 0 0 3-3V9"/><circle cx="11" cy="12" r="5"/><path d="M11 12a2 2 0 1 0 2-2"/><path d="M19 9l-1-3M21 9l1-3"/></svg>';
+/* speaker options for an item: its romanization (the no-Bangla-voice fallback shows it) and its speaker */
+const spkO = (x, who) => { x = x || {}; const w = x.who && x.who !== 'you' ? x.who : (x.who === 'you' ? '' : who || ''); const o = {}; if (x.ro) o.ro = x.ro; if (w) o.who = w; return o; };
 function spk(bn, opts) {
   opts = opts || {};
   try { if (App().speakerBtn) return App().speakerBtn(bn, opts); } catch (e) {}
-  return `<button type="button" class="a-say g-say${opts.label ? ' lbl' : ''}" data-gsay="${esc(bn)}"${opts.slow ? ' data-gslow="1"' : ''} aria-label="${opts.slow ? 'Hear slowly' : 'Hear it'}">${opts.slow ? SNAIL : SPK}${opts.label ? '<span>' + esc(opts.label) + '</span>' : ''}</button>`;
+  return `<button type="button" class="a-say g-say${opts.label ? ' lbl' : ''}" data-gsay="${esc(bn)}"${opts.slow ? ' data-gslow="1"' : ''}${opts.ro ? ` data-gro="${esc(opts.ro)}"` : ''}${opts.who ? ` data-gwho="${esc(opts.who)}"` : ''} aria-label="${opts.slow ? 'Hear slowly' : 'Hear it'}">${opts.slow ? SNAIL : SPK}${opts.label ? '<span>' + esc(opts.label) + '</span>' : ''}</button>`;
 }
 document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-gsay]');
   if (!b) return;
   b.classList.add('playing');
-  Promise.resolve(say(b.dataset.gsay, { slow: !!b.dataset.gslow })).finally(() => b.classList.remove('playing'));
+  Promise.resolve(say(b.dataset.gsay, { slow: !!b.dataset.gslow, ro: b.dataset.gro || '', who: b.dataset.gwho || '' })).finally(() => b.classList.remove('playing'));
 });
 
 /* ---------- text normalisation ---------- */
@@ -241,7 +243,7 @@ const CSS = `
 .g-mt.bad{border-color:var(--g-badt);background:color-mix(in srgb,var(--bad) 12%,var(--card));animation:g-shake .35s}
 .g-mic{width:96px;height:96px;border-radius:50%;border:0;background:var(--pink);color:var(--g-onpink);display:grid;place-items:center;cursor:pointer;margin:6px auto;box-shadow:0 6px 0 var(--pink2,color-mix(in srgb,var(--pink) 70%,#2B2421))}
 .g-mic svg{width:44px;height:44px}
-.g-mic.on{animation:g-pulse 1.1s infinite}
+.g-mic.on{animation:g-pulse 2.4s ease-in-out infinite}
 .g-heard{text-align:center;min-height:28px;color:var(--muted);margin:6px 0}
 .g-row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:12px 0}
 .g-center{text-align:center}
@@ -375,7 +377,7 @@ function setFoot(state, html, btnLabel) {
 }
 function hideFoot() { if (RT && RT.foot) { RT.foot.hidden = true; RT.foot.innerHTML = ''; } }
 function answerLine(c, okText) {
-  return `${spk(c.bn)}<div><b>${okText}</b><span class="g-fbn">${esc(c.ro || c.bn)}</span> ${scriptSub(c.bn)}<div class="g-en">${esc(shortEn(c.en))}</div></div>`;
+  return `${spk(c.bn, { ro: c.ro })}<div><b>${okText}</b><span class="g-fbn">${esc(c.ro || c.bn)}</span> ${scriptSub(c.bn)}<div class="g-en">${esc(shortEn(c.en))}</div></div>`;
 }
 const PRAISE = ['Correct!', 'Nice!', 'Yes, that\'s it!', 'Spot on!', 'Well heard!'];
 async function feedback(ok, c, extra) {
@@ -557,7 +559,7 @@ Q.say = async (stage, c) => {
   const canL = !!App().canListen && typeof App().listen === 'function';
   stage.innerHTML = `<div class="g-q g-center"><p class="g-kind">${KIND.say}</p><h2 class="g-prompt">Say “${esc(shortEn(c.en))}”</h2>
     <div class="g-rbig">${esc(c.ro)}</div>${SCR() ? `<div class="g-bns" style="margin-bottom:6px">${esc(c.bn)}</div>` : ''}
-    <div class="g-row">${spk(c.bn, { label: 'Hear it' })}${spk(c.bn, { slow: true, label: 'Slowly' })}</div>
+    <div class="g-row">${spk(c.bn, { label: 'Hear it', ro: c.ro })}${spk(c.bn, { slow: true, label: 'Slowly', ro: c.ro })}</div>
     ${canL ? `<button type="button" class="g-mic" aria-label="Tap and speak">${I.mic}</button><p class="g-heard">Tap the mic and say it.</p>
        <div class="g-row"><button type="button" class="g-skip g-self">Can't use the mic? Mark as said</button></div>`
       : `<p class="g-heard">Listen, then say it out loud twice, copying the rhythm.</p>
@@ -689,7 +691,7 @@ Games.akkhor = function (el, word, opts) {
       const share = `Akkhor ${opts.day ? 'day ' + opts.day : ''} ${solved ? rows.length : 'X'}/6\n${grid}`;
       say(c.bn);
       await sleep(reduced() ? 0 : 500);
-      await setFoot(solved ? 'ok' : 'bad', `${spk(c.bn)}<div><b>${solved ? (rows.length <= 2 ? 'Brilliant!' : 'Solved!') + ` In ${rows.length} of 6` : 'Out of tries. The word:'}</b><span class="g-fbn">${esc(c.bn)}</span> <span class="g-ro">${esc(c.ro)}</span><div class="g-en">${esc(shortEn(c.en))}</div>
+      await setFoot(solved ? 'ok' : 'bad', `${spk(c.bn, { ro: c.ro })}<div><b>${solved ? (rows.length <= 2 ? 'Brilliant!' : 'Solved!') + ` In ${rows.length} of 6` : 'Out of tries. The word:'}</b><span class="g-fbn">${esc(c.bn)}</span> <span class="g-ro">${esc(c.ro)}</span><div class="g-en">${esc(shortEn(c.en))}</div>
         <div class="g-share" aria-label="Result grid">${grid}</div><button type="button" class="a-btn small ghost g-copy">Copy result</button></div>`);
       res({ solved, tries: rows.length, grid: share });
     };
@@ -879,7 +881,7 @@ Games.wordBuilder = function (el, word, opts) {
       const share = `Word builder ${opts.day ? 'day ' + opts.day : ''} ${solved ? rows.length : 'X'}/6\n${grid}`;
       say(c.bn);
       await sleep(reduced() ? 0 : 500);
-      await setFoot(solved ? 'ok' : 'bad', `${spk(c.bn)}<div><b>${solved ? (rows.length <= 2 ? 'Brilliant!' : 'Solved!') + ` In ${rows.length} of 6` : 'Out of tries. The word:'}</b><span class="g-fbn">${esc(c.ro)}</span> ${scriptSub(c.bn)}<div class="g-en">${esc(shortEn(c.en))}</div>
+      await setFoot(solved ? 'ok' : 'bad', `${spk(c.bn, { ro: c.ro })}<div><b>${solved ? (rows.length <= 2 ? 'Brilliant!' : 'Solved!') + ` In ${rows.length} of 6` : 'Out of tries. The word:'}</b><span class="g-fbn">${esc(c.ro)}</span> ${scriptSub(c.bn)}<div class="g-en">${esc(shortEn(c.en))}</div>
         <div class="g-share" aria-label="Result grid">${grid}</div><button type="button" class="a-btn small ghost g-copy">Copy result</button></div>`);
       res({ solved, tries: rows.length, grid: share });
     };
@@ -1210,8 +1212,8 @@ async function lessonPage(rt, pg, i, n, ep, st) {
       <div class="g-sceneq">${sceneSvg(c)}</div>
       <div class="g-center">${lineHtml(c, true)}</div>
       ${c.note ? `<p class="g-note">${esc(c.note)}</p>` : ''}
-      ${c.ex && tokens(c.bn).length < 2 ? `<div class="g-ex">${spk(c.ex.bn)}<div><div class="g-lro">${esc(c.ex.ro || '')}</div>${scriptSub(c.ex.bn)}<div class="g-en">${esc(c.ex.en || '')}</div></div></div>` : ''}
-      <div class="g-row">${spk(c.bn, { slow: true, label: 'Slowly' })}${spk(c.bn, { label: 'Normal speed' })}</div>
+      ${c.ex && tokens(c.bn).length < 2 ? `<div class="g-ex">${spk(c.ex.bn, { ro: c.ex.ro })}<div><div class="g-lro">${esc(c.ex.ro || '')}</div>${scriptSub(c.ex.bn)}<div class="g-en">${esc(c.ex.en || '')}</div></div></div>` : ''}
+      <div class="g-row">${spk(c.bn, { slow: true, label: 'Slowly', ro: c.ro })}${spk(c.bn, { label: 'Normal speed', ro: c.ro })}</div>
       <div class="g-card g-center"><b style="font-family:var(--head);font-size:18px">Say it</b><p class="g-sub" style="margin:2px 0 8px">Copy the sound out loud, twice.</p>
         <div class="g-shadow">${canL ? `<button type="button" class="a-btn pink g-shmic">${I.mic.replace('<svg ', '<svg style="width:20px;height:20px" ')} Say it</button>` : ''}<button type="button" class="a-btn ghost g-sh2">I said it</button></div>
         <p class="g-heard g-shout"></p></div></div>`;
@@ -1226,15 +1228,15 @@ async function lessonPage(rt, pg, i, n, ep, st) {
     const cols = ['var(--green)', 'var(--gold)'];
     S.innerHTML = `<div class="g-q g-lcard">${head}<h2 class="g-prompt">${esc(pg.title || '')}</h2><p class="g-ltext">${esc(pg.text || '')}</p>
       ${chunks.length ? `<div class="g-pat">${chunks.map((c, k) => `<span style="--c:${cols[k % cols.length]}">${esc(c)}</span>`).join('<i>+</i>')}</div>${gloss ? `<p class="g-patgl">= ${esc(gloss)}</p>` : ''}` : ''}
-      <div class="g-exs">${(pg.examples || []).map(x => `<div class="g-ex">${spk(x.bn || x.ro)}<div>${lineHtml(x)}</div></div>`).join('')}</div></div>`;
+      <div class="g-exs">${(pg.examples || []).map(x => `<div class="g-ex">${spk(x.bn || x.ro, spkO(x))}<div>${lineHtml(x)}</div></div>`).join('')}</div></div>`;
   } else if (pg.type === 'compare') {
     S.innerHTML = `<div class="g-q g-lcard">${head}<h2 class="g-prompt">${esc(pg.title || '')}</h2>
-      <div class="g-cmp">${(pg.rows || []).map(r => `<div class="g-cmpr"><div class="g-cmpc">${r.a ? `${spk(r.a.bn || r.a.ro)}<div>${lineHtml(r.a)}</div>` : ''}</div><div class="g-cmpc">${r.b ? `${spk(r.b.bn || r.b.ro)}<div>${lineHtml(r.b)}</div>` : ''}</div>${r.note ? `<p class="g-cmpn">${esc(r.note)}</p>` : ''}</div>`).join('')}</div></div>`;
+      <div class="g-cmp">${(pg.rows || []).map(r => `<div class="g-cmpr"><div class="g-cmpc">${r.a ? `${spk(r.a.bn || r.a.ro, spkO(r.a))}<div>${lineHtml(r.a)}</div>` : ''}</div><div class="g-cmpc">${r.b ? `${spk(r.b.bn || r.b.ro, spkO(r.b))}<div>${lineHtml(r.b)}</div>` : ''}</div>${r.note ? `<p class="g-cmpn">${esc(r.note)}</p>` : ''}</div>`).join('')}</div></div>`;
   } else if (pg.type === 'dialogue') {
     const lines = pg.lines || [];
     S.innerHTML = `<div class="g-q g-lcard">${head}<h2 class="g-prompt">${esc(pg.title || 'Listen to the conversation')}</h2>
       <div class="g-row" style="justify-content:flex-start;margin-top:0"><button type="button" class="a-btn small g-playall">Play all</button><button type="button" class="a-btn small ghost g-nextline">Show next line</button></div>
-      <div class="g-dlg">${lines.map((l, k) => `<div class="g-dl${l.who === 'you' ? ' me' : ''}" data-k="${k}" hidden><span class="g-dav">${avatarSvg(l.who)}</span><div class="g-dbub"><small>${esc(l.who === 'you' ? 'You' : custName(l.who))}</small>${lineHtml(l)}</div>${spk(l.bn || l.ro)}</div>`).join('')}</div></div>`;
+      <div class="g-dlg">${lines.map((l, k) => `<div class="g-dl${l.who === 'you' ? ' me' : ''}" data-k="${k}" hidden><span class="g-dav">${avatarSvg(l.who)}</span><div class="g-dbub"><small>${esc(l.who === 'you' ? 'You' : custName(l.who))}</small>${lineHtml(l)}</div>${spk(l.bn || l.ro, spkO(l))}</div>`).join('')}</div></div>`;
     let shown = 0;
     const show = async k => { const d = S.querySelector(`.g-dl[data-k="${k}"]`); if (!d) return; d.hidden = false; d.classList.add('g-q'); shown = Math.max(shown, k + 1); try { d.scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' }); } catch (e) {} await say(lines[k].bn || lines[k].ro); };
     S.querySelector('.g-nextline').onclick = () => { if (shown < lines.length) show(shown); };
@@ -1242,7 +1244,7 @@ async function lessonPage(rt, pg, i, n, ep, st) {
     S.querySelector('.g-playall').onclick = async () => { if (playing) return; playing = true; for (let k = 0; k < lines.length && alive(rt); k++) { await show(k); await sleep(500); } playing = false; };
     if (lines.length) show(0);
   } else if (pg.type === 'tip') {
-    S.innerHTML = `<div class="g-q g-lcard">${head}<div class="g-lintro"><div class="g-chr">${charSvg('didi', 'think')}</div><div class="g-bubble g-big1">${pg.title ? `<b style="display:block;font-family:var(--head);font-size:19px;margin-bottom:4px">${esc(pg.title)}</b>` : ''}${esc(pg.text || '')}</div></div>${(pg.examples || []).length ? `<div class="g-exs" style="display:grid;gap:8px;margin-top:12px">${pg.examples.map(e => `<div class="g-ex">${spk(e.bn || e.ro)}<div>${lineHtml(e)}</div></div>`).join('')}</div>` : ''}</div>`;
+    S.innerHTML = `<div class="g-q g-lcard">${head}<div class="g-lintro"><div class="g-chr">${charSvg('didi', 'think')}</div><div class="g-bubble g-big1">${pg.title ? `<b style="display:block;font-family:var(--head);font-size:19px;margin-bottom:4px">${esc(pg.title)}</b>` : ''}${esc(pg.text || '')}</div></div>${(pg.examples || []).length ? `<div class="g-exs" style="display:grid;gap:8px;margin-top:12px">${pg.examples.map(e => `<div class="g-ex">${spk(e.bn || e.ro, spkO(e))}<div>${lineHtml(e)}</div></div>`).join('')}</div>` : ''}</div>`;
   } else if (pg.type === 'try') {
     const canL = !!App().canListen && typeof App().listen === 'function';
     const ans = pg.answer || {};
@@ -1253,7 +1255,7 @@ async function lessonPage(rt, pg, i, n, ep, st) {
       <p class="g-heard g-tryout"></p><div class="g-tryans" hidden></div>
       <button type="button" class="g-skip g-show">Show me the answer</button></div>`;
     const inp = S.querySelector('.g-in'), out = S.querySelector('.g-tryout'), box = S.querySelector('.g-tryans');
-    const reveal = ok => { box.hidden = false; box.className = 'g-tryans ' + (ok === true ? 'ok' : ok === false ? 'bad' : ''); box.innerHTML = `<b>${ok === true ? 'Yes! That’s it.' : ok === false ? 'Close. Here’s how to say it:' : 'Here’s how to say it:'}</b><div class="g-ex" style="justify-content:center">${spk(ans.bn || ans.ro)}<div>${lineHtml(ans)}</div></div>`; say(ans.bn || ans.ro); if (ok) said = true; };
+    const reveal = ok => { box.hidden = false; box.className = 'g-tryans ' + (ok === true ? 'ok' : ok === false ? 'bad' : ''); box.innerHTML = `<b>${ok === true ? 'Yes! That’s it.' : ok === false ? 'Close. Here’s how to say it:' : 'Here’s how to say it:'}</b><div class="g-ex" style="justify-content:center">${spk(ans.bn || ans.ro, spkO(ans))}<div>${lineHtml(ans)}</div></div>`; say(ans.bn || ans.ro); if (ok) said = true; };
     const check = v => { const ok = fuzzyOk(v, ans, pg.accept); out.textContent = v ? `You said: “${v}”` : ''; reveal(ok); };
     S.querySelector('.g-check').onclick = () => check(inp.value.trim());
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); check(inp.value.trim()); } });
@@ -1357,7 +1359,7 @@ async function runStory(ep) {
       ${sc.svg ? `<div class="g-sceneq">${sc.svg}</div>` : ''}
       <div class="g-cust${who === 'you' ? ' me' : ''}"><div class="g-chr">${who === 'you' ? `<span class="g-you big">You</span>` : charSvg(who, 'talk')}</div>
         <div class="g-bubble"><b style="font-family:var(--head)">${esc(who === 'you' ? 'You' : custName(who))}</b>
-          <div style="display:flex;gap:8px;align-items:center;justify-content:space-between"><div>${lineHtml(l)}</div>${spk(l.bn || l.ro)}</div>
+          <div style="display:flex;gap:8px;align-items:center;justify-content:space-between"><div>${lineHtml(l)}</div>${spk(l.bn || l.ro, spkO(l, ep.customer))}</div>
           ${sc.c ? `<p class="g-note" style="text-align:left;margin-top:6px">Key words: <b>${esc(sc.c.ro)}</b> = ${esc(shortEn(sc.c.en))}</p>` : ''}</div></div>
       <div class="g-dots">${lines.map((_, j) => `<i class="${j <= k ? 'on' : ''}"></i>`).join('')}</div></div>`;
     say(l.bn || l.ro);
@@ -1371,7 +1373,7 @@ async function runStory(ep) {
     <p class="g-kind">${ep.boss ? 'Boss challenge' : 'Serve the customer'}</p>
     <div class="g-cust"><div class="g-chr">${charSvg(ep.customer, 'talk')}</div>
       <div class="g-bubble"><b style="font-family:var(--head)">${esc(custName(ep.customer))}</b>
-        ${g.ro || g.bn ? `<div style="display:flex;gap:8px;align-items:center;justify-content:space-between"><div>${lineHtml(g)}</div>${spk(g.bn || g.ro)}</div>` : ''}</div></div>
+        ${g.ro || g.bn ? `<div style="display:flex;gap:8px;align-items:center;justify-content:space-between"><div>${lineHtml(g)}</div>${spk(g.bn || g.ro, spkO(g))}</div>` : ''}</div></div>
     <div class="g-mission">${I.flag}<div><b style="font-family:var(--head);font-size:18px">Your mission</b><div>${esc(ep.mission || 'Serve the customer in Bangla.')}</div>${ep.boss ? '<div class="g-en">Boss rules: no English hints. You can do it.</div>' : '<div class="g-en">Speak or type in romanized Bangla. Didi will help if you get stuck.</div>'}</div></div>
     <div class="g-chatbox"></div>
     <div class="g-center"><button type="button" class="g-skip">Skip the conversation for today</button></div></div>`;
@@ -1411,7 +1413,7 @@ function scriptedServe(box, ep, rt, goal) {
   const pool = POOL().filter(c => c && c.ro && !isBlanky(c) && (c.lv || 0) <= Math.max(1, ep.level || 0)).map(c => ({ ro: c.ro, bn: c.bn, en: shortEn(c.en) }));
   box.innerHTML = `<div class="g-card g-scripted"><p class="g-note" style="text-align:left;margin:0 0 10px">Live chat with ${esc(custName(ep.customer))} works inside claude.ai. Here, pick what you would say, then say it out loud.</p><div class="g-slog"></div><div class="g-sq"></div></div>`;
   const log = box.querySelector('.g-slog'), q = box.querySelector('.g-sq');
-  const bubble = (l, me) => `<div class="g-dl${me ? ' me' : ''}"><span class="g-dav">${avatarSvg(me ? 'you' : (l.who || ep.customer))}</span><div class="g-dbub"><small>${esc(me ? 'You' : custName(l.who || ep.customer))}</small>${lineHtml(l)}</div>${spk(l.bn || l.ro)}</div>`;
+  const bubble = (l, me) => `<div class="g-dl${me ? ' me' : ''}"><span class="g-dav">${avatarSvg(me ? 'you' : (l.who || ep.customer))}</span><div class="g-dbub"><small>${esc(me ? 'You' : custName(l.who || ep.customer))}</small>${lineHtml(l)}</div>${spk(l.bn || l.ro, (me ? spkO({ ro: l.ro }) : spkO(l, ep.customer)))}</div>`;
   let k = 0, ti = 0;
   const step = () => {
     if (!alive(rt)) return;
@@ -1628,8 +1630,8 @@ const CSS2 = `
 .g-cult .g-ltext{color:var(--ink)}
 .g-cultsrc{margin:0;font-size:14px;color:var(--muted)}
 .g-cultsrc{line-height:1.9}.g-cultsrc a{color:var(--green-ink);font-weight:600;text-decoration:underline;text-underline-offset:2px;padding:6px 0}
-@media(prefers-reduced-motion:no-preference){.g-cultm svg{animation:g-spin 30s linear infinite}}
-@keyframes g-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:no-preference){.g-cultm svg{animation:g-sway 6s ease-in-out infinite;transform-origin:50% 50%}}
+@keyframes g-sway{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
 `;
 const _inj = injectCss;
 injectCss = function () { _inj(); if (!document.getElementById('g-css2')) { const s = document.createElement('style'); s.id = 'g-css2'; s.textContent = CSS2; document.head.appendChild(s); } };
