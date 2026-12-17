@@ -87,7 +87,7 @@ const SCRIPT = [
 ];
 
 const ROMAN = [
-  ['Inherent vowel, like the o in "law"', 'অ', 'o', 'kotha (word), mon (mind)'],
+  ['Inherent vowel, like the o in British "hot"', 'অ', 'o', 'kotha (word), mon (mind)'],
   ['Open a, like "father"', 'আ া', 'a', 'ami (I), bhalo (good)'],
   ['e as in "cat"', 'অ্যা, এ in some words', 'ae', 'aek (one)'],
   ['Puff of air (aspirated)', 'খ ঘ ছ ঝ থ ধ ফ ভ', 'kh gh chh jh th dh ph bh', 'bhai (brother), never "vai"'],
@@ -103,7 +103,7 @@ const SOUNDS = [
     pairs: [['কাল', 'kal', 'tomorrow'], ['খাল', 'khal', 'canal'], ['বাত', 'bat', 'joint pain'], ['ভাত', 'bhat', 'rice']]},
   {t: 'Teeth t/d or curled T/D', how: 'Dental t and d: tongue tip touches the back of the upper teeth, softer than English. Retroflex T and D: tongue tip further back, behind the gum ridge.',
     pairs: [['পাতা', 'pata', 'leaf'], ['পাটা', 'paTa', 'grinding stone'], ['দাম', 'dam', 'price'], ['ডাল', 'Dal', 'lentils']]},
-  {t: 'The hidden "o"', how: 'Every consonant carries a rounded "o" (as in "law"), never "a". At the end of a word it is usually silent: "nam" (name), not "namo".',
+  {t: 'The hidden "o"', how: 'Every consonant carries a rounded "o" (as in British "hot"), never "a". At the end of a word it is usually silent: "nam" (name), not "namo".',
     pairs: [['কথা', 'kotha', 'word, talk'], ['মন', 'mon', 'mind'], ['নাম', 'nam', 'name'], ['বলো', 'bolo', 'say! (familiar)']]},
   {t: 'Nasal vowels', how: 'Let air out through the nose while you say the vowel. There is no n sound after it.',
     pairs: [['কাদা', 'kada', 'mud'], ['কাঁদা', 'kãda', 'to cry'], ['পাঁচ', 'pãch', 'five'], ['চাঁদ', 'chãd', 'moon']]},
@@ -738,7 +738,7 @@ function fmtDue(due, today) {
 
 /* ---------- v2: reading romanization ---------- */
 const ROMAN_GUIDE = [
-  {k: 'o', t: 'o: the round "aw"', how: 'Say it like the o in "law" or "hot". It is the most common vowel in Bangla, hidden inside most consonants. At the end of a word it is usually silent: nam, not "namo".',
+  {k: 'o', t: 'o: the round o', how: 'Say it like the o in British "hot". It is the most common vowel in Bangla, hidden inside most consonants. At the end of a word it is usually silent: nam, not "namo".',
     ex: [['কথা', 'kotha', 'word, talk'], ['মন', 'mon', 'mind'], ['বড়', 'boRo', 'big'], ['নাম', 'nam', 'name']]},
   {k: 'a', t: 'a: the open "ah"', how: 'Always the a of "father", never the a of "cat".',
     ex: [['আমি', 'ami', 'I'], ['চা', 'cha', 'tea'], ['ভালো', 'bhalo', 'good']]},

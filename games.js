@@ -353,6 +353,14 @@ function sceneSvg(c, opts) {
   try { const k = Art.sceneFor ? Art.sceneFor(c.raw || c) : (c.scene || 'talk'); return Art.scene(k, Object.assign({ ask: /\?\s*$/.test(String(c.ro || '')) }, opts || {})) || ''; }
   catch (e) { return `<div class="g-scph" aria-hidden="true">?</div>`; }
 }
+/* a recall question shows a picture only when it is the item's own drawing (not a keyword guess such as the "salam" scene for "Nice to meet you") */
+function ownPic(c) {
+  if (!c || !hasArt()) return false;
+  const k = sceneKey(c), keys = Art.sceneKeys || [];
+  const own = [c.scene, c.raw && c.raw.scene].filter(x => x && keys.includes(x));
+  if (own.includes(k)) return true;
+  try { return !!c.id && Art.sceneFor({ id: c.id }) === k && k !== 'talk'; } catch (e) { return false; }
+}
 function sceneKey(c) { try { return hasArt() && Art.sceneFor ? Art.sceneFor(c.raw || c) : (c.scene || 'talk'); } catch (e) { return c.scene || 'talk'; } }
 /* does the item's picture print the item's own word (e.g. a speech bubble saying "walaikum")? */
 const _shows = new Map();
@@ -454,7 +462,7 @@ Q.meaning_pick = async (stage, c) => {
   const ds = distractors(c, 3, 'bn');
   const opts = shuffle([c, ...ds]); const ci = opts.indexOf(c);
   stage.innerHTML = `<div class="g-q"><p class="g-kind">${KIND.meaning_pick}</p><h2 class="g-prompt">How do you say “${esc(shortEn(c.en))}”?</h2>
-    <div class="g-sceneq sm">${sceneSvg(c)}</div></div>`;
+    ${ownPic(c) ? `<div class="g-sceneq sm">${sceneSvg(c, { nobubble: true })}</div>` : ''}</div>`;
   const ok = await mc(stage.firstChild, '', opts, ci, romOpt, true);
   await feedback(ok, c);
   return [{ id: c.id, ok }];
@@ -463,6 +471,7 @@ Q.meaning_pick = async (stage, c) => {
 Q.scene_pick = async (stage, c) => {
   // a picture that spells out its own word (the "walaikum" speech bubble) gives the answer away: ask by ear instead
   if (sceneShowsWord(c)) return Q.listen_pick(stage, c);
+  if (!ownPic(c)) return Q.meaning_pick(stage, c);
   const k = sceneKey(c);
   // distractors must never share the target's picture (20 and 50 taka would both "fit")
   const ds = distractors(c, 8, 'bn').filter(x => sceneKey(x) !== k).slice(0, 3);
@@ -470,7 +479,7 @@ Q.scene_pick = async (stage, c) => {
   if (ds.length < 3) return Q.meaning_pick(stage, c);
   const opts = shuffle([c, ...ds]); const ci = opts.indexOf(c);
   stage.innerHTML = `<div class="g-q"><p class="g-kind">${KIND.scene_pick}</p><h2 class="g-prompt">Which word fits this picture?</h2>
-    <div class="g-sceneq">${sceneSvg(c)}</div></div>`;
+    <div class="g-sceneq">${sceneSvg(c, { nobubble: true })}</div></div>`;
   const ok = await mc(stage.firstChild, '', opts, ci, romOpt, true);
   await feedback(ok, c);
   return [{ id: c.id, ok }];
@@ -596,7 +605,7 @@ function pronTip(heard, c) {
   if (/[TD]/.test(core)) tip = 'the capital T or D is said with the tongue curled back';
   else if (/(bh|kh|chh|th|dh|ph|gh|jh)/.test(miss)) tip = `the ${(miss.match(/(chh|bh|kh|th|dh|ph|gh|jh)/) || [''])[0]} has a little puff of air after it`;
   else if (/[ãẽĩõũ]/.test(miss)) tip = 'the vowel with ~ goes through your nose';
-  else if (/^o|[^a]o/.test(miss)) tip = 'the o is short, as in "hot"';
+  else if (/^o|[^a]o/.test(miss)) tip = 'the o is short and rounded, as in British "hot"';
   else if (/a/.test(miss)) tip = 'the a is long and open, as in "father"';
   return `Check “${miss}”: ${tip}.`;
 }
@@ -801,7 +810,7 @@ async function runQs(stage, qs, onProg, noGrade) {
 function fits(type, c) {
   if (!c || isBlanky(c)) return type === 'listen_pick' || type === 'meaning_pick' ? !isBlanky(c) : false;
   if (type === 'complete' || type === 'build') { const s = sentenceOf(c); return !!(s && s.rt); }
-  if (type === 'scene_pick') return !sceneShowsWord(c);
+  if (type === 'scene_pick') return !sceneShowsWord(c) && ownPic(c);
   return true;
 }
 /* make a mixed question plan from items */
@@ -1094,7 +1103,6 @@ function render() {
     el.innerHTML = `<div class="g-root">
       <div class="g-hero">${stallSvg({ time: 'night', lamps, customer: null, state: 'idle', steam: false })}</div>
       <div class="g-wrap"><div class="g-card g-closed g-today">
-        <div class="g-chips" style="justify-content:center"><span class="g-chip ok">Done for today</span></div>
         <h2 class="g-title">${allDone ? 'All 30 days done. You ran the stall!' : 'Done for today. Great work!'}</h2>
         <p class="g-intro" style="margin:0 auto 12px">${allDone ? 'Next step: learning to read Bangla script (see Learn More). Keep your lamps lit with a few minutes of review a day.' : next ? `Tomorrow: ${esc(custName(next.customer))} comes by for “${esc(next.title)}”. Want more today? Play below or chat with Didi.` : 'Come back tomorrow for the next customer.'}</p>
         ${weekHtml().replace('class="g-week"', 'class="g-week" style="justify-content:center"')}
@@ -1389,7 +1397,8 @@ async function lessonPage(rt, pg, i, n, ep, st) {
       <div class="g-row" style="justify-content:flex-start;margin-top:0"><button type="button" class="a-btn small g-playall">Play all</button><button type="button" class="a-btn small ghost g-nextline">Show next line</button></div>
       <div class="g-dlg">${lines.map((l, k) => `<div class="g-dl${l.who === 'you' ? ' me' : ''}" data-k="${k}" hidden><span class="g-dav">${avatarSvg(l.who)}</span><div class="g-dbub"><small>${esc(l.who === 'you' ? 'You' : custName(l.who))}</small>${lineHtml(l)}</div>${spk(l.bn || l.ro, spkO(l))}</div>`).join('')}</div></div>`;
     let shown = 0;
-    const show = async k => { const d = S.querySelector(`.g-dl[data-k="${k}"]`); if (!d) return; d.hidden = false; d.classList.add('g-q'); shown = Math.max(shown, k + 1); try { d.scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' }); } catch (e) {} await say(lines[k].bn || lines[k].ro); };
+    const nextBtn = S.querySelector('.g-nextline');
+    const show = async k => { const d = S.querySelector(`.g-dl[data-k="${k}"]`); if (!d) return; d.hidden = false; d.classList.add('g-q'); shown = Math.max(shown, k + 1); if (shown >= lines.length && nextBtn) { nextBtn.hidden = true; nextBtn.style.display = 'none'; } try { d.scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' }); } catch (e) {} await say(lines[k].bn || lines[k].ro); };
     S.querySelector('.g-nextline').onclick = () => { if (shown < lines.length) show(shown); };
     let playing = false;
     S.querySelector('.g-playall').onclick = async () => { if (playing) return; playing = true; for (let k = 0; k < lines.length && alive(rt); k++) { await show(k); await sleep(500); } playing = false; };
@@ -1412,7 +1421,10 @@ async function lessonPage(rt, pg, i, n, ep, st) {
       box.hidden = false; showBtn.hidden = true; showBtn.style.display = 'none';
       box.className = 'g-tryans ' + (ok === 'yes' ? 'ok' : ok ? 'bad' : '');
       const lead = ok === 'yes' ? 'Yes! That’s it.' : ok === 'close' ? 'Close. Here’s how to say it:' : ok === 'no' ? 'Not quite. Here’s how to say it:' : 'Here’s how to say it:';
-      box.innerHTML = `<b>${lead}</b><div class="g-ex" style="justify-content:center">${spk(ans.bn || ans.ro, spkO(ans))}<div>${lineHtml(ans)}</div></div>`;
+      // accepted, but the lesson's point was missed (valo for bhalo, bil for bilTa): one gentle note
+      let gentle = '';
+      if (ok === 'yes' && typed && String(typed).toLowerCase().replace(/[^a-z]/g, '') !== String(ans.ro || '').toLowerCase().replace(/[^a-z]/g, '')) { try { gentle = (App().lenientNote && App().lenientNote(ans.ro, typed, false)) || (typedSpoken && App().soundHint ? App().soundHint(ans.ro, typed) : ''); } catch (e) {} }
+      box.innerHTML = `<b>${lead}</b><div class="g-ex" style="justify-content:center">${spk(ans.bn || ans.ro, spkO(ans))}<div>${lineHtml(ans)}</div></div>${gentle ? `<p class="g-note g-gentle" style="margin:6px 0 0">${esc(gentle)}</p>` : ''}`;
       const lv = S.querySelector('.g-trylive'); if (lv) lv.textContent = `${lead} ${ans.ro || ''}${ans.en ? ', ' + ans.en : ''}`;
       say(ans.bn || ans.ro, spkO(ans)); if (ok === 'yes') said = true;
     };
@@ -1423,8 +1435,10 @@ async function lessonPage(rt, pg, i, n, ep, st) {
         .reduce((m, t) => Math.max(m, 1 - lev(a, t) / Math.max(a.length, t.length)), 0);
       return best >= .55 ? 'close' : 'no';
     };
+    let typed = '', typedSpoken = false;
     const check = (v, spoken) => {
       if (!v) { out.textContent = 'Type your answer first, or tap “Show me the answer”.'; inp.focus(); return; }
+      typed = v; typedSpoken = !!spoken;
       out.textContent = spoken ? `You said: “${v}”` : `You wrote: “${v}”`;
       reveal(grade3(v));
     };
@@ -1559,8 +1573,8 @@ async function runStory(ep) {
       const sk = rt.stage.querySelector('.g-skip'); if (sk) { sk.hidden = true; if (sk.parentNode) sk.parentNode.hidden = true; }
       st.story = true; st.served = true; saveDay(ep, st);
       try { App().celebrate && App().celebrate(); } catch (e) {}
-      box.insertAdjacentHTML('afterend', `<div class="g-won"><b style="font-family:var(--head);font-size:22px">Mission complete!</b><p style="margin:4px 0 0">You served ${esc(custName(ep.customer))} in Bangla.</p></div>`);
-      setFoot('ok', `<div><b>Mission complete!</b><span class="g-en">${esc(custName(ep.customer))} leaves happy. Next: light the lamps.</span></div>`, 'Next: Light the lamps').then(res);
+      // one "Mission complete!" (in the footer), not a second banner above it
+      setFoot('ok', `<div><b>Mission complete!</b><span class="g-en">You served ${esc(custName(ep.customer))} in Bangla. Next: light the lamps.</span></div>`, 'Next: Light the lamps').then(res);
     };
     const live = !!(window.claude && typeof window.claude.use === 'function');
     if (!live && scriptedServe(box, ep, rt, goal)) {
@@ -1594,8 +1608,10 @@ function scriptedServe(box, ep, rt, goal) {
   const lines = storyLines(ep);
   const turns = []; lines.forEach((l, k) => { if (l.who === 'you' && (l.ro || l.bn)) turns.push(k); });
   if (!turns.length) return false;
-  const pool = POOL().filter(c => c && c.ro && !isBlanky(c) && (c.lv || 0) <= Math.max(1, ep.level || 0)).map(c => ({ ro: c.ro, bn: c.bn, en: shortEn(c.en) }));
-  box.innerHTML = `<div class="g-card g-scripted"><p class="g-note" style="text-align:left;margin:0 0 10px">Live chat with ${esc(custName(ep.customer))} works inside claude.ai. Here, pick what you would say, then say it out loud.</p><div class="g-slog"></div><div class="g-sq"></div></div>`;
+  // wrong options come only from days the learner has reached (no "chhoy" on day 2)
+  const met = []; (window.EPISODES || []).filter(e => e.day <= ep.day).forEach(e => { try { todaysItems(e).forEach(x => met.push(x)); } catch (err) {} });
+  const pool = met.map(clean).filter(c => c && c.ro && !isBlanky(c)).map(c => ({ ro: c.ro, bn: c.bn, en: shortEn(c.en) }));
+  box.innerHTML = `<div class="g-card g-scripted"><p class="g-note" style="text-align:left;margin:0 0 10px">Live chat with ${esc(custName(ep.customer))} works inside claude.ai.</p><div class="g-slog"></div><div class="g-sq"></div></div>`;
   const log = box.querySelector('.g-slog'), q = box.querySelector('.g-sq');
   const bubble = (l, me) => `<div class="g-dl${me ? ' me' : ''}"><span class="g-dav">${avatarSvg(me ? 'you' : (l.who || ep.customer))}</span><div class="g-dbub"><small>${esc(me ? 'You' : custName(l.who || ep.customer))}</small>${lineHtml(l)}</div>${spk(l.bn || l.ro, (me ? spkO({ ro: l.ro }) : spkO(l, ep.customer)))}</div>`;
   let k = 0, ti = 0;
@@ -1834,5 +1850,5 @@ injectCss = function () { _inj(); if (!document.getElementById('g-css2')) { cons
 Games.dayState = ep => dayState(ep || null);
 Games.saveDay = saveDay;
 /* internals exposed for testing */
-Games._t = { soundKey, pronTip, clean, graphemes, sentenceOf, sayScore, plan, Q, reviewItems, syllables, lessonFor, fuzzyOk, normRo, lineScene, weekHtml, sceneShowsWord, sceneKey, fits, dayState, saveDay, scriptedMission };
+Games._t = { ownPic, soundKey, pronTip, clean, graphemes, sentenceOf, sayScore, plan, Q, reviewItems, syllables, lessonFor, fuzzyOk, normRo, lineScene, weekHtml, sceneShowsWord, sceneKey, fits, dayState, saveDay, scriptedMission };
 })();

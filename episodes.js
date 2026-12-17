@@ -298,7 +298,7 @@ const E=[
 
 {day:18,level:3,boss:false,title:'Exam results',customer:'rina',time:'morning',theme:'past tense, telling the time',
  intro:'Rina comes running down the lane, waving her phone. The results are out.',
- mission:'Rina passed! Ask what she did yesterday, tell her what you did, and ask what time her celebration starts.',
+ mission:'Rina passed! Ask what she did yesterday, tell her what you did, and ask what time her celebration starts (koyTay? = at what time?).',
  greeting:L('আমি পাস করেছি!','ami pash korechhi!','I passed!'),
  items:[
   it('আমি পাস করেছি','ami pash korechhi','I passed','happy'),
@@ -312,7 +312,7 @@ const E=[
  letters:['ত্র','প্র','শ্র'],
  akkhor:L('ত্রিশ','trish','thirty'),
  cliff:'Rina says the student union is starting a petition to save your stall. Hundreds have signed already.',
- didi_note:'Past tense: korlam (I did), korlen (you did, polite). "kal" can mean yesterday or tomorrow; context tells.'},
+ didi_note:'Past tense: korlam (I did), korlen (you did, polite). "kal" can mean yesterday or tomorrow; context tells. koyTa baje? = what time is it?; koyTay? = at what time?'},
 
 {day:19,level:3,boss:false,title:'A long day',customer:'nusrat',time:'evening',theme:'feeling unwell, busy, care',
  intro:'Nusrat comes by after work, rubbing her temples. Her boss kept her late again.',
@@ -379,7 +379,7 @@ const E=[
  didi_note:'Future tense ends in -bo for I: jabo (I will go), korbo (I will do), khabo (I will eat).'},
 
 {day:23,level:4,boss:false,title:'Shopping for the fair',customer:'babul',time:'afternoon',theme:'needs, but, then',
- intro:'Babul has hilsa fish on ice and knows exactly what the New Year table needs. He also knows exactly how much to charge.',
+ intro:'Today Babul is minding his cousin\'s fish stall in the bazar, with hilsa on ice. He knows exactly what the New Year table needs, and exactly how much a kilo of hilsa costs.',
  mission:'Buy festival food from Babul: say what you need, react to the price, bargain, and close the deal using "tahole".',
  greeting:L('মেলার জন্য কী কী লাগবে?','melar jonno ki ki lagbe?','What do you need for the fair?'),
  items:[
@@ -388,7 +388,7 @@ const E=[
   it('পান্তা ভাত','panta bhat','soaked rice (a New Year dish)','rice'),
   it('জন্য','jonno','for','give',{ref:'small34',ex:['এটা মেলার জন্য।','eTa melar jonno.','This is for the fair.']}),
   it('কিন্তু','kintu','but','think',{ref:'small10',ex:['ইলিশ ভালো, কিন্তু দাম বেশি।','ilish bhalo, kintu dam beshi.','Hilsa is good, but expensive.']}),
-  it('একশো টাকা','aeksho Taka','one hundred Taka','money',{ref:'num29'}),
+  it('হাজার টাকা','hajar Taka','one thousand Taka','money',{ref:'num30',ex:['বারোশো টাকা কেজি।','barosho Taka keji.','1,200 Taka a kilo.']}),
   it('তাহলে','tahole','then, in that case','ok',{ref:'small12',ex:['তাহলে আমি এটা নেবো।',"tahole ami eTa nebo.","Then I'll take this."]}),
  ],
  letters:['দ্দ','ত্ত'],

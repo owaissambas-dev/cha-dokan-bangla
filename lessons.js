@@ -8,9 +8,9 @@ window.LESSONS = [
 /* ---------------- L0 ---------------- */
 { day: 1, title: 'Reading romanized Bangla, and saying hello', goal: 'By the end you can read our romanized spelling and greet someone the Bangladeshi way.', minutes: 6, cards: [
   { type: 'intro', text: 'For the next 30 days you will learn Bangla by ear, written in English letters (romanized). That way you can start speaking today. The Bangla alphabet comes after day 30.' },
-  { type: 'tip', title: 'Reading our spelling: vowels', text: '"o" is the short o in "hot". "a" is the long a in "father". Tap to hear.', examples: [x('কেমন', 'kemon', 'how'), x('ভালো', 'bhalo', 'good, fine'), x('আমি', 'ami', 'I'), x('নাম', 'nam', 'name')] },
+  { type: 'tip', title: 'Reading our spelling: vowels', text: '"o" is the o in British "hot". "a" is the long a in "father". Tap to hear.', examples: [x('কেমন', 'kemon', 'how'), x('ভালো', 'bhalo', 'good, fine'), x('আমি', 'ami', 'I'), x('নাম', 'nam', 'name')] },
   { type: 'tip', title: 'An "h" means a puff of air', text: 'bh, kh, chh, th, dh: say the first letter with a little breath after it. bhalo is b + breath, never "valo".', examples: [x('ভালো', 'bhalo', 'good, fine'), x('খান', 'khan', 'eat (polite)'), x('আছি', 'achhi', 'I am (doing)')] },
-  { type: 'tip', title: 'Capital T and D, and the tilde', text: 'A capital T or D: curl the tongue back (Taka). Small t and d touch the teeth (tumi, din). A tilde (ã) means say the vowel through your nose.', examples: [x('টাকা', 'Taka', 'money (taka)'), x('তুমি', 'tumi', 'you (friendly)'), x('হ্যাঁ', 'hã', 'yes')] },
+  { type: 'tip', title: 'Capital T and D, and the tilde', text: 'A capital T or D: curl the tongue back (Taka). Small t and d touch the teeth (tumi, din). A tilde (ã) means say the vowel through your nose. Names start with a capital letter (Rahim, Dhaka); inside words, capitals mean curled sounds.', examples: [x('টাকা', 'Taka', 'money (taka)'), x('তুমি', 'tumi', 'you (friendly)'), x('হ্যাঁ', 'hã', 'yes')] },
   { type: 'vocab', items: ids(1, 6) },
   { type: 'culture', title: 'Many faiths, one neighbourhood', text: 'About nine in ten people in Bangladesh are Muslim, and Hindu, Buddhist, Christian and indigenous communities live here too. So greetings, festivals and food customs vary from family to family, and these culture cards point out the differences as you go.', sources: [{ name: 'Wikipedia: Religion in Bangladesh (2022 census, Bangladesh Bureau of Statistics)', url: 'https://en.wikipedia.org/wiki/Religion_in_Bangladesh' }, { name: 'Banglapedia: Customs and Traditions', url: 'https://en.banglapedia.org/index.php/Customs_and_Traditions' }] },
   { type: 'grammar', title: 'No word for "am" or "is"', text: 'In Bangla you simply drop "am / is / are" in short sentences: "ami bhalo" is literally "I fine", and it is a perfect sentence. To say how you are doing, Bangla adds achhi ("I am, I\'m doing"): bhalo achhi = I\'m doing well. Asking someone else uses achhen: kemon achhen?', pattern: 'ami + bhalo  =  I (am) fine', examples: [x('আমি ভালো।', 'ami bhalo.', 'I am fine.'), x('চা ভালো।', 'cha bhalo.', 'The tea is good.'), x('ভালো আছি।', 'bhalo achhi.', "I'm doing well.")] },
@@ -306,12 +306,15 @@ window.LESSONS = [
   { type: 'grammar', title: 'Simple past: -lam / -len', text: 'For finished events (yesterday, last week), use -lam (I) and -len (you, polite). Some verbs change: jai → gelam (I went).', pattern: 'ami + [verb]-lam', examples: [x('আমি পড়লাম।', 'ami poRlam.', 'I studied.'), x('গতকাল আমি বাজারে গেলাম।', 'gotokal ami bajare gelam.', 'Yesterday I went to the market.'), x('গতকাল কী করলেন?', 'gotokal ki korlen?', 'What did you do yesterday?')] },
   { type: 'compare', title: 'Two pasts', rows: [
     { a: x('আমি পাস করেছি', 'ami pash korechhi', 'I have passed'), b: x('আমি পড়লাম', 'ami poRlam', 'I studied'), note: '-echhi = just happened / has; -lam = finished story.' },
-    { a: x('কয়টা বাজে?', 'koyTa baje?', 'what time is it?'), b: x('পাঁচটা বাজে', 'pãchTa baje', "it's five o'clock"), note: 'number-Ta + baje.' } ] },
+    { a: x('কয়টা বাজে?', 'koyTa baje?', 'what time is it?'), b: x('পাঁচটা বাজে', 'pãchTa baje', "it's five o'clock"), note: 'number-Ta + baje.' },
+    { a: x('কয়টায়?', 'koyTay?', 'at what time?'), b: x('ছয়টায়', 'chhoyTay', 'at six'), note: '-Tay = at ... o\'clock. Use koyTay? to ask when something starts.' } ] },
   { type: 'dialogue', title: 'Exam results', lines: [
     l('rina', 'আমি পাস করেছি!', 'ami pash korechhi!', 'I passed!'),
     l('you', 'অভিনন্দন! গতকাল কী করলেন?', 'obhinondon! gotokal ki korlen?', 'Congratulations! What did you do yesterday?'),
-    l('rina', 'সারাদিন পড়লাম! পার্টি সন্ধ্যায়। আসবেন?', 'sharadin poRlam! parTi shondhay. ashben?', 'I studied all day! The party is in the evening. Will you come?'),
-    l('you', 'অবশ্যই! কয়টা বাজে? ... পাঁচটা বাজে। কাল দেখা হবে!', 'oboshshoi! koyTa baje? ... pãchTa baje. kal dekha hobe!', "Of course! What time is it? ... It's five. See you tomorrow!") ] },
+    l('rina', 'সারাদিন পড়লাম! পার্টি কাল সন্ধ্যায়। আসবেন?', 'sharadin poRlam! parTi kal shondhay. ashben?', 'I studied all day! The party is tomorrow evening. Will you come?'),
+    l('you', 'অবশ্যই! কয়টায়?', 'oboshshoi! koyTay?', 'Of course! At what time?'),
+    l('rina', 'ছয়টায়।', 'chhoyTay.', 'At six.'),
+    l('you', 'ঠিক আছে। কাল দেখা হবে!', 'Thik achhe. kal dekha hobe!', 'OK. See you tomorrow!') ] },
   { type: 'tip', text: '"kal" means both yesterday and tomorrow. The verb tense tells you which. "gotokal" is only yesterday.' },
   { type: 'try', prompt: 'Ask: What did you do yesterday?', answer: x('গতকাল কী করলেন?', 'gotokal ki korlen?', 'What did you do yesterday?'), accept: ['gotokal ki korlen', 'gotokal ki korechhen', 'kal ki korlen', 'gotokal ki korlen apni'] },
   { type: 'try', prompt: 'Ask what time it is.', answer: x('কয়টা বাজে?', 'koyTa baje?', 'What time is it?'), accept: ['koyta baje', 'koyTa baje', 'koita baje', 'kotay baje'] } ] },
@@ -394,9 +397,9 @@ window.LESSONS = [
   { type: 'dialogue', title: 'Shopping for the fair', lines: [
     l('babul', 'মেলার জন্য কী কী লাগবে?', 'melar jonno ki ki lagbe?', 'What do you need for the fair?'),
     l('you', 'আমার ইলিশ মাছ লাগবে। দাম কত?', 'amar ilish machh lagbe. dam koto?', 'I need hilsa fish. How much?'),
-    l('babul', 'একশো টাকা।', 'aeksho Taka.', 'One hundred Taka.'),
-    l('you', 'ইলিশ ভালো, কিন্তু দাম বেশি। আশি?', 'ilish bhalo, kintu dam beshi. ashi?', 'Hilsa is good, but expensive. Eighty?'),
-    l('babul', 'নব্বই।', 'nobboi.', 'Ninety.'),
+    l('babul', 'বারোশো টাকা কেজি।', 'barosho Taka keji.', '1,200 Taka a kilo.'),
+    l('you', 'ইলিশ ভালো, কিন্তু দাম বেশি। হাজার?', 'ilish bhalo, kintu dam beshi. hajar?', 'Hilsa is good, but expensive. A thousand?'),
+    l('babul', 'এগারোশো।', 'egarosho.', '1,100.'),
     l('you', 'তাহলে ঠিক আছে।', 'tahole Thik achhe.', 'Then OK.') ] },
   { type: 'tip', text: 'Ilish (hilsa) is Bangladesh\'s national fish. Panta bhat with fried ilish is the classic Pohela Boishakh breakfast.' },
   { type: 'try', prompt: 'Say: I need fish.', answer: x('আমার মাছ লাগবে', 'amar machh lagbe', 'I need fish'), accept: ['amar machh lagbe', 'amar mach lagbe', 'amar maach lagbe', 'amar ilish lagbe'] },

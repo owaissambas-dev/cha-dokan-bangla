@@ -885,6 +885,8 @@ function scene(key,o={}){const k=SC[key]?key:'talk';const [bg,f]=SC[k];
   CAST=o.cast&&o.cast.length?{list:o.cast.filter(Boolean),m:{},n:0}:null;let inner;try{inner=f();}finally{CAST=null;}
   // a question gets a small '?' bubble so it never shares a picture with its answer
   if(o.ask&&!/>\?</.test(inner))inner+=bubble(26,26,26,24,T(0,7,'?',18,'#e8417a'),'r','ar-pop',.6);
+  // recall questions: {nobubble:true} drops written words (speech-bubble text such as "salam") so the picture never spells the answer
+  if(o.nobubble)inner=inner.replace(/<text\b[^>]*>([\s\S]*?)<\/text>/g,(m,t)=>/[A-Za-z\u0980-\u09ff]{2}/.test(t.replace(/<[^>]+>/g,''))?'':m);
   return wrap(bg,inner);}
 // lesson words that would otherwise share a picture with another word of the same (or the next) day get their own scene
 const BYID={d8_2:'black_tea',d8_3:'no_sugar',d9_5:'pay',d10_7:'biscuits',d19_2:'headache',d19_5:'doctor',d19_7:'take_care',d20_6:'because',

@@ -516,7 +516,7 @@ const STEP_ORDER = [['lesson', 'Lesson'], ['practice', 'Practice'], ['akkhor', '
 function nextStepName() {
   if (stepLabel) return stepLabel;
   if (P.episodesDone.length >= 30) return 'challenge complete';
-  if (episodeDoneToday() && !P.settings.multi) return 'done for today';
+  if (episodeDoneToday() && !P.settings.multi) return 'done';
   const ep = (window.EPISODES || [])[currentDay() - 1];
   // games.js owns the day state: ask it first (it may keep state in memory when storage is blocked), else read its key ('g2-day-<day>-<date>')
   let st = null;
@@ -649,7 +649,7 @@ function soundCheck(expectedRo, heard) {
     if (/[ãẽĩõũ]/.test(e) && isBn && !/[ãẽĩõũ]/.test(best)) return R('In “' + e + '”, the vowel with ~ goes through the nose.', e);
     // short rounded o (English "a" or "oh" heard instead)
     const oi = el.indexOf('o');
-    if (oi >= 0 && !/o[iu]/.test(el) && !/o/.test(hl) && /a|u/.test(hl)) return R('In “' + e + '”, the o is short and rounded, as in "hot".', e);
+    if (oi >= 0 && !/o[iu]/.test(el) && !/o/.test(hl) && /a|u/.test(hl)) return R('In “' + e + '”, the o is short and rounded, as in British "hot".', e);
     // long open a heard as English "ay"/"ey"
     if (/a/.test(el) && !/a/.test(hl) && /ey|ay|e/.test(hl) && !/e/.test(el)) return R('In “' + e + '”, a is open, as in "father".', e);
   }
@@ -984,12 +984,116 @@ function bnWordFor(line, w) {
 }
 const fmtLine = x => 'RO: ' + x.ro + '\nBN: ' + x.bn + '\nEN: ' + x.en;
 
+/* ---------- offline answer lists: every taught answer to a set question, plus normalised spellings ---------- */
+const OFF_CORE = { 'assalamu alaikum! apni kemon achhen?': ['kemon achhen'], 'apnar nam ki?': ['nam ki'], 'apnar baRi kothay?': ['bari kothay'], 'cha khaben?': ['cha khaben'],
+  'chini lagbe?': ['chini lagbe'], 'apni ki bangla bolen?': ['bangla bolen'], 'abar dekha hobe!': ['abar dekha hobe', 'khoda hafez'] };
+/* extra short answers the lessons teach for a question (bare "bhalo" is a full answer to kemon achhen) */
+const OFF_EXTRA = { 'assalamu alaikum! apni kemon achhen?': ['bhalo', 'ami bhalo', 'bhalo achhi', 'ami bhalo achhi', 'bhalo achhi. apni?', 'ami bhalo. apni?', 'bhalo. apni?', 'alhamdulillah, bhalo', 'alhamdulillah, bhalo achhi', 'alhamdulillah, ami bhalo achhi', 'walaikum assalam. bhalo achhi', 'walaikum assalam. ami bhalo achhi', 'bhalo achhi. apni kemon achhen?', 'khub bhalo', 'onek bhalo'],
+  'cha khaben?': ['hã', 'hã, khabo', 'khabo', 'hã, din', 'hã, cha din', 'na', 'na, dhonnobad', 'na, thak'], 'chini lagbe?': ['hã', 'hã, lagbe', 'lagbe', 'ekTu', 'na', 'na, lagbe na', 'lagbe na'],
+  'apni ki bangla bolen?': ['ekTu ekTu', 'ekTu ekTu bangla boli', 'hã, ekTu ekTu', 'ami ekTu bangla boli'], 'abar dekha hobe!': ['abar dekha hobe', 'khoda hafez', 'allah hafez', 'accha, abar dekha hobe'] };
+/* spelling-level normal form: case, accents, punctuation, doubled letters and the usual learner spellings (valo, achi, ki/kee) fold together */
+const offNorm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z\s]/g, ' ')
+  .replace(/\bv/g, 'bh').replace(/w/g, 'o').replace(/y/g, 'i').replace(/ee/g, 'i').replace(/oo/g, 'u').replace(/([a-z])\1+/g, '$1').replace(/\s+/g, ' ').trim();
+const offKey = s => offNorm(s).replace(/ /g, '');
+const plainKey = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z]/g, '');
+const offCache = new Map();
+function offAccepts(q) {
+  if (offCache.has(q)) return offCache.get(q);
+  const out = [], seen = new Set();
+  const add = (ro, bn, en, canon) => { if (!ro || blankRo(ro)) { if (ro && !seen.has(ro)) { seen.add(ro); out.push({ ro, bn: bn || '', en: en || '' }); } return; } const k = offKey(ro); if (!k || seen.has(k)) return; seen.add(k); out.push(canon && offKey(canon.ro) !== k ? { ro, bn: bn || '', en: en || '', canon } : { ro, bn: bn || '', en: en || '' }); };
+  (q.a || []).forEach(x => add(x.ro, x.bn, x.en));
+  const cores = (OFF_CORE[q.q.ro] || []).map(offNorm);
+  const hasCore = s => { const n = offNorm(s); return cores.some(c => (' ' + n + ' ').includes(' ' + c + ' ')); };
+  const nearA = s => (q.a || []).some(a => !blankRo(a.ro) && simK(offKey(a.ro), offKey(s)) >= 0.8);
+  (OFF_EXTRA[q.q.ro] || []).forEach(ro => { const it = ITEMS.find(x => x.ro && offKey(x.ro) === offKey(ro)); add(ro, it && it.bn, it && it.en); });
+  if (cores.length) {
+    (window.LESSONS || []).forEach(ls => (ls.cards || []).forEach(c => {
+      if (c.type === 'dialogue') (c.lines || []).forEach((ln, i) => {
+        const nx = c.lines[i + 1];
+        if (nx && nx.who !== ln.who && hasCore(ln.ro)) add(nx.ro, nx.bn, nx.en);
+      });
+      if (c.type === 'try' && c.answer && ((c.prompt && hasCore(String(c.prompt).match(/"([^"]+)"/) ? String(c.prompt).match(/"([^"]+)"/)[1] : '')) || nearA(c.answer.ro))) {
+        add(c.answer.ro, c.answer.bn, c.answer.en); (c.accept || []).forEach(a => add(a, c.answer.bn, c.answer.en, c.answer));
+      }
+    }));
+    (window.EPISODES || []).forEach(ep => (ep.items || []).forEach(it => [it, it.ex].forEach(x => { if (x && x.ro && (nearA(x.ro) || out.some(o => offKey(o.ro) === offKey(x.ro)))) add(x.ro, x.bn, x.en); })));
+  }
+  offCache.set(q, out);
+  return out;
+}
+/* judge a typed / spoken answer against a question's accept list.
+   -> { st: 'exact' | 'close' | 'part' | 'no', best, score } */
+function offJudge(q, text) {
+  const acc = q.rep ? q.a : offAccepts(q);
+  const rt = /[\u0980-\u09ff]/.test(text) ? bnToRo(text) : text, tk = offKey(rt), tn = ' ' + offNorm(rt) + ' ';
+  let best = acc[0], bs = 0;
+  for (const a of acc) {
+    if (blankRo(a.ro)) {
+      const pre = offNorm(a.ro.split(/\.\.\.|…|_{2,}/)[0]);
+      if (pre && tn.trim().startsWith(pre) && tn.trim().length > pre.length) return { st: 'exact', best: a, score: 1 };
+    } else {
+      // a listed learner spelling ("valo achi apni") is accepted, but judged against the proper line so the note can teach the point
+      if (offKey(a.ro) === tk) return a.canon || plainKey(a.ro) !== plainKey(rt) ? { st: 'close', best: a.canon || a, score: 0.9 } : { st: 'exact', best: a, score: 1 };
+      // a whole taught answer inside a longer message ("ami bhalo achhi, apni kemon achhen?") is fine too
+      if (offNorm(a.ro).split(' ').length >= 2 && tn.includes(' ' + offNorm(a.ro) + ' ')) return { st: 'exact', best: a, score: 1 };
+    }
+    const sc = Math.max(answerScore(a, text), blankRo(a.ro) ? 0 : simK(offKey(a.ro), tk));
+    if (sc > bs) { bs = sc; best = a.canon || a; }
+  }
+  if (bs < 0.68 && !q.rep) {
+    // not accepted: advise against the question's main taught answers, not a stray variant
+    let b2 = 0; (q.a || []).forEach(a => { const sc = Math.max(answerScore(a, text), blankRo(a.ro) ? 0 : simK(offKey(a.ro), tk)); if (sc > b2) { b2 = sc; best = a; } });
+  }
+  return { st: bs >= 0.68 ? 'close' : bs >= 0.42 ? 'part' : 'no', best, score: bs };
+}
+/* one specific piece of advice for a near miss: the first expected word the learner didn't write */
+function offAdvice(target, text) {
+  const exp = roWords(blankRo(target.ro) ? target.ro.split(/\.\.\.|…|_{2,}/)[0] : target.ro);
+  const got = roWords(/[\u0980-\u09ff]/.test(text) ? bnToRo(text) : text);
+  for (const e of exp) {
+    const ek = offKey(e);
+    if (got.some(g => offKey(g) === ek)) continue;
+    let near = '', ns = 0; got.forEach(g => { const s = simK(skey(e), skey(g)); if (s > ns) { ns = s; near = g; } });
+    if (near && ns >= 0.5) {
+      const tip = soundHint(e, near);
+      return 'You wrote “' + near + '”; Didi expects “' + e + '”.' + (tip ? ' ' + tip.replace(/^In “[^”]+”, /, '').replace(/^./, c => c.toUpperCase()) : '');
+    }
+    return 'Add “' + e + '”. The whole answer: “' + target.ro + '”';
+  }
+  return '';
+}
+/* gentle note when a fuzzy-accepted answer missed the lesson's point (v for bh, a dropped -Ta, a missing h puff) */
+const x_the = en => (String(en).match(/^the (\w+)/i) || [, ''])[1].toLowerCase();
+function lenientNote(target, text, generic) {
+  const exp = roWords(target), got = roWords(/[\u0980-\u09ff]/.test(text) ? bnToRo(text) : text).map(w => w.toLowerCase());
+  for (const e of exp) {
+    const el = e.toLowerCase();
+    if (got.includes(el)) continue;
+    if (/^bh/.test(el) && got.some(g => g === 'v' + el.slice(2) || g === 'b' + el.slice(2))) return 'bh, not ' + (got.find(g => g === 'v' + el.slice(2)) ? 'v' : 'plain b') + ': a puff of air (' + e + ').';
+    if (/Ta$/.test(e) && e.length > 3 && got.includes(el.slice(0, -2))) { const base = e.slice(0, -2), w = ITEMS.find(x => x.ro && x.ro.toLowerCase() === base.toLowerCase());
+      const ph = w ? null : ITEMS.find(x => x.ro && roWords(x.ro).includes(e) && /^the \w+/i.test(x.en || ''));
+      return e + ' = the ' + (w ? String(w.en).split(/[,;(/]/)[0].trim() : ph ? x_the(ph.en) : base) + ' (keep the -Ta).'; }
+    if (/chh/.test(el) && got.includes(el.replace('chh', 'ch'))) return 'chh, not ch: ' + e + ' has a puff of air.';
+    const asp = el.match(/(kh|th|dh|gh|jh|ph)/);
+    if (asp && got.includes(el.replace(asp[1], asp[1][0]))) return asp[1] + ', not ' + asp[1][0] + ': a puff of air (' + e + ').';
+  }
+  // otherwise name the first word that was a little off ("ache" for achhi)
+  if (generic !== false) for (const e of exp) {
+    const ek = offKey(e); if (got.some(g => offKey(g) === ek)) continue;
+    let near = '', ns = 0; got.forEach(g => { const s = simK(skey(e), skey(g)); if (s > ns) { ns = s; near = g; } });
+    if (near && ns >= 0.5) return 'Small fix: ' + e + ', not ' + near + '.';
+  }
+  return '';
+}
+
 /* ---------- Didi: chat component ---------- */
 const sessions = {};
 /* live Didi failures this visit: after 2 in a row the chat switches to offline practice until the page reloads */
 let didiFails = 0, didiOffline = false;
 const SPOKEN = '[spoken] ';
 const CMDS = /^(eng|slow|again|hint|level up|level down)$/i;
+/* what the learner's bubble shows when they tap a help chip (the command word still goes to Didi) */
+const CHIP_TXT = { eng: 'English, please', slow: 'Slower, please', again: 'Say it again, please', hint: 'Hint, please' };
 function sessionKey(o) { return [o.mode, o.scenario || '', o.episode ? o.episode.day : ''].join('|'); }
 function createChat(host, opts) {
   opts = Object.assign({ mode: 'free' }, opts || {});
@@ -1007,6 +1111,7 @@ function createChat(host, opts) {
     '<form class="a-input"><textarea rows="1" placeholder="Or type: ami bhalo achhi…" aria-label="Your message"></textarea>' +
     '<button type="submit" class="a-round" aria-label="Send" title="Send">' + ICON.send + '</button></form>';
   host.appendChild(root);
+  { const dd = root.closest('.a-didi'); if (dd) dd.classList.remove('a-talking'); }
   const log = root.querySelector('.a-log'), ta = root.querySelector('textarea'), form = root.querySelector('form'),
     mic = root.querySelector('.a-mic'), talk = root.querySelector('.a-talk'), noVoice = root.querySelector('.a-novoice'),
     heard = root.querySelector('.a-heard'), talkLab = root.querySelector('.a-talklab'), escBar = root.querySelector('.a-esc');
@@ -1014,19 +1119,21 @@ function createChat(host, opts) {
 
   const noHints = opts.mode === 'boss';
   const chips = noHints ? ['slow', 'again'] : ['eng', 'slow', 'again', 'hint'];
-  const chipLabel = { eng: ['eng', ' · explain in English'], slow: ['slow', ' · simpler'], again: ['again', ' · say it another way'], hint: ['hint', ''] };
+  const chipLabel = { eng: ['English', ' · explain it'], slow: ['Slower', ' · simpler words'], again: ['Say again', ' · another way'], hint: ['Hint', ''] };
   // the long half of each label hides on narrow phones (styles.css .a-esc .lg) so the chips stay one row
   escBar.innerHTML = chips.map(c => '<button type="button" class="a-chip" data-c="' + c + '" title="' + esc(chipLabel[c].join('')) + '">' + esc(chipLabel[c][0]) + (chipLabel[c][1] ? '<span class="lg">' + esc(chipLabel[c][1]) + '</span>' : '') + (c === 'hint' && opts.mode === 'stall' ? ' (' + S.hints + ' left)' : '') + '</button>').join('');
   escBar.addEventListener('click', e => {
     const b = e.target.closest('[data-c]'); if (!b || busy) return;
     const c = b.dataset.c;
-    if (c === 'hint' && opts.mode === 'stall') { if (S.hints <= 0) { toast('No hints left in this scene. Try eng or slow.'); return; } S.hints--; b.textContent = 'hint (' + S.hints + ' left)'; }
+    if (c === 'hint' && opts.mode === 'stall') { if (S.hints <= 0) { toast('No hints left in this scene. Try English or Slower.'); return; } S.hints--; b.textContent = 'Hint (' + S.hints + ' left)'; }
     send(c);
   });
 
   /* keep the whole chat (log, chips, mic, input) between the sticky header and the bottom nav on phones */
   function fit(talked, scrollPage) {
     if (!root.isConnected || !root.offsetParent) return;
+    // once the learner has spoken, phones fold away Didi's intro and shorten the mission card so the chat gets the height
+    const dd = root.closest('.a-didi'); if (dd) dd.classList.toggle('a-talking', !!talked);
     const head = $('.a-head'), nav = $('.a-tabs');
     const ns = nav ? getComputedStyle(nav).position : '';
     const headH = head ? head.getBoundingClientRect().height : 0, navH = nav && (ns === 'fixed' || ns === 'sticky') ? nav.getBoundingClientRect().height : 0;
@@ -1094,7 +1201,7 @@ function createChat(host, opts) {
     busy = true; form.querySelector('[type=submit]').disabled = true; mic.disabled = true;
     let entry = null;
     if (userText != null) {
-      entry = { role: 'user', text: userText, spoken: !!spoken };
+      entry = { role: 'user', text: CHIP_TXT[userText.trim().toLowerCase()] || userText, spoken: !!spoken };
       const snd = spoken && !CMDS.test(userText.trim()) ? localSound(userText) : null;
       if (snd) entry.snd = snd;
       S.hist.push({ role: 'user', content: (spoken ? SPOKEN : '') + userText + (snd ? '\n(app sound check: ' + snd.tip + ')' : '') });
@@ -1230,29 +1337,31 @@ function createChat(host, opts) {
     if (cmd === 'hint') { offReply('TIP: Try: ' + q.a[0].ro + ' (' + q.a[0].en + ')\n' + fmtLine(q.a[0])); return; }
     if (cmd === 'eng') { offReply('TIP: Didi asked "' + q.q.en + '". ' + (q.rep ? 'Say the same line back.' : 'Answer with: ' + q.a.map(x => x.ro + ' = ' + x.en).join('; ') + '.')); return; }
     if (cmd === 'slow' || cmd === 'again') { offReply(askText(q)); return; }
-    let best = q.a[0], bs = 0;
-    q.a.forEach(x => { const sc = answerScore(x, userText); if (sc > bs) { bs = sc; best = x; } });
-    const said = '"' + (/[ঀ-৿]/.test(userText) ? bnToRo(userText) : userText) + '"';
+    const J = offJudge(q, userText), best = J.best;
+    const said = '"' + userText.trim() + '"';
     let check, out = '';
-    if (bs >= 0.68) {
-      check = { st: 'ok', text: (spoken ? 'you said ' : 'you wrote ') + (blankRo(best.ro) ? said : best.ro + ' (' + best.en + ')') };
+    if (J.st === 'exact' || J.st === 'close') {
+      const mean = best.en && !blankRo(best.ro) ? ' (' + best.en + ')' : '';
+      check = { st: 'ok', text: (spoken ? 'you said ' : 'you wrote ') + said + mean };
       const c = spoken ? soundCheck(blankRo(best.ro) ? best.ro.split(/\.\.\.|…/)[0] : best.ro, userText) : { tip: '' };
       if (c.tip && !(entry && entry.snd)) out += 'SAY: ' + c.word + ' | ' + bnWordFor(best, c.word) + ' | ' + c.tip.replace(/^In “[^”]+”, /, '') + '\n';
+      else if (J.st === 'close' && !blankRo(best.ro)) { const n = lenientNote(best.ro, userText); if (n) out += 'TIP: ' + n + '\n'; }
       S.off.i++; S.off.tries = 0;
       out = 'CHECK: understood — ' + check.text + '\n' + out + fmtLine(q.next || L('khub bhalo!', 'খুব ভালো!', 'Very good!'));
       if (S.off.i % 10 === 0) out += '\nTIP: Nice run. Open this app in claude.ai for a free conversation with Didi.';
       offReply(askText(offQ(S.off.i), out));
     } else {
       S.off.tries++;
-      const part = bs >= 0.42;
-      out = 'CHECK: ' + (part ? 'partly — close to ' + best.ro + ', some sounds were different' : 'not understood — ' + (spoken ? 'I heard ' : 'you wrote ') + said) + '\n';
+      const part = J.st === 'part';
+      out = 'CHECK: ' + (part ? 'partly — ' + (spoken ? 'you said ' : 'you wrote ') + said + ', close to ' + best.ro : 'not understood — ' + (spoken ? 'I heard ' : 'you wrote ') + said) + '\n';
       if (S.off.tries >= 2) {
         out += 'FIX: Here it is. Listen slowly, say it once, then we go on.\nFIXRO: ' + best.ro + '\nFIXBN: ' + best.bn;
         S.off.i++; S.off.tries = 0;
         offReply(askText(offQ(S.off.i), out));
       } else {
         const c = spoken && part ? soundCheck(best.ro, userText) : { tip: '' };
-        out += 'FIX: ' + (c.tip || (q.rep ? 'Listen again and copy the sounds.' : 'Try again. Tap hint for a model answer.'));
+        const adv = part ? offAdvice(best, userText) : '';
+        out += 'FIX: ' + (c.tip || adv || (q.rep ? 'Listen again and copy the sounds.' : 'Try again. Tap Hint for a model answer.'));
         offReply(out);
       }
     }
@@ -1422,7 +1531,8 @@ function openMode(el) {
   else if (o.mode === 'scenario') gt = '<b>' + esc(SCEN[didiScen].label) + '.</b> Goal: ' + esc(SCEN[didiScen].goal);
   else if (o.mode === 'boss') gt = '<b>Boss test, Level ' + (currentLevel() + 1) + '.</b> ' + esc(LEVELS[currentLevel()].boss) + '. No English hints.';
   else if (o.mode === 'shadow') gt = '<b>Shadowing.</b> Didi says a line; listen, then say it out loud' + (App.canListen ? ' with the mic' : ' (or type what you said)') + '. She tells you which word or sound to fix.';
-  g.innerHTML = gt; g.hidden = !gt;
+  g.innerHTML = gt; g.hidden = !gt; g.classList.remove('open');
+  if (!g.dataset.tog) { g.dataset.tog = '1'; g.addEventListener('click', () => { if (g.closest('.a-talking')) g.classList.toggle('open'); }); }
   el.querySelector('#a-sessout').innerHTML = '';
   if (didiChat) didiChat.destroy();
   o.onGoal = r => toast(r && r.passed ? 'Boss beaten! Well done.' : 'Goal reached!');
@@ -1595,7 +1705,7 @@ function refreshAll() {
 
 /* ---------- public API ---------- */
 Object.assign(App, {
-  esc, say, stopAll: stopAudio, speakerBtn, listen, soundHint, soundScore, toast, clearToasts, celebrate, go, dialog, confirm: confirmBox, copyText,
+  esc, say, stopAll: stopAudio, speakerBtn, listen, soundHint, soundScore, lenientNote, toast, clearToasts, celebrate, go, dialog, confirm: confirmBox, copyText,
   names: NAMES, roles: ROLES, levels: LEVELS, icon: ICON,
   today: todayStr,
   items: () => ITEMS,
@@ -1618,6 +1728,12 @@ Object.assign(App, {
 if (!document.getElementById('a-voice-css')) {
   const st = document.createElement('style'); st.id = 'a-voice-css';
   st.textContent = `
+/* phones, once the chat has started: intro hidden, mission card one line (tap it to read it all) */
+@media (max-width:520px){
+  .a-didi.a-talking .a-didi-top{display:none}
+  .a-didi.a-talking .a-goal{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:6px 12px;font-size:14px;cursor:pointer}
+  .a-didi.a-talking .a-goal.open{white-space:normal}
+}
 /* all colours are palette tokens from styles.css (STYLE-GUIDE §6); SAY chip = calm dusty teal, so marigold/rose stay the one accent */
 .a-pron{display:flex;gap:10px;align-items:center;border:1.5px solid color-mix(in srgb,var(--teal) 70%,var(--card));background:color-mix(in srgb,var(--teal) 12%,var(--card));border-radius:14px;padding:8px 12px;text-align:start;max-width:100%;color:var(--ink)}
 .a-pron .a-say{width:44px;height:44px;border-color:var(--teal-ink,var(--green-ink));color:var(--teal-ink,var(--green-ink))}
