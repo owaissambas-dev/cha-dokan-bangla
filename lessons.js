@@ -27,7 +27,7 @@ window.LESSONS = [
 
 { day: 2, title: 'Names, yes and no, and a cup of tea', goal: 'By the end you can ask a name, give yours, and serve one cup of tea.', minutes: 5, cards: [
   { type: 'intro', text: 'Today Rahim, a rickshaw driver, wants tea. You need two things: names and a polite way to ask for something.' },
-  { type: 'vocab', items: ids(2, 7) },
+  { type: 'vocab', items: ids(2, 8) },
   { type: 'culture', title: 'The tea stall', text: 'A 2021 national survey counted about 344,000 roadside tea stalls (Tong) in Bangladesh. Office workers, students and rickshaw drivers stop for a cup and a long, wandering chat, called aDDa.', sources: [{ name: 'The Daily Star: Seven unique facts about tea culture in Bangladesh', url: 'https://www.thedailystar.net/news/bangladesh/news/seven-unique-facts-about-tea-culture-bangladesh-3626521' }, { name: 'Prothom Alo: A cup of tea and a thousand conversations', url: 'https://en.prothomalo.com/lifestyle/izzwdh2cv2' }] },
   { type: 'grammar', title: '"ki" asks "what"', text: 'Put "ki" where the answer goes, usually near the end. "amar" means my, "apnar" means your (polite). Again no "is".', pattern: 'apnar nam ki?  →  amar nam ___', examples: [x('আপনার নাম কী?', 'apnar nam ki?', "What's your name?"), x('আমার নাম রাহিম।', 'amar nam Rahim.', 'My name is Rahim.'), x('এটা কী?', 'eTa ki?', 'What is this?')] },
   { type: 'grammar', title: 'Asking politely with "din"', text: '"din" is the polite "please give". Put the thing first, then "din". Bangla rarely uses "please" as a word; the verb ending is what makes it polite.', pattern: '[thing] + din', examples: [x('এক কাপ চা দিন।', 'aek kap cha din.', 'One cup of tea, please.'), x('পানি দিন।', 'pani din.', 'Water, please.')] },
@@ -36,6 +36,7 @@ window.LESSONS = [
     l('you', 'হ্যাঁ। আপনার নাম কী?', 'hã. apnar nam ki?', "Yes. What's your name?"),
     l('rahim', 'আমার নাম রাহিম। আপনার নাম?', 'amar nam Rahim. apnar nam?', 'My name is Rahim. Yours?'),
     l('you', 'আমার নাম মোমো।', 'amar nam Momo.', 'My name is Momo.'),
+    l('you', 'এই যে, চা।', 'ei je, cha.', 'Here you go, tea.'),
     l('rahim', 'ধন্যবাদ!', 'dhonnobad!', 'Thank you!') ] },
   { type: 'tip', text: '"mama" (uncle on mum\'s side) is how people call a rickshaw driver or tea seller in Dhaka. It is friendly, not rude.' },
   { type: 'try', prompt: 'Ask the customer their name.', answer: x('আপনার নাম কী?', 'apnar nam ki?', "What's your name?"), accept: ['apnar nam ki', 'apnar naam ki', 'apnar nam ki apnar'] },
@@ -197,7 +198,7 @@ window.LESSONS = [
 
 { day: 12, title: 'Ordering lunch and paying', goal: 'By the end you can order a meal, ask for less spice and handle the bill.', minutes: 6, cards: [
   { type: 'intro', text: 'Lunch rush! Rice and lentils (bhat-Dal) is the heart of a Bangladeshi meal, and most people want to control the spice.' },
-  { type: 'vocab', items: ids(12, 7) },
+  { type: 'vocab', items: ids(12, 8) },
   { type: 'culture', title: 'Fish and rice', text: 'An old saying, "machhe bhate Bangali", means a Bengali is made of fish and rice. Great rivers like the Padma (Ganges), Jamuna and Meghna made fish such as ilish and rui an everyday food.', sources: [{ name: 'Dhaka Tribune: The story behind "maache bhathe Bengali"', url: 'https://www.dhakatribune.com/business/330560/flavours-of-bengal-the-story-behind-maache' }] },
   { type: 'grammar', title: 'The "the" ending: -Ta', text: 'Add -Ta to a noun to mean "the" (that specific one): bil → bilTa (the bill), cha → chaTa (the tea).', pattern: '[thing]-Ta + din', examples: [x('বিলটা দিন।', 'bilTa din.', 'The bill, please.'), x('চাটা খুব মজা।', 'chaTa khub moja.', 'The tea is really tasty.'), x('ভাত আর ডাল দিন।', 'bhat ar Dal din.', 'Rice and lentils, please.')] },
   { type: 'compare', title: 'Bigger numbers', rows: [
@@ -206,7 +207,9 @@ window.LESSONS = [
   { type: 'dialogue', title: 'Nusrat’s lunch', lines: [
     l('nusrat', 'দুপুরের খাবার আছে? ভাত আর ডাল দিন। কম ঝাল দেবেন।', 'dupurer khabar achhe? bhat ar Dal din. kom jhal deben.', 'Do you have lunch? Rice and lentils, please. Less spicy.'),
     l('you', 'জি, এই যে।', 'ji, ei je.', 'Sure, here you go.'),
-    l('nusrat', 'খুব মজা! পেট ভরে গেছে। বিলটা দিন।', 'khub moja! peT bhore gechhe. bilTa din.', "Delicious! I'm full. The bill, please."),
+    l('nusrat', 'খুব মজা!', 'khub moja!', 'Delicious!'),
+    l('you', 'ধন্যবাদ!', 'dhonnobad!', 'Thank you!'),
+    l('nusrat', 'পেট ভরে গেছে। বিলটা দিন।', 'peT bhore gechhe. bilTa din.', "I'm full. The bill, please."),
     l('you', 'পঞ্চাশ টাকা।', 'ponchash Taka.', 'Fifty Taka.') ] },
   { type: 'tip', text: '"jhal" is spicy-hot; "mishTi" is sweet. Many dishes are jhal by default, so "kom jhal" (less spicy) is a life-saver.' },
   { type: 'try', prompt: 'Ask for your food less spicy.', answer: x('কম ঝাল দেবেন', 'kom jhal deben', 'Less spicy, please'), accept: ['kom jhal deben', 'kom jhal din', 'kom jal deben', 'kom jhal diben'] },

@@ -311,6 +311,11 @@ const CSS = `
 .g-cliff{background:var(--green);color:var(--g-ong);border-radius:var(--radius);padding:16px;font-size:18px;border-inline-start:6px solid var(--gold)}
 .g-cliff b{font-family:var(--head);display:block;font-size:14px;color:var(--g-ong);font-weight:700;letter-spacing:.04em;text-transform:uppercase}
 .g-done{display:grid;justify-items:center;gap:6px;text-align:center}
+.g-cfact{display:flex;gap:10px;align-items:flex-start;text-align:left;margin-top:12px;padding:10px 12px;border-radius:var(--radius);background:var(--g-raise);border:1.5px solid var(--line);color:var(--ink);max-width:420px;justify-self:stretch}
+.g-cfact b{display:block;font-family:var(--head);font-size:16px;margin-bottom:2px}
+.g-cfact span:last-child{font-size:15px;line-height:1.45}
+.g-cfact .g-cultm{flex:none;width:34px;height:34px}
+.g-cfact .g-cultm svg{width:100%;height:100%}
 .g-prep{display:grid;gap:6px}
 .g-prep .g-prompt,.g-prep>.g-sub{text-align:center}
 .g-wlh{font-family:var(--head);font-size:16px;margin:8px 0 2px;color:var(--ink);justify-self:stretch;text-align:left}
@@ -473,7 +478,7 @@ Q.listen_pick = async (stage, c) => {
 Q.meaning_pick = async (stage, c) => {
   const ds = distractors(c, 3, 'bn');
   const opts = shuffle([c, ...ds]); const ci = opts.indexOf(c);
-  stage.innerHTML = `<div class="g-q"><p class="g-kind">${KIND.meaning_pick}</p><h2 class="g-prompt">How do you say “${esc(shortEn(c.en))}”?</h2>
+  stage.innerHTML = `<div class="g-q"><p class="g-kind">${KIND.meaning_pick}</p><h2 class="g-prompt">How do you say “${esc(shortEn(c.en))}”${/[?!]$/.test(shortEn(c.en)) ? '' : '?'}</h2>
     ${ownPic(c) ? `<div class="g-sceneq sm">${sceneSvg(c, { nobubble: true })}</div>` : ''}</div>`;
   const ok = await mc(stage.firstChild, '', opts, ci, romOpt, true);
   await feedback(ok, c);
@@ -1247,15 +1252,26 @@ function openPanel(title) {
   setInert(true);
   const stage = p.querySelector('.g-stage'), foot = p.querySelector('.g-foot');
   RT = { panel: p, stage, foot, stats: { answers: 0, said: 0 }, closed: false, opener };
-  p.querySelector('.g-x').onclick = () => closePanel();
+  p.querySelector('.g-x').onclick = () => askClose();
   document.body.style.overflow = 'hidden';
   const rt = RT; setTimeout(() => { if (RT === rt && !rt.panel.contains(document.activeElement)) focusHead(); }, 0);
   return RT;
 }
 function setTitle(t) { if (RT && RT.panel) { const e = RT.panel.querySelector('.g-ptitle'); if (e) e.textContent = t; } }
-function setProg(f) { if (!RT || !RT.panel) return; const v = Math.round(Math.max(0, Math.min(1, f)) * 100); const i = RT.panel.querySelector('.g-prog i'); if (i) i.style.width = v + '%'; const pb = RT.panel.querySelector('.g-prog'); if (pb) { pb.setAttribute('aria-valuenow', v); pb.setAttribute('aria-valuetext', v + '%'); } }
+function setProg(f) { if (!RT || !RT.panel) return; RT.prog = Math.max(0, Math.min(1, f)); const v = Math.round(RT.prog * 100); const i = RT.panel.querySelector('.g-prog i'); if (i) i.style.width = v + '%'; const pb = RT.panel.querySelector('.g-prog'); if (pb) { pb.setAttribute('aria-valuenow', v); pb.setAttribute('aria-valuetext', v + '%'); } }
+/* closing part way: the voice stops at once, and a gentle in-page question (not window.confirm) checks first */
+function askClose() {
+  if (!RT || !RT.panel) return;
+  stopAudio();
+  const rt = RT, v = rt.prog || 0;
+  const partWay = v > 0.02 && v < 0.999 && !rt.safeClose && !(rt.foot && !rt.foot.hidden && /\bok\b/.test(rt.foot.className) && v >= 0.95);
+  const C = App().confirm;
+  if (!partWay || typeof C !== 'function') return closePanel();
+  C('Leave this step now? You are part way through. You can come back to it later from the stall.', 'Leave', () => { if (RT === rt) closePanel(); });
+}
 function closePanel(silent) {
   const opener = RT && RT.opener;
+  if (!silent && RT && typeof RT.onClose === 'function') { try { RT.onClose(); } catch (e) { console.error(e); } }
   PAGE_TOK++;
   if (RT && RT.panel) { RT.closed = true; RT.panel.remove(); }
   const had = !!RT;
@@ -1271,7 +1287,7 @@ function closePanel(silent) {
 }
 document.addEventListener('keydown', e => {
   if (!RT || !RT.panel) return;
-  if (e.key === 'Escape') { if (document.querySelector('.a-dlg')) return; e.preventDefault(); closePanel(); return; }
+  if (e.key === 'Escape') { if (document.querySelector('.a-dlg')) return; e.preventDefault(); askClose(); return; }
   if (e.target.matches && e.target.matches('input,textarea,[contenteditable]')) return;
   const foot = RT.foot; const cont = foot && !foot.hidden && foot.querySelector('.g-cont');
   if (e.key === 'Enter') {
@@ -1304,9 +1320,22 @@ async function chain(ep, k) {
   if (n && n[0] !== k) return openRun(n[0], ep);
   closePanel();
 }
+/* a short culture fact for a step's completion screen, rotating through this day's and earlier days' culture cards */
+function cultureFact(ep, k) {
+  if (!ep) return '';
+  const pool = [];
+  (window.LESSONS || []).filter(l => l.day <= ep.day).forEach(l => (l.cards || []).forEach(c => { if (c.type === 'culture' && c.text) pool.push({ day: l.day, title: c.title || 'Did you know?', text: c.text }); }));
+  if (!pool.length) return '';
+  const si = Math.max(0, STEPS.findIndex(s => s[0] === k));
+  // the lesson itself just showed today's card, so its completion screen picks another one when there is one
+  const list = k === 'lesson' && pool.some(x => x.day !== ep.day) ? pool.filter(x => x.day !== ep.day) : pool;
+  const f = list[(ep.day * 3 + si) % list.length];
+  const short = (String(f.text).match(/^.*?[.!?](\s|$)/) || [f.text])[0].trim();
+  return `<div class="g-cfact"><span class="g-cultm" aria-hidden="true">${CULT_MOTIF}</span><div><b>${esc(f.title)}</b><span>${esc(short)}</span></div></div>`;
+}
 async function stepDone(rt, ep, k, html) {
   const i = STEPS.findIndex(s => s[0] === k); const nx = STEPS[i + 1];
-  rt.stage.innerHTML = `<div class="g-q g-done">${html}</div>`;
+  rt.stage.innerHTML = `<div class="g-q g-done">${html}${cultureFact(ep, k)}</div>`;
   await setFoot('ok', `<div><b>Step ${i + 1} of 4 done</b>${nx ? `<span class="g-en">Next: ${esc(nx[1])}</span>` : ''}</div>`, nx ? `Next: ${nx[1]}` : 'Finish');
 }
 
@@ -1317,7 +1346,13 @@ function navFoot(i, n, nextLabel) {
     f.innerHTML = `<div class="g-fin"><button type="button" class="a-btn ghost g-back"${i === 0 ? ' disabled' : ''}>Back</button>${n > 8 ? `<div class="g-ldots g-lcount" aria-label="Card ${i + 1} of ${n}">${i + 1} / ${n}</div>` : `<div class="g-dots g-ldots" aria-label="Card ${i + 1} of ${n}">${Array.from({ length: n }, (_, k) => `<i class="${k <= i ? 'on' : ''}"></i>`).join('')}</div>`}<button type="button" class="a-btn g-cont">${esc(nextLabel || 'Next')}</button></div>`;
     /* one move per footer: a double tap (or a held Enter) must not skip a card; the page's audio stops on the move */
     const born = Date.now(); let done = false;
-    const go = v => () => { if (done || Date.now() - born < 300) return; done = true; PAGE_TOK++; stopAudio(); afterNav(); res(v); };
+    let last = born;
+    const go = v => () => {
+      if (done || Date.now() - last < 300) return;
+      // a card can use "Next" itself first (the conversation card reveals its next line until all are shown)
+      if (v === 'next' && RT && typeof RT.beforeNext === 'function' && RT.beforeNext()) { last = Date.now(); return; }
+      done = true; if (RT) RT.beforeNext = null; PAGE_TOK++; stopAudio(); afterNav(); res(v);
+    };
     f.querySelector('.g-cont').addEventListener('click', go('next'));
     const b = f.querySelector('.g-back'); if (i > 0) b.addEventListener('click', go('back'));
   });
@@ -1362,10 +1397,12 @@ async function runLesson(ep) {
   const rt = openPanel('Lesson: ' + (lesson.title || ep.title));
   const st = dayState(ep);
   const pages = lessonPages(lesson);
-  let i = 0; const introduced = new Set();
+  // a lesson closed part way opens again at the card where the learner left it
+  let i = !st.lesson && st.lessonAt > 0 && st.lessonAt < pages.length ? st.lessonAt : 0; const introduced = new Set();
   while (i < pages.length) {
     if (!alive(rt)) return;
     setProg(i / pages.length);
+    if (!st.lesson && st.lessonAt !== i) { st.lessonAt = i; saveDay(ep, st); }
     const pg = pages[i];
     const r = await lessonPage(rt, pg, i, pages.length, ep, st);
     if (!alive(rt)) return;
@@ -1374,7 +1411,7 @@ async function runLesson(ep) {
   }
   // make sure everything taught is in the deck
   try { const ids = lessonItemIds(ep); if (ids.length && App().introduce) App().introduce(ids); } catch (e) {}
-  st.lesson = true; saveDay(ep, st); setProg(1);
+  st.lesson = true; st.lessonAt = 0; saveDay(ep, st); setProg(1);
   await stepDone(rt, ep, 'lesson', `<div class="g-chr" style="max-width:130px;margin:0 auto">${charSvg('didi', 'happy')}</div><h2 class="g-prompt">Lesson done!</h2><p class="g-sub">Now a few quick games to lock it in.</p>`);
   if (!alive(rt)) return;
   chain(ep, 'lesson');
@@ -1424,6 +1461,7 @@ async function lessonPage(rt, pg, i, n, ep, st) {
     const nextBtn = S.querySelector('.g-nextline');
     const show = async k => { if (ptok !== PAGE_TOK) return; const d = S.querySelector(`.g-dl[data-k="${k}"]`); if (!d) return; d.hidden = false; d.classList.add('g-q'); shown = Math.max(shown, k + 1); if (shown >= lines.length && nextBtn) { nextBtn.hidden = true; nextBtn.style.display = 'none'; } try { d.scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' }); } catch (e) {} await say(lines[k].bn || lines[k].ro); };
     S.querySelector('.g-nextline').onclick = () => { if (shown < lines.length) show(shown); };
+    rt.beforeNext = () => { if (ptok !== PAGE_TOK || shown >= lines.length) return false; stopAudio(); show(shown); return true; };
     let playing = false;
     // stops when the learner leaves this card (navFoot bumps PAGE_TOK)
     const ptok = PAGE_TOK;
@@ -1581,12 +1619,17 @@ function lineScene(line, ep, cast) {
   if (!hasArt()) return { svg: '', c: null };
   try { return { svg: Art.scene(Art.sceneFor({ en: line.en || '', bn: line.bn || '' }), { cast }), c: null }; } catch (e) { return { svg: '', c: null }; }
 }
-/* who the picture shows: [the line's speaker, the other party in the conversation]. "you" is not a character,
-   so it keeps the scene's own figure in that slot; the other party is whoever else talks in this dialogue. */
+/* who the picture shows: [the line's speaker, the other party in the conversation]. "you" (the learner) is always
+   drawn as the same figure across the whole story (one cast member who is not in today's dialogue). */
+function learnerFig(lines, ep) {
+  const inDlg = new Set(lines.map(x => x.who || ep.customer).concat([ep.customer]));
+  return ['tourist', 'rina', 'tuhin'].find(x => !inDlg.has(x)) || 'tourist';
+}
 function lineCast(lines, who, ep) {
+  const me = learnerFig(lines, ep), as = w => w === 'you' ? me : w;
   const others = [...new Set(lines.map(x => x.who || ep.customer))].filter(w => w !== 'you' && w !== who);
   const other = others[0] || (who === 'you' ? ep.customer : 'you');
-  return [who, other];
+  return [as(who), as(other)];
 }
 async function runStory(ep) {
   const rt = openPanel('Story: today’s customer');
@@ -1611,7 +1654,7 @@ async function runStory(ep) {
           <div style="display:flex;gap:8px;align-items:center;justify-content:space-between"><div>${lineHtml(l)}</div>${spk(l.bn || l.ro, spkO(l, ep.customer))}</div>
           ${sc.c && normRo(sc.c.ro) !== normRo(l.ro) ? `<p class="g-note" style="text-align:left;margin-top:6px">Key words: <b>${esc(sc.c.ro)}</b> = ${esc(shortEn(sc.c.en))}</p>` : ''}</div></div>
       <div class="g-dots">${lines.map((_, j) => `<i class="${j <= k ? 'on' : ''}"></i>`).join('')}</div></div>`;
-    say(l.bn || l.ro);
+    say(l.bn || l.ro, spkO(l, ep.customer));
     await setFoot('', `<div><b style="color:var(--ink)">Line ${k + 1} of ${lines.length}</b><span class="g-en">Tap the speaker to hear it again.</span></div>`, k + 1 < lines.length ? 'Next line' : 'Now you serve');
   }
   if (!alive(rt)) return;
@@ -1626,25 +1669,26 @@ async function runStory(ep) {
     <div class="g-mission">${I.flag}<div><b style="font-family:var(--head);font-size:18px">Your mission</b><div class="g-mtext">${esc(ep.mission || 'Serve the customer in Bangla.')}</div>${ep.boss ? '<div class="g-en">Boss rules: no English hints. You can do it.</div>' : '<div class="g-en">Speak or type in romanized Bangla. Didi will help if you get stuck.</div>'}</div></div>
     <div class="g-chatbox"></div>
     <div class="g-center"><button type="button" class="g-skip">Skip the conversation for today</button></div></div>`;
-  if (g.bn || g.ro) say(g.bn || g.ro);
   const box = rt.stage.querySelector('.g-chatbox');
   await new Promise(res => {
     let fired = false;
-    const goal = () => {
+    const goal = sum => {
       if (fired || !alive(rt)) return; fired = true;
       const sk = rt.stage.querySelector('.g-skip'); if (sk) { sk.hidden = true; if (sk.parentNode) sk.parentNode.hidden = true; }
       st.story = true; st.served = true; saveDay(ep, st);
+      { const cf = cultureFact(ep, 'story'); const sv = rt.stage.querySelector('.g-serve'); if (cf && sv) sv.insertAdjacentHTML('beforeend', cf); }
       try { App().celebrate && App().celebrate(); } catch (e) {}
       // one "Mission complete!" (in the footer), not a second banner above it
-      setFoot('ok', `<div><b>Mission complete!</b><span class="g-en">You served ${esc(custName(ep.customer))} in Bangla. Next: light the lamps.</span></div>`, 'Next: Light the lamps').then(res);
+      setFoot('ok', `<div><b>Mission complete!</b><span class="g-en">You served ${esc(custName(ep.customer))} in Bangla.${typeof sum === 'string' && sum ? ' ' + esc(sum) : ''} Next: light the lamps.</span></div>`, 'Next: Light the lamps').then(res);
     };
     const live = !!(window.claude && typeof window.claude.use === 'function');
+    if (live && (g.bn || g.ro)) say(g.bn || g.ro, spkO(g, ep.customer));
     if (!live && scriptedServe(box, ep, rt, goal)) {
       // offline: the dialogue log below carries the conversation, so drop the duplicate greeting bubble and the "Didi will help" line
       const tb = rt.stage.querySelector('.g-cust .g-bubble'); if (tb) tb.hidden = true;
-      const me = rt.stage.querySelector('.g-mission .g-en'); if (me && !ep.boss) me.textContent = ep.day >= 8 ? `Type${canListen() ? ' or say' : ''} your reply in romanized Bangla, or pick one. Tap “Hint” for the English.` : 'Pick what you would say. Tap the speaker to hear it, and say it along.';
+      const me = rt.stage.querySelector('.g-mission .g-en'); if (me && !ep.boss) me.textContent = `Type${canListen() ? ' or say' : ''} your reply in romanized Bangla, or pick one.${ep.day >= 8 ? ' Tap “Hint” for the English.' : ''}`;
       // the mission line describes what this scripted conversation actually asks of you
-      const mt = rt.stage.querySelector('.g-mtext'); if (mt) mt.textContent = scriptedMission(ep, ep.day >= 8 || !!ep.boss);
+      const mt = rt.stage.querySelector('.g-mtext'); if (mt) mt.textContent = scriptedMission(ep);
       rt.stage.querySelector('.g-skip').onclick = () => { if (fired) return; fired = true; st.story = true; st.served = false; saveDay(ep, st); res(); }; return; }
     try {
       if (App().mountChat) App().mountChat(box, { mode: ep.boss ? 'boss' : 'stall', episode: ep, compact: true, onGoal: goal });
@@ -1658,86 +1702,108 @@ async function runStory(ep) {
 }
 
 function canListen() { try { return !!App().canListen && typeof App().listen === 'function'; } catch (e) { return false; } }
-function scriptedMission(ep, noEnglish) {
-  const mine = storyLines(ep).filter(l => l.who === 'you' && (l.ro || l.bn));
-  const n = mine.length; const who = custName(ep.customer);
-  // later days: the mission must not hand over the English of every reply (that is what "Hint" is for)
-  if (noEnglish && n) return `Talk with ${who} in Bangla: ${n === 1 ? 'one reply' : n + ' replies'}. Listen to what ${who} says, then answer.`;
-  const say1 = l => `“${String(l.en || l.ro || '').replace(/[.!]+$/, '')}”`;
-  if (!n) return `Talk with ${who} in Bangla.`;
-  if (n <= 3) return `Talk with ${who} in Bangla: say ${mine.map(say1).join(n === 2 ? ' and ' : ', then ')}.`;
-  return `Talk with ${who} in Bangla: ${n} replies, starting with ${say1(mine[0])}.`;
+/* the mission text: one source (App.offline.mission), the same on the Didi tab, in the chat and here */
+function scriptedMission(ep) {
+  try { const O = App().offline; if (O && O.mission) { const m = O.mission(ep); if (m) return m; } } catch (e) {}
+  return ep.mission || `Talk with ${custName(ep.customer)} in Bangla.`;
 }
-/* offline serve: when Claude can't reply (outside claude.ai), play today's dialogue as a pick-your-reply roleplay */
+/* offline serve: when Claude can't reply (outside claude.ai), the shared offline engine (App.offline) plays today's
+   conversation. Type (or say) a reply, or pick one; whatever was taught is understood. */
 function scriptedServe(box, ep, rt, goal) {
-  const lines = storyLines(ep);
-  const turns = []; lines.forEach((l, k) => { if (l.who === 'you' && (l.ro || l.bn)) turns.push(k); });
-  if (!turns.length) return false;
+  const OFF = App().offline;
+  if (!OFF || typeof OFF.session !== 'function') return false;
+  let E; try { E = OFF.session({ mode: 'serve', episode: ep, up: Math.max(ep.day, OFF.reachedDay ? OFF.reachedDay() : 1), noHints: !!ep.boss }); } catch (e) { console.error(e); return false; }
+  if (!E || E.empty) return false;
+  const up = E.script.up || ep.day;
   // wrong options come only from days the learner has reached (no "chhoy" on day 2)
   const met = []; (window.EPISODES || []).filter(e => e.day <= ep.day).forEach(e => { try { todaysItems(e).forEach(x => met.push(x)); } catch (err) {} });
   const pool = met.map(clean).filter(c => c && c.ro && !isBlanky(c)).map(c => ({ ro: c.ro, bn: c.bn, en: shortEn(c.en) }));
   box.innerHTML = `<div class="g-card g-scripted"><div class="g-slog"></div><div class="g-sq"></div><p class="g-vh g-slive" role="status" aria-live="polite"></p></div>`;
   const log = box.querySelector('.g-slog'), q = box.querySelector('.g-sq'), live = box.querySelector('.g-slive');
-  // from day 8: the English hint is hidden until asked for, and the reply can be typed (or said) instead of picked
   const hard = (ep.day || 1) >= 8 || !!ep.boss;
   const canL = canListen();
-  const bubble = (l, me) => `<div class="g-dl${me ? ' me' : ''}"><span class="g-dav">${avatarSvg(me ? 'you' : (l.who || ep.customer))}</span><div class="g-dbub"><small>${esc(me ? 'You' : custName(l.who || ep.customer))}</small>${lineHtml(l)}</div>${spk(l.bn || l.ro, (me ? spkO({ ro: l.ro }) : spkO(l, ep.customer)))}</div>`;
-  let k = 0, ti = 0;
-  const step = () => {
-    if (!alive(rt)) return;
-    while (k < lines.length && lines[k].who !== 'you') { log.insertAdjacentHTML('beforeend', bubble(lines[k], false)); k++; }
-    if (k >= lines.length) { q.innerHTML = ''; goal(); return; }
-    const right = lines[k]; ti++;
-    const other = lines.filter((l, j) => l.who === 'you' && j !== k && l.ro !== right.ro).map(l => ({ ro: l.ro, bn: l.bn, en: l.en }));
-    const wrong = shuffle(other).concat(shuffle(pool)).filter((x, j, a) => x.ro !== right.ro && a.findIndex(y => y.ro === x.ro) === j).slice(0, 2);
-    const opts = shuffle([{ ro: right.ro, bn: right.bn, en: right.en, ok: true }].concat(wrong));
-    const hint = ep.boss ? '' : hard ? ` <button type="button" class="g-hintb" aria-expanded="false">Hint</button><span class="g-hintt" hidden>“${esc(right.en || '')}”</span>` : ` Hint: “${esc(right.en || '')}”`;
-    q.innerHTML = `<p class="g-kind" style="margin-top:12px">Your turn ${ti} of ${turns.length}</p><p class="g-sub" style="margin:0 0 8px">What do you say?${hint}</p>
-      ${hard ? `<div class="g-styped">${canL ? `<button type="button" class="g-mic g-smic" aria-label="Tap and say your reply">${I.mic}</button>` : ''}<input class="g-in" type="text" aria-label="Your reply, in romanized Bangla" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type your reply"><button type="button" class="a-btn g-scheck">Check</button></div><p class="g-heard g-sheard"></p><p class="g-sub" style="margin:0 0 6px">Or pick one:</p>` : ''}
-      <div class="g-opts">${opts.map((o, j) => `<button type="button" class="g-opt" data-j="${j}"><span class="g-k">${j + 1}</span><span><span class="g-ob">${esc(o.ro || '')}</span>${scriptSub(o.bn)}</span></button>`).join('')}</div>`;
-    if (ti > 1) { try { q.scrollIntoView({ block: 'end', behavior: reduced() ? 'auto' : 'smooth' }); } catch (e) {} }
-    const hb = q.querySelector('.g-hintb'); if (hb) hb.onclick = () => { const t = q.querySelector('.g-hintt'); t.hidden = false; hb.setAttribute('aria-expanded', 'true'); hb.hidden = true; live.textContent = 'Hint: ' + (right.en || ''); };
-    const inp = q.querySelector('.g-styped .g-in');
-    if (inp) {
-      const heard = q.querySelector('.g-sheard');
-      const tryText = (v, spoken) => {
-        v = String(v || '').trim(); if (!v) { heard.textContent = 'Type your reply first, or pick one below.'; inp.focus(); return; }
-        heard.textContent = spoken ? `You said: “${v}”` : `You wrote: “${v}”`;
-        const rb = q.querySelector(`.g-opt[data-j="${opts.findIndex(o => o.ok)}"]`);
-        if (fuzzyOk(v, right, [])) { rb.click(); return; }
-        let why = q.querySelector('.g-why'); if (!why) { q.insertAdjacentHTML('beforeend', '<p class="g-sub g-why" role="status" style="margin:10px 0 0"></p>'); why = q.querySelector('.g-why'); }
-        why.textContent = `Not quite. Try again${hb && !hb.hidden ? ', tap Hint,' : ''} or pick one of the replies.`;
-      };
-      q.querySelector('.g-scheck').onclick = () => tryText(inp.value);
-      inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); tryText(inp.value); } });
-      bindMic(q.querySelector('.g-smic'), heard, txt => { inp.value = txt; tryText(txt, true); return ''; });
+  const total = E.steps.filter(x => x.you).length;
+  const bubble = (l, me) => `<div class="g-dl${me ? ' me' : ''}"><span class="g-dav">${avatarSvg(me ? 'you' : (l.who || ep.customer))}</span><div class="g-dbub"><small>${esc(me ? 'You' : custName(l.who || ep.customer))}</small>${lineHtml(l)}</div>${l.bn ? spk(l.bn, (me ? spkO({ ro: l.ro }) : spkO(l, ep.customer))) : ''}</div>`;
+  let busy = false, lockUntil = 0, finished = false;
+  const scrollEnd = el => { try { el.scrollIntoView({ block: 'end', behavior: reduced() ? 'auto' : 'smooth' }); } catch (e) {} };
+  /* the other person's lines: each shown, then spoken in that person's voice, so text and audio match */
+  async function playLines(lines) {
+    for (const l of lines) {
+      if (!alive(rt)) return;
+      log.insertAdjacentHTML('beforeend', bubble(l, false));
+      live.textContent = custName(l.who || ep.customer) + ': ' + (l.ro || '');
+      if (l.bn) await say(l.bn, spkO(l, ep.customer));
     }
-    q.querySelectorAll('.g-opt').forEach(b => b.onclick = async () => {
-      const o = opts[+b.dataset.j];
-      if (!o.ok) {
-        b.classList.add('bad'); b.insertAdjacentHTML('beforeend', vh(' (your answer, not right)'));
-        // focus would fall to <body> when the button is disabled: move it to the next option still open
-        if (document.activeElement === b) { const nx = [...q.querySelectorAll('.g-opt:not([disabled])')].find(x => x !== b); if (nx) nx.focus(); }
-        b.disabled = true;
-        let why = q.querySelector('.g-why'); if (!why) { q.insertAdjacentHTML('beforeend', '<p class="g-sub g-why" role="status" style="margin:10px 0 0"></p>'); why = q.querySelector('.g-why'); }
-        why.textContent = `Not that one: “${o.ro}” means “${o.en || '…'}”. You want to say “${right.en || ''}”. Try again.`;
-        try { why.scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' }); } catch (e) {}
-        return;
-      }
-      if (b.disabled) return;
-      b.insertAdjacentHTML('beforeend', vh(' (correct, your answer)'));
-      live.textContent = `Right: ${right.ro || ''}`;
-      q.querySelectorAll('.g-styped input, .g-styped button').forEach(x => x.disabled = true);
-      // hold focus on this turn's label while the reply plays (the buttons are about to be disabled)
-      const tl = q.querySelector('.g-kind'); if (tl && (document.activeElement === b || document.activeElement === document.body)) { tl.setAttribute('tabindex', '-1'); tl.focus({ preventScroll: true }); }
-      q.querySelectorAll('.g-opt').forEach(x => x.disabled = true); b.classList.add('ok');
-      await say(right.bn || right.ro); await sleep(400);
-      log.insertAdjacentHTML('beforeend', bubble(right, true)); k++; step();
-      // keyboard: keep focus in the conversation (the next turn's first option, or the Continue button once done)
-      if (alive(rt) && (!document.activeElement || document.activeElement === document.body || !document.activeElement.isConnected || document.activeElement.disabled)) { const nx = q.querySelector('.g-opt:not([disabled])'); if (nx) nx.focus(); }
-    });
-  };
-  step();
+  }
+  const intentsOf = t => { try { return OFF.recognise(t, up).map(x => x.intent).filter(Boolean); } catch (e) { return []; } };
+  function why(text) {
+    let w = q.querySelector('.g-why'); if (!w) { q.insertAdjacentHTML('beforeend', '<p class="g-sub g-why" role="status" style="margin:10px 0 0"></p>'); w = q.querySelector('.g-why'); }
+    w.textContent = text; try { w.scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' }); } catch (e) {}
+  }
+  async function answer(text, spoken, btn) {
+    if (busy || finished || Date.now() < lockUntil || !alive(rt)) return;
+    text = String(text || '').trim(); if (!text) { why('Type your reply first, or pick one below.'); return; }
+    busy = true;
+    const s = E.current(); const r = E.reply(text);
+    if (r.st === 'ok') {
+      lockUntil = Date.now() + 400;
+      q.querySelectorAll('.g-opt, .g-styped input, .g-styped button, .g-hintb').forEach(x => { x.disabled = true; });
+      if (btn) { btn.classList.add('ok'); btn.insertAdjacentHTML('beforeend', vh(' (correct, your answer)')); }
+      const mine = btn ? btn._line : (s && E.state.said.length && !/\.\.\.|…/.test(E.state.said[E.state.said.length - 1].ro) && OFF.lz(E.state.said[E.state.said.length - 1].ro) === OFF.lz(text) ? E.state.said[E.state.said.length - 1] : { ro: text, bn: '', en: r.heard.join('; ') });
+      const tl = q.querySelector('.g-kind'); if (tl && (document.activeElement === btn || document.activeElement === document.body)) { tl.setAttribute('tabindex', '-1'); tl.focus({ preventScroll: true }); }
+      if (btn && mine.bn) await say(mine.bn); else await sleep(150);
+      if (!alive(rt)) return;
+      log.insertAdjacentHTML('beforeend', bubble(mine, true));
+      await sleep(250);
+      await playLines(r.lines);
+      busy = false;
+      if (!alive(rt)) return;
+      if (r.done || E.done) return end();
+      turn(r.tip);
+      return;
+    }
+    busy = false;
+    if (btn) { btn.classList.add('bad'); btn.insertAdjacentHTML('beforeend', vh(' (your answer, not right)')); if (document.activeElement === btn) { const nx = [...q.querySelectorAll('.g-opt:not([disabled])')].find(x => x !== btn); if (nx) nx.focus(); } btn.disabled = true; }
+    if (r.lines && r.lines.length) await playLines(r.lines); // she answered a question the learner asked
+    const msg = r.st === 'no' ? `${custName(ep.customer)} didn’t understand “${text}”. ` + (r.tip || '') : (r.tip || '');
+    why(msg.trim());
+  }
+  function end() {
+    finished = true; q.innerHTML = '';
+    const res = E.state.results, own = res.filter(x => x === 'own').length;
+    goal(res.length ? `You did ${res.length} turn${res.length === 1 ? '' : 's'}: ${own === res.length ? 'all on your own' : own + ' on your own, ' + (res.length - own) + ' after a hint'}.` : '');
+  }
+  function turn(tip) {
+    const s = E.current(); if (!s) return end();
+    const ti = E.state.results.length + 1;
+    const right = { ro: s.line.ro, bn: s.line.bn, en: s.line.en };
+    const okSet = new Set(); s.groups.forEach(g => g.ok.forEach(x => okSet.add(x)));
+    const other = E.steps.filter(x => x.you && x !== s).map(x => ({ ro: x.line.ro, bn: x.line.bn, en: x.line.en }));
+    // a wrong option must really be wrong for this turn
+    const wrong = shuffle(other).concat(shuffle(pool)).filter((x, j, a) => normRo(x.ro) !== normRo(right.ro) && a.findIndex(y => normRo(y.ro) === normRo(x.ro)) === j && !intentsOf(x.ro).some(i => okSet.has(i))).slice(0, 2);
+    const opts = shuffle([Object.assign({ ok: true }, right)].concat(wrong));
+    const task = E.task();
+    const hintTxt = ep.boss ? '' : hard ? ` <button type="button" class="g-hintb" aria-expanded="false">Hint</button><span class="g-hintt" hidden>“${esc(right.en || '')}”</span>` : ` Hint: “${esc(right.en || '')}”`;
+    q.innerHTML = `<p class="g-kind" style="margin-top:12px">Your turn ${Math.min(ti, total)} of ${total}</p>
+      <p class="g-sub" style="margin:0 0 8px">${task && !ep.boss ? esc(task) + '.' : 'What do you say?'}${hintTxt}</p>
+      <div class="g-styped">${canL ? `<button type="button" class="g-mic g-smic" aria-label="Tap and say your reply">${I.mic}</button>` : ''}<input class="g-in" type="text" aria-label="Your reply, in romanized Bangla" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type your reply"><button type="button" class="a-btn g-scheck">Check</button></div><p class="g-heard g-sheard"></p><p class="g-sub" style="margin:0 0 6px">Or pick one:</p>
+      <div class="g-opts">${opts.map((o, j) => `<button type="button" class="g-opt" data-j="${j}"><span class="g-k">${j + 1}</span><span><span class="g-ob">${esc(o.ro || '')}</span>${scriptSub(o.bn)}</span></button>`).join('')}</div>`;
+    if (ti > 1) scrollEnd(q);
+    const hb = q.querySelector('.g-hintb'); if (hb) hb.onclick = () => { E.hint(); const t = q.querySelector('.g-hintt'); t.hidden = false; hb.setAttribute('aria-expanded', 'true'); hb.hidden = true; live.textContent = 'Hint: ' + (right.en || ''); };
+    const inp = q.querySelector('.g-styped .g-in'), heard = q.querySelector('.g-sheard');
+    const tryText = (v, spoken) => { v = String(v || '').trim(); if (v) heard.textContent = spoken ? `You said: “${v}”` : `You wrote: “${v}”`; answer(v, spoken, null); };
+    q.querySelector('.g-scheck').onclick = () => tryText(inp.value);
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); tryText(inp.value); } });
+    bindMic(q.querySelector('.g-smic'), heard, txt => { inp.value = txt; tryText(txt, true); return ''; });
+    q.querySelectorAll('.g-opt').forEach(b => { b._line = opts[+b.dataset.j]; b.onclick = () => { if (b.disabled) return; answer(b._line.ro, false, b); }; });
+    if (tip && hard) live.textContent = tip;
+  }
+  (async () => {
+    const st = E.start();
+    await playLines(st.lines);
+    if (!alive(rt)) return;
+    if (st.done || E.done) end(); else turn(st.tip);
+  })();
   return true;
 }
 
@@ -1770,7 +1836,10 @@ async function runLamps(ep, extra) {
   if (!items.length) {
     rt.stage.innerHTML = `<div class="g-q g-done"><svg class="g-lampbig" viewBox="0 0 26 34">${lampSvg(false).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</svg>
       <h2 class="g-prompt">No older words to review yet</h2><p class="g-sub">${ep && ep.day === 1 ? 'This is your first day! Today’s words are saved. Some of them come back for review tomorrow, and that’s when your first lamps light up.' : 'You’re all caught up. Nice.'}</p></div>`;
+    // nothing left to review: closing here (the X) finishes the day just like the button does
+    if (!extra && ep && RT) { RT.safeClose = true; RT.onClose = () => finishDay(ep); }
     await setFoot('ok', '<div><b>All caught up</b></div>', extra ? 'Done' : 'Close the stall');
+    if (RT) RT.onClose = null;
   } else {
     const qs = plan(items, GAME_TYPES, 12);
     rt.stage.innerHTML = `<div class="g-q g-done"><svg class="g-lampbig" viewBox="0 0 26 34">${lampSvg(true).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</svg>
@@ -1810,24 +1879,27 @@ function closeTip(ep) {
   const same = tips.some(t => { const b = w(t); if (!b.size) return false; const n = [...a].filter(x => b.has(x)).length; return n / Math.min(a.size, b.size) >= .5; });
   return same ? pick1 : note;
 }
+function finishDay(ep) {
+  const st = dayState(ep);
+  if (st.lamps) return;
+  st.lamps = true; saveDay(ep, st);
+  try { App().completeDay && App().completeDay({ day: ep.day, heard: st.heard || (ep.items || []).length, said: st.said || 0, served: !!st.served }); } catch (e) { console.error(e); }
+}
 async function runClose(ep) {
   const rt = (RT && RT.panel) ? RT : openPanel('Close the stall');
   setTitle('Close the stall'); setProg(1);
+  finishDay(ep);
   const st = dayState(ep);
   const nItems = (ep.items || []).length;
-  if (!st.lamps) {
-    st.lamps = true; saveDay(ep, st);
-    try { App().completeDay && App().completeDay({ day: ep.day, heard: st.heard || nItems, said: st.said || 0, served: !!st.served }); } catch (e) { console.error(e); }
-  }
   const lc = lampCount(); const w = weekInfo();
   const eps = window.EPISODES || []; const next = eps.find(e => e.day === ep.day + 1);
   rt.stage.innerHTML = `<div class="g-q">
     <div class="g-chr" style="max-width:110px;margin:0 auto">${charSvg('didi', 'happy')}</div>
     <h2 class="g-prompt g-center">Stall closed. Well done today!</h2>
     <div class="g-sum">
-      <div class="g-stat"><b>${ep.boss ? '—' : (st.heard || nItems)}</b><span>${ep.boss ? 'boss day: no new words' : 'new words learned'}</span></div>
+      <div class="g-stat"><b>${ep.boss ? '—' : (st.heard || nItems)}</b><span>${ep.boss ? 'boss day: no new words' : lc.lit ? 'new words learned' : 'new words learned and saved: some come back for review tomorrow'}</span></div>
       <div class="g-stat"><b>${st.practiceOk != null ? st.practiceOk : '—'}</b><span>practice answers right</span></div>
-      ${lc.lit ? `<div class="g-stat"><b>${lc.lit}</b><span>lamps lit (of ${lc.total} met)</span></div>` : `<div class="g-stat"><b>${lc.total}</b><span>words saved: you’ll review some of them tomorrow</span></div>`}
+      ${lc.lit ? `<div class="g-stat"><b>${lc.lit}</b><span>lamps lit (of ${lc.total} met)</span></div>` : ''}
       <div class="g-stat"><b>${w.shown}/5</b><span>${w.n > 5 ? `days this week (you played ${w.n})` : 'days this week'}</span></div>
     </div>
     <p class="g-center">${st.served ? `You served ${esc(custName(ep.customer))} in Bangla.` : 'You skipped the conversation today. Try it with Didi any time.'}${st.lampsOk != null ? ` You recalled ${st.lampsOk} older word${st.lampsOk === 1 ? '' : 's'}.` : ''}</p>
@@ -1960,6 +2032,14 @@ injectCss = function () { _inj(); if (!document.getElementById('g-css2')) { cons
 
 /* day step state (app.js reads it for the header chip) */
 Games.dayState = ep => dayState(ep || null);
+/* Settings > Reset progress: forget every day's step state (memory and storage) */
+Games.resetDays = () => {
+  Object.keys(DAY_MEM).forEach(k => delete DAY_MEM[k]);
+  try { Object.keys(localStorage).filter(k => /^g2-day-/.test(k)).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+  if (RT && RT.panel) closePanel(true);
+  setInert(false);
+  if (ROOT) render();
+};
 Games.saveDay = saveDay;
 /* internals exposed for testing */
 Games._t = { ownPic, soundKey, pronTip, clean, graphemes, sentenceOf, sayScore, plan, Q, reviewItems, syllables, lessonFor, fuzzyOk, normRo, lineScene, weekHtml, sceneShowsWord, sceneKey, fits, dayState, saveDay, scriptedMission };
