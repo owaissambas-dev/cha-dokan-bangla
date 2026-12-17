@@ -20,6 +20,13 @@ function say(bn, opts) {
   try { const p = App().say && App().say(bn, opts || {}); if (p && p.catch) p.catch(() => {}); return p || Promise.resolve(); }
   catch (e) { return Promise.resolve(); }
 }
+/* stop whatever is playing (recorded clip or speech synthesis) */
+function stopAudio() {
+  try { if (App().stopAll) { App().stopAll(); return; } } catch (e) {}
+  try { window.Voice && window.Voice.stop && window.Voice.stop(); } catch (e) {}
+  try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch (e) {}
+}
+const vh = t => `<span class="g-vh">${esc(t)}</span>`;
 function grade(id, ok) {
   if (!id || String(id).startsWith('L:') || String(id).startsWith('x:')) return;
   try { App().grade && App().grade(id, ok); } catch (e) {}
@@ -184,7 +191,7 @@ const CSS = `
 .g-x svg{width:20px;height:20px}
 .g-prog{flex:1;height:14px;border-radius:999px;background:var(--prog-track,var(--g-raise));overflow:hidden;border:0}
 .g-prog i{display:block;height:100%;width:0;background:var(--prog-fill,var(--gold));border-radius:999px;transition:width .35s}
-.g-ptitle{font-family:var(--head);font-weight:600;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:34vw}
+.g-ptitle{margin:0;line-height:1.2;font-family:var(--head);font-weight:600;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:34vw}
 .g-rotog{min-height:44px;padding:2px 12px;border-radius:999px;border:1.5px solid var(--g-fline);background:transparent;font-size:13px;cursor:pointer;color:var(--ink);white-space:nowrap}
 .g-rotog[aria-pressed=true]{background:var(--green);border-color:var(--green);color:var(--g-ong)}
 .g-pbody{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
@@ -331,7 +338,8 @@ const I = {
   mouth: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="11" y="4" width="8" height="14" rx="4"/><path d="M7 15a8 8 0 0 0 16 0M15 23v4M11 27h8"/></svg>',
   pairs: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="10" height="7" rx="2"/><rect x="3" y="20" width="10" height="7" rx="2"/><rect x="19" y="5" width="10" height="7" rx="2"/><rect x="19" y="20" width="10" height="7" rx="2"/><path d="M13 9l6 14M13 23l6-14"/></svg>',
   pic: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="26" height="20" rx="3"/><circle cx="22" cy="12" r="3"/><path d="M3 23l8-8 6 6 4-3 8 6"/></svg>',
-  letter: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h22"/><path d="M11 7v4a5 5 0 1 0 5 5"/><path d="M21 7v18"/></svg>',
+  /* the Bangla letter ট (Ta), drawn in SVG text (not Devanagari ट) */
+  letter: '<svg viewBox="0 0 32 32" aria-hidden="true"><text x="16" y="25" text-anchor="middle" font-size="25" font-weight="600" fill="currentColor" lang="bn" font-family="\'Hind Siliguri\',\'Noto Sans Bengali\',\'Baloo Da 2\',\'FreeSans\',sans-serif">ট</text></svg>',
   grid: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><rect x="3" y="5" width="7" height="7" rx="1.5" fill="currentColor" opacity=".35"/><rect x="12.5" y="5" width="7" height="7" rx="1.5"/><rect x="22" y="5" width="7" height="7" rx="1.5" fill="currentColor" opacity=".35"/><rect x="3" y="15" width="7" height="7" rx="1.5"/><rect x="12.5" y="15" width="7" height="7" rx="1.5" fill="currentColor"/><rect x="22" y="15" width="7" height="7" rx="1.5"/><path d="M5 27h22"/></svg>'
 };
 function lampSvg(lit, cls) {
@@ -346,6 +354,23 @@ function sceneSvg(c, opts) {
   catch (e) { return `<div class="g-scph" aria-hidden="true">?</div>`; }
 }
 function sceneKey(c) { try { return hasArt() && Art.sceneFor ? Art.sceneFor(c.raw || c) : (c.scene || 'talk'); } catch (e) { return c.scene || 'talk'; } }
+/* does the item's picture print the item's own word (e.g. a speech bubble saying "walaikum")? */
+const _shows = new Map();
+function sceneShowsWord(c) {
+  if (!c || !hasArt()) return false;
+  const id = c.id || c.bn; if (_shows.has(id)) return _shows.get(id);
+  let r = false;
+  try {
+    const svg = sceneSvg(c) || '';
+    const txt = (svg.match(/<text[^>]*>[\s\S]*?<\/text>/g) || []).map(t => t.replace(/<[^>]+>/g, ' ')).join(' ').toLowerCase();
+    if (txt.trim()) {
+      const words = tokens(String(c.ro || '').toLowerCase().replace(/[^a-zãẽĩõũæ ]/gi, ' ')).filter(w => w.length >= 3);
+      const tw = tokens(txt.replace(/[^a-zãẽĩõũæ ]/gi, ' ')).filter(w => w.length >= 4);
+      r = words.some(w => new RegExp('(^|[^a-z])' + w + '([^a-z]|$)').test(txt) || tw.some(t => w.includes(t))) || (!!c.bn && txt.includes(String(c.bn).replace(/[।?!]/g, '').trim().toLowerCase()));
+    }
+  } catch (e) { r = false; }
+  _shows.set(id, r); return r;
+}
 function stallSvg(opts) {
   try { if (window.Art && Art.stall) return Art.stall(opts); } catch (e) {}
   return `<div class="g-ph">চা দোকান</div>`;
@@ -369,10 +394,13 @@ function setFoot(state, html, btnLabel) {
     const f = RT.foot;
     f.className = 'g-foot ' + (state || '');
     f.hidden = false;
-    f.innerHTML = `<div class="g-fin"><div class="g-fmsg">${html}</div><button type="button" class="a-btn${state === 'bad' ? ' g-badbtn' : ''} g-cont">${esc(btnLabel || 'Continue')}</button></div>`;
+    /* the message lands in an already-present live region, so screen readers announce right / wrong */
+    f.innerHTML = `<div class="g-fin"><div class="g-fmsg" role="status" aria-live="polite"></div><button type="button" class="a-btn${state === 'bad' ? ' g-badbtn' : ''} g-cont">${esc(btnLabel || 'Continue')}</button></div>`;
+    const m = f.querySelector('.g-fmsg');
+    if (RT && RT.panel) setTimeout(() => { if (m.isConnected) m.innerHTML = html; }, 40); else m.innerHTML = html;
     const b = f.querySelector('.g-cont');
-    b.addEventListener('click', () => { f.hidden = true; f.innerHTML = ''; res(); }, { once: true });
-    setTimeout(() => { try { b.focus({ preventScroll: true }); } catch (e) {} }, 30);
+    b.addEventListener('click', () => { f.hidden = true; f.innerHTML = ''; afterNav(); res(); }, { once: true });
+    setTimeout(() => { try { b.focus({ preventScroll: true }); } catch (e) {} }, 60);
   });
 }
 function hideFoot() { if (RT && RT.foot) { RT.foot.hidden = true; RT.foot.innerHTML = ''; } }
@@ -385,6 +413,11 @@ async function feedback(ok, c, extra) {
   await setFoot(ok ? 'ok' : 'bad', answerLine(c, ok ? (extra || pick(PRAISE)) : 'Not quite. The answer:'), 'Continue');
 }
 
+/* after answering: say in each option's accessible name which was right and which was picked */
+function markOpts(right, chosen) {
+  if (right) right.insertAdjacentHTML('beforeend', vh(right === chosen ? ' (correct, your answer)' : ' (correct)'));
+  if (chosen && chosen !== right) chosen.insertAdjacentHTML('beforeend', vh(' (your answer)'));
+}
 /* generic multiple choice */
 function mc(stage, head, options, correctIdx, renderOpt, two) {
   return new Promise(res => {
@@ -395,6 +428,7 @@ function mc(stage, head, options, correctIdx, renderOpt, two) {
       btns.forEach(x => x.disabled = true);
       btns[correctIdx].classList.add('ok');
       if (i !== correctIdx) b.classList.add('bad');
+      markOpts(btns[correctIdx], b);
       res(i === correctIdx);
     }));
   });
@@ -427,9 +461,13 @@ Q.meaning_pick = async (stage, c) => {
 };
 
 Q.scene_pick = async (stage, c) => {
+  // a picture that spells out its own word (the "walaikum" speech bubble) gives the answer away: ask by ear instead
+  if (sceneShowsWord(c)) return Q.listen_pick(stage, c);
   const k = sceneKey(c);
+  // distractors must never share the target's picture (20 and 50 taka would both "fit")
   const ds = distractors(c, 8, 'bn').filter(x => sceneKey(x) !== k).slice(0, 3);
-  while (ds.length < 3) { const more = distractors(c, 6, 'bn').find(x => !ds.includes(x)); if (!more) break; ds.push(more); }
+  for (let g = 0; ds.length < 3 && g < 6; g++) { const more = distractors(c, 12, 'bn').find(x => !ds.includes(x) && sceneKey(x) !== k && !ds.some(d => d.bn === x.bn)); if (more) ds.push(more); }
+  if (ds.length < 3) return Q.meaning_pick(stage, c);
   const opts = shuffle([c, ...ds]); const ci = opts.indexOf(c);
   stage.innerHTML = `<div class="g-q"><p class="g-kind">${KIND.scene_pick}</p><h2 class="g-prompt">Which word fits this picture?</h2>
     <div class="g-sceneq">${sceneSvg(c)}</div></div>`;
@@ -483,8 +521,8 @@ Q.build = async (stage, c) => {
   const fromAudio = Math.random() < .35;
   stage.innerHTML = `<div class="g-q"><p class="g-kind">${KIND.build}</p><h2 class="g-prompt">${fromAudio ? 'Build what you hear' : 'Build this in Bangla (romanized)'}</h2>
     ${fromAudio ? `<div class="g-listen"><button type="button" class="g-bigsay" aria-label="Play again">${SPK}</button><button type="button" class="g-slowsay" aria-label="Play slowly">${SNAIL}</button></div>` : `<p class="g-entr" style="font-size:20px;color:var(--ink)">“${esc(s.en)}”</p>`}
-    <div class="g-build" aria-label="Your sentence"></div>
-    <div class="g-bank">${bank.map(p => `<button type="button" class="g-tile" data-k="${p.k}">${esc(p.r || p.t)}${SCR() ? `<small class="g-bns">${esc(p.t)}</small>` : ''}</button>`).join('')}</div>
+    <div class="g-build" role="group" aria-label="Your sentence (tap a word to remove it)"></div>
+    <div class="g-bank" role="group" aria-label="Word tiles">${bank.map(p => `<button type="button" class="g-tile" data-k="${p.k}">${esc(p.r || p.t)}${SCR() ? `<small class="g-bns">${esc(p.t)}</small>` : ''}</button>`).join('')}</div>
     <div class="g-row"><button type="button" class="a-btn g-check" disabled>Tap the words in order</button></div></div>`;
   const q = stage.firstChild;
   if (fromAudio) { q.querySelector('.g-bigsay').onclick = () => say(s.bn); q.querySelector('.g-slowsay').onclick = () => say(s.bn, { slow: true }); say(s.bn); }
@@ -492,13 +530,20 @@ Q.build = async (stage, c) => {
   const chosen = [];
   const redraw = () => {
     line.innerHTML = chosen.map((p, i) => `<button type="button" class="g-tile" data-ci="${i}">${esc(p.r || p.t)}${SCR() ? `<small class="g-bns">${esc(p.t)}</small>` : ''}</button>`).join('');
-    q.querySelectorAll('.g-bank .g-tile').forEach(b => b.classList.toggle('used', chosen.some(p => p.k === b.dataset.k)));
+    q.querySelectorAll('.g-bank .g-tile').forEach(b => { const u = chosen.some(p => p.k === b.dataset.k); b.classList.toggle('used', u); b.setAttribute('aria-disabled', u ? 'true' : 'false'); });
     const more = target.length - chosen.length;
     chk.disabled = more > 0;
     chk.textContent = more > 0 ? `Add ${more} more word${more > 1 ? 's' : ''}` : 'Check';
   };
-  q.querySelector('.g-bank').addEventListener('click', e => { const b = e.target.closest('.g-tile'); if (!b || b.classList.contains('used') || q.dataset.done) return; const p = bank.find(x => x.k === b.dataset.k); chosen.push(p); say(p.t); redraw(); });
-  line.addEventListener('click', e => { const b = e.target.closest('.g-tile'); if (!b || q.dataset.done) return; chosen.splice(+b.dataset.ci, 1); redraw(); });
+  /* keyboard taps (click with detail 0) move focus on, so the learner never lands on a used tile or on <body> */
+  const focusNext = from => {
+    const free = [...q.querySelectorAll('.g-bank .g-tile:not(.used)')];
+    const all = [...q.querySelectorAll('.g-bank .g-tile')]; const at = all.indexOf(from);
+    const nx = free.find(x => all.indexOf(x) > at) || free[0] || (chk.disabled ? null : chk);
+    if (nx) nx.focus();
+  };
+  q.querySelector('.g-bank').addEventListener('click', e => { const b = e.target.closest('.g-tile'); if (!b || b.classList.contains('used') || q.dataset.done) return; const p = bank.find(x => x.k === b.dataset.k); chosen.push(p); say(p.t); redraw(); if (e.detail === 0 || document.activeElement === b || document.activeElement === document.body) focusNext(b); });
+  line.addEventListener('click', e => { const b = e.target.closest('.g-tile'); if (!b || q.dataset.done) return; const ci = +b.dataset.ci; chosen.splice(ci, 1); redraw(); if (e.detail === 0 || !document.activeElement || document.activeElement === document.body) { const t = line.querySelectorAll('.g-tile'); (t[ci] || t[ci - 1] || q.querySelector('.g-bank .g-tile:not(.used)') || chk).focus(); } });
   await new Promise(r => chk.addEventListener('click', r, { once: true }));
   q.dataset.done = 1; chk.disabled = true;
   const ok = chosen.map(p => p.t).join(' ') === target.join(' ') || chosen.map(p => p.r.toLowerCase()).join(' ') === parts.map(p => p.r.toLowerCase()).join(' ');
@@ -600,21 +645,30 @@ Q.match = async (stage, cs) => {
   if (items.length < 3) { const rs = []; for (const c of cs) rs.push(...await Q.listen_pick(stage, c)); return rs; }
   const L = shuffle(items), R = shuffle(items);
   stage.innerHTML = `<div class="g-q"><p class="g-kind">${KIND.match}</p><h2 class="g-prompt">Tap a Bangla word, then its meaning</h2>
-    <div class="g-match"><div class="g-col">${L.map(c => `<button type="button" class="g-mt" data-side="l" data-id="${esc(c.id)}">${romOpt(c)}</button>`).join('')}</div>
-    <div class="g-col">${R.map(c => `<button type="button" class="g-mt" data-side="r" data-id="${esc(c.id)}">${esc(shortEn(c.en))}</button>`).join('')}</div></div></div>`;
+    <div class="g-match"><div class="g-col">${L.map(c => `<button type="button" class="g-mt" data-side="l" data-id="${esc(c.id)}" aria-pressed="false">${romOpt(c)}</button>`).join('')}</div>
+    <div class="g-col">${R.map(c => `<button type="button" class="g-mt" data-side="r" data-id="${esc(c.id)}" aria-pressed="false">${esc(shortEn(c.en))}</button>`).join('')}</div></div></div>`;
   const miss = {}; let sel = { l: null, r: null }; let left = items.length;
+  stage.firstChild.insertAdjacentHTML('beforeend', '<p class="g-vh g-mstat" role="status" aria-live="polite"></p>'); const mstat = stage.querySelector('.g-mstat');
   await new Promise(res => {
     stage.querySelector('.g-match').addEventListener('click', e => {
       const b = e.target.closest('.g-mt'); if (!b || b.classList.contains('ok')) return;
       const side = b.dataset.side;
       if (side === 'l') say(items.find(x => x.id === b.dataset.id).bn);
-      if (sel[side]) sel[side].classList.remove('sel');
-      sel[side] = b; b.classList.add('sel');
+      if (sel[side]) { sel[side].classList.remove('sel'); sel[side].setAttribute('aria-pressed', 'false'); }
+      sel[side] = b; b.classList.add('sel'); b.setAttribute('aria-pressed', 'true');
       if (sel.l && sel.r) {
         const a = sel.l, z = sel.r; sel = { l: null, r: null };
-        a.classList.remove('sel'); z.classList.remove('sel');
-        if (a.dataset.id === z.dataset.id) { a.classList.add('ok'); z.classList.add('ok'); a.disabled = z.disabled = true; if (--left === 0) setTimeout(res, 350); }
-        else { miss[a.dataset.id] = 1; miss[z.dataset.id] = 1; a.classList.add('bad'); z.classList.add('bad'); setTimeout(() => { a.classList.remove('bad'); z.classList.remove('bad'); }, 400); }
+        a.classList.remove('sel'); z.classList.remove('sel'); a.setAttribute('aria-pressed', 'false'); z.setAttribute('aria-pressed', 'false');
+        if (a.dataset.id === z.dataset.id) {
+          a.classList.add('ok'); z.classList.add('ok'); a.removeAttribute('aria-pressed'); z.removeAttribute('aria-pressed');
+          a.insertAdjacentHTML('beforeend', vh(' (matched)')); z.insertAdjacentHTML('beforeend', vh(' (matched)'));
+          // keyboard users keep their place: move on to the next unmatched word before disabling this one
+          const kb = e.detail === 0; const nx = kb && [...stage.querySelectorAll('.g-mt[data-side="l"]:not(.ok)')][0];
+          a.disabled = z.disabled = true; if (nx) nx.focus(); else if (kb || document.activeElement === document.body) { const h = stage.querySelector('.g-prompt'); if (h) { h.setAttribute('tabindex', '-1'); h.focus(); } }
+          if (mstat) mstat.textContent = 'Matched. ' + (left - 1 ? (left - 1) + ' to go.' : '');
+          if (--left === 0) setTimeout(res, 350);
+        }
+        else { if (mstat) mstat.textContent = 'Not a pair. Try again.'; miss[a.dataset.id] = 1; miss[z.dataset.id] = 1; a.classList.add('bad'); z.classList.add('bad'); setTimeout(() => { a.classList.remove('bad'); z.classList.remove('bad'); }, 400); }
       }
     });
   });
@@ -747,6 +801,7 @@ async function runQs(stage, qs, onProg, noGrade) {
 function fits(type, c) {
   if (!c || isBlanky(c)) return type === 'listen_pick' || type === 'meaning_pick' ? !isBlanky(c) : false;
   if (type === 'complete' || type === 'build') { const s = sentenceOf(c); return !!(s && s.rt); }
+  if (type === 'scene_pick') return !sceneShowsWord(c);
   return true;
 }
 /* make a mixed question plan from items */
@@ -922,22 +977,44 @@ Games.play.word = async (el, items, opts) => {
    Daily Game tab
    =================================================================== */
 let ROOT = null;
-const dayKey = ep => 'g2-day-' + (ep ? ep.day : 0) + '-' + todayStr();
+/* step state for a day. One record per day number (not per date), so a day started before midnight keeps its
+   finished steps until the day is completed; a finished day replayed on a later date starts fresh.
+   Kept in memory and mirrored to localStorage, so the steps still advance when storage is missing or throws. */
+const dayKey = ep => 'g2-day-' + (ep ? ep.day : 0);
 function todayStr() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
-function dayState(ep) { return LS.get(dayKey(ep), { lesson: false, practice: false, story: false, lamps: false, heard: 0, said: 0, served: false, answers: 0, practiceOk: null, lampsOk: null }); }
-function saveDay(ep, st) { LS.set(dayKey(ep), st); }
+const DAY_MEM = {};
+const dayDefault = () => ({ lesson: false, practice: false, story: false, lamps: false, heard: 0, said: 0, served: false, answers: 0, practiceOk: null, lampsOk: null, date: todayStr() });
+const okState = v => !!v && typeof v === 'object' && !Array.isArray(v);
+function dayState(ep) {
+  const k = dayKey(ep); const today = todayStr();
+  let v = DAY_MEM[k];
+  if (!okState(v)) { v = LS.get(k, null); if (!okState(v)) v = LS.get(k + '-' + today, null); } // older per-date key
+  if (!okState(v)) return dayDefault();
+  // a finished day (stall closed) on an earlier date: start it fresh; an unfinished one carries over midnight
+  if (v.lamps && v.date && v.date !== today) return dayDefault();
+  const st = Object.assign(dayDefault(), v);
+  ['lesson', 'practice', 'story', 'lamps', 'served'].forEach(f => { st[f] = !!st[f]; });
+  DAY_MEM[k] = st;
+  return Object.assign({}, st);
+}
+function saveDay(ep, st) {
+  const v = Object.assign({}, st); if (!v.date) v.date = todayStr();
+  DAY_MEM[dayKey(ep)] = v;
+  try { LS.set(dayKey(ep), v); } catch (e) {}
+}
 
 function weekInfo() {
   const p = progress(); const played = new Set(p.played || []);
   const now = new Date(); const dow = (now.getDay() + 6) % 7;
   const days = [];
   for (let i = 0; i < 7; i++) { const d = new Date(now); d.setDate(now.getDate() - dow + i); const k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); days.push({ k, lit: played.has(k), l: 'MTWTFSS'[i], today: i === dow }); }
-  return { days, n: days.filter(d => d.lit).length };
+  const n = days.filter(d => d.lit).length;
+  return { days, n, shown: Math.min(n, 5) };
 }
 function weekHtml() {
   const w = weekInfo();
-  return `<div class="g-week" aria-label="${w.n} of 5 days played this week">${w.days.map(d => `<span class="g-wd" title="${d.k}">${lampSvg(d.lit)}<span style="${d.today ? 'font-weight:700;color:var(--ink)' : ''}">${d.l}</span></span>`).join('')}
-    <span class="g-weektxt"><b>${w.n} of 5</b> days this week${w.n >= 5 ? ' · week complete!' : ''}</span></div>`;
+  return `<div class="g-week" role="img" aria-label="${w.n >= 5 ? `${w.n} days played this week, goal of 5 reached` : `${w.n} of 5 days played this week`}">${w.days.map(d => `<span class="g-wd" title="${d.k}">${lampSvg(d.lit)}<span style="${d.today ? 'font-weight:700;color:var(--ink)' : ''}">${d.l}</span></span>`).join('')}
+    <span class="g-weektxt" aria-hidden="true"><b>${w.shown} of 5</b> days this week${w.n >= 5 ? ' · week complete!' : ''}</span></div>`;
 }
 function lampCount() {
   const p = progress(); const its = Object.values(p.items || {});
@@ -1060,43 +1137,112 @@ function render() {
   el.querySelector('.g-big').onclick = () => nextK && openRun(nextK, ep);
   bindFree(el);
 }
+/* free play opens once the first lesson has introduced some words, and only uses words the learner has met */
+function freeItems() {
+  let items = []; try { items = (App().learnedItems ? App().learnedItems() : []) || []; } catch (e) {}
+  const have = new Set(items.filter(Boolean).map(x => x.id));
+  knownIds().forEach(id => { if (!have.has(id)) { const it = itemById(id); if (it) { items.push(it); have.add(id); } } });
+  return items.filter(Boolean);
+}
+const freeOpen = () => freeItems().length > 0;
+const FREE_LOCKED = 'Opens after your first lesson, so the games use words you know';
 function freeHtml() {
-  return `<h2 class="g-h2">Free play</h2><p class="g-sub">Practise any game, as much as you like, on the words you've met.</p>
-    <div class="g-free">${FREE.map(f => { const lock = SCRIPT_GAMES.includes(f[0]) && !scriptOpen(); return `<button type="button" class="g-fg${lock ? ' locked' : ''}" data-free="${f[0]}"${lock ? ' aria-disabled="true"' : ''}><span class="g-ic">${I[f[3]]}</span><span><b>${esc(f[1])}</b><small>${esc(lock ? 'After day 30, or turn on “Show Bangla script” in Settings' : f[2])}</small></span></button>`; }).join('')}</div>`;
+  const open = freeOpen();
+  return `<h2 class="g-h2">Free play</h2><p class="g-sub">${open ? 'Practise any game, as much as you like, on the words you’ve met.' : 'Free play opens after today’s lesson: the games only use words you have learned.'}</p>
+    <div class="g-free">${FREE.map(f => { const lock = !open || (SCRIPT_GAMES.includes(f[0]) && !scriptOpen()); return `<button type="button" class="g-fg${lock ? ' locked' : ''}" data-free="${f[0]}"${lock ? ' aria-disabled="true"' : ''}><span class="g-ic">${I[f[3]]}</span><span><b>${esc(f[1])}</b><small>${esc(!open ? FREE_LOCKED : lock ? 'After day 30, or turn on “Show Bangla script” in Settings' : f[2])}</small></span></button>`; }).join('')}</div>`;
 }
 /* script games (they need reading Bangla script) open after the 30-day challenge or when the learner turns script on */
 const SCRIPT_GAMES = ['letters', 'akkhor'];
 function scriptOpen() { if (SCR()) return true; const p = progress(); return (p.episodesDone || []).length >= 30 || (p.day || 1) > 30; }
 function bindFree(el) {
   el.querySelectorAll('[data-free]').forEach(b => b.onclick = () => {
+    if (!freeOpen()) { try { App().toast && App().toast('Free play opens after your first lesson. Start today’s lesson first, then every game uses the words you learned.'); } catch (e) {} return; }
     if (SCRIPT_GAMES.includes(b.dataset.free) && !scriptOpen()) { try { App().toast && App().toast('Script games open after day 30. To try them now, turn on “Show Bangla script” in Settings.'); } catch (e) {} return; }
     openRun('free:' + b.dataset.free, null);
   });
 }
 
 /* ---------- focused panel ---------- */
+/* the panel is a modal dialog: the page behind it is inert while it is open */
+const BG_SEL = ['.a-head', '.a-tabs', 'main', '.a-skip'];
+function setInert(on) {
+  BG_SEL.forEach(sel => document.querySelectorAll(sel).forEach(n => {
+    if (on) { if (!n.hasAttribute('data-g-inert')) { n.setAttribute('data-g-inert', n.inert ? '1' : '0'); n.inert = true; } }
+    else if (n.hasAttribute('data-g-inert')) { n.inert = n.getAttribute('data-g-inert') === '1'; n.removeAttribute('data-g-inert'); }
+  }));
+}
+/* how to find the opener again after render() rebuilt the tab */
+function openerSel(el) {
+  if (!el || !el.closest || !ROOT || !ROOT.contains(el)) return null;
+  const b = el.closest('button,a'); if (!b) return null;
+  if (b.dataset.step) return `[data-step="${b.dataset.step}"]`;
+  if (b.dataset.free) return `[data-free="${b.dataset.free}"]`;
+  const c = ['g-big', 'g-extra', 'g-todidi', 'g-tofree'].find(x => b.classList.contains(x));
+  return c ? '.' + c : null;
+}
+/* focus the heading of what the panel shows now (page heading, else the panel title) */
+function focusHead() {
+  if (!RT || !RT.panel || RT.closed) return;
+  const S = RT.stage;
+  const vis = x => x.offsetParent !== null;
+  let h = [...S.querySelectorAll('h2, .g-ltitle')].find(vis);
+  // pages without a heading (a tip, a story line): their label ("Didi's tip") becomes the heading
+  if (!h) { h = [...S.querySelectorAll('.g-kind')].find(vis); if (h && !h.hasAttribute('role')) { h.setAttribute('role', 'heading'); h.setAttribute('aria-level', '2'); } }
+  if (!h) h = RT.panel.querySelector('.g-ptitle');
+  if (!h) return;
+  if (!h.hasAttribute('tabindex')) h.setAttribute('tabindex', '-1');
+  try { h.focus({ preventScroll: false }); } catch (e) {}
+}
+/* after a footer button went away (Continue / Next / Back), keep focus inside the panel on the new page */
+function afterNav() {
+  const rt = RT;
+  setTimeout(() => {
+    if (!rt || RT !== rt || rt.closed) return;
+    const a = document.activeElement;
+    if (a && a !== document.body && a.isConnected && rt.panel.contains(a) && !a.closest('.g-foot')) return;
+    if (a && a.isConnected && a.closest && a.closest('.g-foot') && !a.closest('.g-foot').hidden && a.classList.contains('g-cont')) return;
+    focusHead();
+  }, 0);
+}
+let PAGE_TOK = 0;
 function openPanel(title) {
+  const prev = RT && RT.panel ? RT : null;
+  const opener = prev ? prev.opener : openerSel(document.activeElement);
   closePanel(true);
-  const p = document.createElement('div'); p.className = 'g-panel'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', title);
-  p.innerHTML = `<div class="g-pbar"><button type="button" class="g-x" aria-label="Close">${I.x}</button><span class="g-ptitle">${esc(title)}</span><div class="g-prog" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>
+  const p = document.createElement('div'); p.className = 'g-panel'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-modal', 'true');
+  const tid = 'g-ptitle-' + (++PAGE_TOK); p.setAttribute('aria-labelledby', tid);
+  p.innerHTML = `<div class="g-pbar"><button type="button" class="g-x" aria-label="Close">${I.x}</button><h2 class="g-ptitle" id="${tid}" tabindex="-1">${esc(title)}</h2><div class="g-prog" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="0%"><i></i></div></div>
     <div class="g-pbody"><div class="g-stage"></div></div><div class="g-foot" hidden></div>`;
   document.body.appendChild(p);
+  setInert(true);
   const stage = p.querySelector('.g-stage'), foot = p.querySelector('.g-foot');
-  RT = { panel: p, stage, foot, stats: { answers: 0, said: 0 }, closed: false };
+  RT = { panel: p, stage, foot, stats: { answers: 0, said: 0 }, closed: false, opener };
   p.querySelector('.g-x').onclick = () => closePanel();
   document.body.style.overflow = 'hidden';
+  const rt = RT; setTimeout(() => { if (RT === rt && !rt.panel.contains(document.activeElement)) focusHead(); }, 0);
   return RT;
 }
 function setTitle(t) { if (RT && RT.panel) { const e = RT.panel.querySelector('.g-ptitle'); if (e) e.textContent = t; } }
-function setProg(f) { if (!RT || !RT.panel) return; const i = RT.panel.querySelector('.g-prog i'); if (i) i.style.width = Math.round(Math.max(0, Math.min(1, f)) * 100) + '%'; const pb = RT.panel.querySelector('.g-prog'); pb && pb.setAttribute('aria-valuenow', Math.round(f * 100)); }
+function setProg(f) { if (!RT || !RT.panel) return; const v = Math.round(Math.max(0, Math.min(1, f)) * 100); const i = RT.panel.querySelector('.g-prog i'); if (i) i.style.width = v + '%'; const pb = RT.panel.querySelector('.g-prog'); if (pb) { pb.setAttribute('aria-valuenow', v); pb.setAttribute('aria-valuetext', v + '%'); } }
 function closePanel(silent) {
+  const opener = RT && RT.opener;
+  PAGE_TOK++;
   if (RT && RT.panel) { RT.closed = true; RT.panel.remove(); }
+  const had = !!RT;
   RT = null; document.body.style.overflow = '';
-  if (!silent) render();
+  if (silent) return;
+  if (had) stopAudio();
+  setInert(false);
+  render();
+  // give focus back to the button that opened the panel (the tab was re-rendered, so find it again)
+  let t = opener && ROOT && ROOT.querySelector(opener);
+  if (!t || t.getAttribute('aria-disabled') === 'true' && !t.dataset.step) t = ROOT && (ROOT.querySelector('.g-big') || ROOT.querySelector('.g-title'));
+  if (t) { if (!/^(BUTTON|A|INPUT)$/.test(t.tagName) && !t.hasAttribute('tabindex')) t.setAttribute('tabindex', '-1'); try { t.focus({ preventScroll: true }); } catch (e) {} }
 }
 document.addEventListener('keydown', e => {
-  if (!RT || !RT.panel || e.target.matches && e.target.matches('input,textarea,[contenteditable]')) return;
-  if (e.key === 'Escape') { closePanel(); return; }
+  if (!RT || !RT.panel) return;
+  if (e.key === 'Escape') { if (document.querySelector('.a-dlg')) return; e.preventDefault(); closePanel(); return; }
+  if (e.target.matches && e.target.matches('input,textarea,[contenteditable]')) return;
   const foot = RT.foot; const cont = foot && !foot.hidden && foot.querySelector('.g-cont');
   if (e.key === 'Enter') {
     if (cont) { e.preventDefault(); cont.click(); return; }
@@ -1137,8 +1283,11 @@ function navFoot(i, n, nextLabel) {
   return new Promise(res => {
     const f = RT.foot; f.className = 'g-foot'; f.hidden = false;
     f.innerHTML = `<div class="g-fin"><button type="button" class="a-btn ghost g-back"${i === 0 ? ' disabled' : ''}>Back</button>${n > 8 ? `<div class="g-ldots g-lcount" aria-label="Card ${i + 1} of ${n}">${i + 1} / ${n}</div>` : `<div class="g-dots g-ldots" aria-label="Card ${i + 1} of ${n}">${Array.from({ length: n }, (_, k) => `<i class="${k <= i ? 'on' : ''}"></i>`).join('')}</div>`}<button type="button" class="a-btn g-cont">${esc(nextLabel || 'Next')}</button></div>`;
-    f.querySelector('.g-cont').addEventListener('click', () => res('next'), { once: true });
-    const b = f.querySelector('.g-back'); if (i > 0) b.addEventListener('click', () => res('back'), { once: true });
+    /* one move per footer: a double tap (or a held Enter) must not skip a card; the page's audio stops on the move */
+    const born = Date.now(); let done = false;
+    const go = v => () => { if (done || Date.now() - born < 300) return; done = true; PAGE_TOK++; stopAudio(); afterNav(); res(v); };
+    f.querySelector('.g-cont').addEventListener('click', go('next'));
+    const b = f.querySelector('.g-back'); if (i > 0) b.addEventListener('click', go('back'));
   });
 }
 function lineHtml(l, big) {
@@ -1208,7 +1357,7 @@ async function lessonPage(rt, pg, i, n, ep, st) {
   } else if (pg.type === 'word') {
     const c = clean(pg.it);
     const canL = !!App().canListen && typeof App().listen === 'function';
-    S.innerHTML = `<div class="g-q g-meet">${head}<p class="g-sub g-center" style="margin:-4px 0 0">Word ${pg.k + 1} of ${pg.n}</p>
+    S.innerHTML = `<div class="g-q g-meet">${head}<h2 class="g-sub g-center" style="margin:-4px 0 0;font:inherit;color:var(--muted)">Word ${pg.k + 1} of ${pg.n}${vh(': ' + (c.ro || '') + ', ' + shortEn(c.en || ''))}</h2>
       <div class="g-sceneq">${sceneSvg(c)}</div>
       <div class="g-center">${lineHtml(c, true)}</div>
       ${c.note ? `<p class="g-note">${esc(c.note)}</p>` : ''}
@@ -1217,7 +1366,9 @@ async function lessonPage(rt, pg, i, n, ep, st) {
       <div class="g-card g-center"><b style="font-family:var(--head);font-size:18px">Say it</b><p class="g-sub" style="margin:2px 0 8px">Copy the sound out loud, twice.</p>
         <div class="g-shadow">${canL ? `<button type="button" class="a-btn pink g-shmic">${I.mic.replace('<svg ', '<svg style="width:20px;height:20px" ')} Say it</button>` : ''}<button type="button" class="a-btn ghost g-sh2">I said it</button></div>
         <p class="g-heard g-shout"></p></div></div>`;
-    (async () => { await say(c.bn, { slow: true }); await sleep(350); if (alive(rt)) say(c.bn); })();
+    // slow, then normal speed; the follow-up is dropped if the learner has moved to another card meanwhile
+    const tok = PAGE_TOK;
+    (async () => { await say(c.bn, { slow: true }); await sleep(350); if (alive(rt) && tok === PAGE_TOK) say(c.bn); })();
     const out = S.querySelector('.g-shout');
     S.querySelector('.g-sh2').onclick = () => { said = true; out.textContent = 'Great. Saying it out loud makes it stick.'; };
     bindMic(S.querySelector('.g-shmic'), out, txt => { const sc = sayScore(txt, c); if (sc >= .5) said = true; return sc >= .6 ? 'Very close!' : (sc >= .4 ? 'Getting there. ' : 'Listen again. ') + pronTip(txt, c) + ' Once more?'; });
@@ -1251,8 +1402,8 @@ async function lessonPage(rt, pg, i, n, ep, st) {
     S.innerHTML = `<div class="g-q g-lcard g-center">${head}<h2 class="g-prompt">${esc(pg.prompt || 'Say it in Bangla')}</h2>
       <p class="g-sub">Say it out loud${canL ? ' with the mic' : ''}, or type it in romanized Bangla.</p>
       ${canL ? `<button type="button" class="g-mic g-trymic" aria-label="Tap and speak">${I.mic}</button>` : ''}
-      <div class="g-tryrow"><input class="g-in" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type it in romanized Bangla"><button type="button" class="a-btn g-check">Check</button></div>
-      <p class="g-heard g-tryout"></p><div class="g-tryans" hidden></div>
+      <div class="g-tryrow"><input class="g-in" type="text" aria-label="Your answer, in romanized Bangla" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type it in romanized Bangla"><button type="button" class="a-btn g-check">Check</button></div>
+      <p class="g-heard g-tryout"></p><p class="g-vh g-trylive" role="status" aria-live="polite"></p><div class="g-tryans" hidden></div>
       <button type="button" class="g-skip g-show">Show me the answer</button></div>`;
     const inp = S.querySelector('.g-in'), out = S.querySelector('.g-tryout'), box = S.querySelector('.g-tryans');
     const showBtn = S.querySelector('.g-show');
@@ -1262,6 +1413,7 @@ async function lessonPage(rt, pg, i, n, ep, st) {
       box.className = 'g-tryans ' + (ok === 'yes' ? 'ok' : ok ? 'bad' : '');
       const lead = ok === 'yes' ? 'Yes! That’s it.' : ok === 'close' ? 'Close. Here’s how to say it:' : ok === 'no' ? 'Not quite. Here’s how to say it:' : 'Here’s how to say it:';
       box.innerHTML = `<b>${lead}</b><div class="g-ex" style="justify-content:center">${spk(ans.bn || ans.ro, spkO(ans))}<div>${lineHtml(ans)}</div></div>`;
+      const lv = S.querySelector('.g-trylive'); if (lv) lv.textContent = `${lead} ${ans.ro || ''}${ans.en ? ', ' + ans.en : ''}`;
       say(ans.bn || ans.ro, spkO(ans)); if (ok === 'yes') said = true;
     };
     const grade3 = v => {
@@ -1351,9 +1503,11 @@ function storyLines(ep) {
 }
 function lineScene(line, ep, cast) {
   const its = todaysItems(ep).map(clean).filter(c => c && c.ro && !isBlanky(c));
-  const lro = String(line.ro || '').toLowerCase();
+  // whole words only: "na" must not match inside "nam"
+  const wn = t => ' ' + String(t || '').toLowerCase().replace(/[^a-zãẽĩõũæ\u0980-\u09ff]+/gi, ' ').trim() + ' ';
+  const lro = wn(line.ro);
   let best = null;
-  its.forEach(c => { const r = c.ro.toLowerCase().replace(/[?.!,।]/g, '').trim(); if (r.length > 1 && lro.includes(r) && (!best || r.length > best.ro.length)) best = c; });
+  its.forEach(c => { const r = wn(c.ro); if (r.trim().length > 1 && lro.includes(r) && (!best || r.length > wn(best.ro).length)) best = c; });
   if (best) return { svg: sceneSvg(best, { cast }), c: best };
   if (!hasArt()) return { svg: '', c: null };
   try { return { svg: Art.scene(Art.sceneFor({ en: line.en || '', bn: line.bn || '' }), { cast }), c: null }; } catch (e) { return { svg: '', c: null }; }
@@ -1393,7 +1547,7 @@ async function runStory(ep) {
     <div class="g-cust"><div class="g-chr">${charSvg(ep.customer, 'talk')}</div>
       <div class="g-bubble"><b style="font-family:var(--head)">${esc(custName(ep.customer))}</b>
         ${g.ro || g.bn ? `<div style="display:flex;gap:8px;align-items:center;justify-content:space-between"><div>${lineHtml(g)}</div>${spk(g.bn || g.ro, spkO(g))}</div>` : ''}</div></div>
-    <div class="g-mission">${I.flag}<div><b style="font-family:var(--head);font-size:18px">Your mission</b><div>${esc(ep.mission || 'Serve the customer in Bangla.')}</div>${ep.boss ? '<div class="g-en">Boss rules: no English hints. You can do it.</div>' : '<div class="g-en">Speak or type in romanized Bangla. Didi will help if you get stuck.</div>'}</div></div>
+    <div class="g-mission">${I.flag}<div><b style="font-family:var(--head);font-size:18px">Your mission</b><div class="g-mtext">${esc(ep.mission || 'Serve the customer in Bangla.')}</div>${ep.boss ? '<div class="g-en">Boss rules: no English hints. You can do it.</div>' : '<div class="g-en">Speak or type in romanized Bangla. Didi will help if you get stuck.</div>'}</div></div>
     <div class="g-chatbox"></div>
     <div class="g-center"><button type="button" class="g-skip">Skip the conversation for today</button></div></div>`;
   if (g.bn || g.ro) say(g.bn || g.ro);
@@ -1402,6 +1556,7 @@ async function runStory(ep) {
     let fired = false;
     const goal = () => {
       if (fired || !alive(rt)) return; fired = true;
+      const sk = rt.stage.querySelector('.g-skip'); if (sk) { sk.hidden = true; if (sk.parentNode) sk.parentNode.hidden = true; }
       st.story = true; st.served = true; saveDay(ep, st);
       try { App().celebrate && App().celebrate(); } catch (e) {}
       box.insertAdjacentHTML('afterend', `<div class="g-won"><b style="font-family:var(--head);font-size:22px">Mission complete!</b><p style="margin:4px 0 0">You served ${esc(custName(ep.customer))} in Bangla.</p></div>`);
@@ -1412,6 +1567,8 @@ async function runStory(ep) {
       // offline: the dialogue log below carries the conversation, so drop the duplicate greeting bubble and the "Didi will help" line
       const tb = rt.stage.querySelector('.g-cust .g-bubble'); if (tb) tb.hidden = true;
       const me = rt.stage.querySelector('.g-mission .g-en'); if (me && !ep.boss) me.textContent = 'Pick what you would say, then say it out loud. Each turn has an English hint.';
+      // the mission line describes what this scripted conversation actually asks of you
+      const mt = rt.stage.querySelector('.g-mtext'); if (mt) mt.textContent = scriptedMission(ep);
       rt.stage.querySelector('.g-skip').onclick = () => { if (fired) return; fired = true; st.story = true; st.served = false; saveDay(ep, st); res(); }; return; }
     try {
       if (App().mountChat) App().mountChat(box, { mode: ep.boss ? 'boss' : 'stall', episode: ep, compact: true, onGoal: goal });
@@ -1424,6 +1581,14 @@ async function runStory(ep) {
   chain(ep, 'story');
 }
 
+function scriptedMission(ep) {
+  const mine = storyLines(ep).filter(l => l.who === 'you' && (l.ro || l.bn));
+  const n = mine.length; const who = custName(ep.customer);
+  const say1 = l => `“${String(l.en || l.ro || '').replace(/[.!]+$/, '')}”`;
+  if (!n) return `Talk with ${who} in Bangla.`;
+  if (n <= 3) return `Talk with ${who} in Bangla: say ${mine.map(say1).join(n === 2 ? ' and ' : ', then ')}.`;
+  return `Talk with ${who} in Bangla: ${n} replies, starting with ${say1(mine[0])}.`;
+}
 /* offline serve: when Claude can't reply (outside claude.ai), play today's dialogue as a pick-your-reply roleplay */
 function scriptedServe(box, ep, rt, goal) {
   const lines = storyLines(ep);
@@ -1448,15 +1613,23 @@ function scriptedServe(box, ep, rt, goal) {
     q.querySelectorAll('.g-opt').forEach(b => b.onclick = async () => {
       const o = opts[+b.dataset.j];
       if (!o.ok) {
-        b.classList.add('bad'); b.disabled = true;
+        b.classList.add('bad'); b.insertAdjacentHTML('beforeend', vh(' (your answer, not right)'));
+        // focus would fall to <body> when the button is disabled: move it to the next option still open
+        if (document.activeElement === b) { const nx = [...q.querySelectorAll('.g-opt:not([disabled])')].find(x => x !== b); if (nx) nx.focus(); }
+        b.disabled = true;
         let why = q.querySelector('.g-why'); if (!why) { q.insertAdjacentHTML('beforeend', '<p class="g-sub g-why" role="status" style="margin:10px 0 0"></p>'); why = q.querySelector('.g-why'); }
         why.textContent = `Not that one: “${o.ro}” means “${o.en || '…'}”. You want to say “${right.en || ''}”. Try again.`;
         try { why.scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' }); } catch (e) {}
         return;
       }
+      b.insertAdjacentHTML('beforeend', vh(' (correct, your answer)'));
+      // hold focus on this turn's label while the reply plays (the buttons are about to be disabled)
+      const tl = q.querySelector('.g-kind'); if (tl && (document.activeElement === b || document.activeElement === document.body)) { tl.setAttribute('tabindex', '-1'); tl.focus({ preventScroll: true }); }
       q.querySelectorAll('.g-opt').forEach(x => x.disabled = true); b.classList.add('ok');
       await say(right.bn || right.ro); await sleep(400);
       log.insertAdjacentHTML('beforeend', bubble(right, true)); k++; step();
+      // keyboard: keep focus in the conversation (the next turn's first option, or the Continue button once done)
+      if (alive(rt) && (!document.activeElement || document.activeElement === document.body || !document.activeElement.isConnected || document.activeElement.disabled)) { const nx = q.querySelector('.g-opt:not([disabled])'); if (nx) nx.focus(); }
     });
   };
   step();
@@ -1532,9 +1705,9 @@ async function runClose(ep) {
       <div class="g-stat"><b>${ep.boss ? '—' : (st.heard || nItems)}</b><span>${ep.boss ? 'boss day: no new words' : 'new words learned'}</span></div>
       <div class="g-stat"><b>${st.practiceOk != null ? st.practiceOk : '—'}</b><span>practice answers right</span></div>
       ${lc.lit ? `<div class="g-stat"><b>${lc.lit}</b><span>lamps lit (of ${lc.total} met)</span></div>` : `<div class="g-stat"><b>${lc.total}</b><span>lamps ready to light: remember them tomorrow</span></div>`}
-      <div class="g-stat"><b>${w.n}/5</b><span>days this week</span></div>
+      <div class="g-stat"><b>${w.shown}/5</b><span>${w.n > 5 ? `days this week (you played ${w.n})` : 'days this week'}</span></div>
     </div>
-    <p class="g-center">${st.served ? `You served ${esc(custName(ep.customer))} in Bangla.` : 'You skipped the conversation today. Try it with Didi any time.'}${st.lampsOk != null ? ` You recalled ${st.lampsOk} older words.` : ''}</p>
+    <p class="g-center">${st.served ? `You served ${esc(custName(ep.customer))} in Bangla.` : 'You skipped the conversation today. Try it with Didi any time.'}${st.lampsOk != null ? ` You recalled ${st.lampsOk} older word${st.lampsOk === 1 ? '' : 's'}.` : ''}</p>
     ${ep.cliff ? `<div class="g-cliff" style="margin:12px 0"><b>Tomorrow${next ? ': ' + esc(custName(next.customer)) : ''}</b>${esc(ep.cliff)}</div>` : ''}
     ${ep.didi_note ? `<div class="g-mission"><span style="flex:none;width:40px">${avatarSvg('didi')}</span><div><b style="font-family:var(--head);font-size:18px">Didi's tip</b><div>${esc(ep.didi_note)}</div></div></div>` : ''}
   </div>`;
@@ -1548,14 +1721,13 @@ function knownLettersSafe(day) { try { return knownLetters(day); } catch (e) { r
 async function runFree(type) {
   const meta = FREE.find(f => f[0] === type) || FREE[0];
   const rt = openPanel(meta[1]);
-  let items = []; try { items = (App().learnedItems ? App().learnedItems() : []) || []; } catch (e) {}
-  if (items.length < 6) {
-    const p = progress();
-    const eps = (window.EPISODES || []).filter(e => e.day <= Math.max(1, p.day || 1));
-    items = items.concat(eps.flatMap(epItems));
-    if (items.length < 6) items = items.concat(POOL().filter(c => c.lv === 0).map(c => c.raw));
+  let items = shuffle(freeItems());
+  if (type === 'word' && !wordCandidates(items).length || type === 'akkhor' && !items.some(it => { const c = clean(it); if (!c || isBlanky(c) || /\s/.test(c.bn)) return false; const n = graphemes(c.bn.replace(/[।?!,.]/g, '')).length; return n >= 2 && n <= 4; })) {
+    rt.stage.innerHTML = `<div class="g-q g-done"><h2 class="g-prompt">Not enough words yet</h2><p class="g-sub">This game needs a few more of the words you have learned. Do another lesson, then come back.</p></div>`;
+    await setFoot('', '<div></div>', 'Back to the stall');
+    if (alive(rt)) closePanel();
+    return;
   }
-  items = shuffle(items.filter(Boolean));
   const p = progress();
   let res;
   if (type === 'word') res = await Games.play.word(rt.stage, items, { level: p.level });
@@ -1575,6 +1747,9 @@ async function runFree(type) {
 
 /* ---------- extra CSS for v2 ---------- */
 const CSS2 = `
+.g-vh{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap!important;border:0!important}
+.g-panel h2[tabindex="-1"]:focus,.g-ltitle[tabindex="-1"]:focus,.g-title[tabindex="-1"]:focus{outline:none}
+.g-panel h2[tabindex="-1"]:focus-visible,.g-ltitle[tabindex="-1"]:focus-visible{outline:3px solid var(--focus,var(--gold));outline-offset:3px;border-radius:6px}
 .g-today{margin:0 0 14px;border:1.5px solid var(--line);border-top:6px solid var(--gold);background:var(--card);color:var(--ink)}
 .g-today .g-title{margin:2px 0 4px}
 .g-goal{margin:0 0 10px;color:var(--muted);font-size:17px}
@@ -1655,6 +1830,9 @@ const CSS2 = `
 const _inj = injectCss;
 injectCss = function () { _inj(); if (!document.getElementById('g-css2')) { const s = document.createElement('style'); s.id = 'g-css2'; s.textContent = CSS2; document.head.appendChild(s); } };
 
+/* day step state (app.js reads it for the header chip) */
+Games.dayState = ep => dayState(ep || null);
+Games.saveDay = saveDay;
 /* internals exposed for testing */
-Games._t = { soundKey, pronTip, clean, graphemes, sentenceOf, sayScore, plan, Q, reviewItems, syllables, lessonFor, fuzzyOk, normRo };
+Games._t = { soundKey, pronTip, clean, graphemes, sentenceOf, sayScore, plan, Q, reviewItems, syllables, lessonFor, fuzzyOk, normRo, lineScene, weekHtml, sceneShowsWord, sceneKey, fits, dayState, saveDay, scriptedMission };
 })();

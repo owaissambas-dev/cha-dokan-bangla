@@ -82,7 +82,7 @@ const SCRIPT = [
       ['ন্ত', 'nt', '', 'কিন্তু', 'kintu', 'but'], ['স্ত', 'st', '', 'রাস্তা', 'rasta', 'road'], ['ক্ত', 'kt', '', 'রক্ত', 'rokto', 'blood'],
       ['ন্দ', 'nd', '', 'পছন্দ', 'pochhondo', 'liking'], ['ম্প', 'mp', '', 'সম্পর্ক', 'shomporko', 'relationship'],
       ['চ্ছ', 'chchh', '', 'আচ্ছা', 'achchha', 'OK, I see'], ['ন্ন', 'nn', '', 'রান্না', 'ranna', 'cooking'], ['ল্ল', 'll', '', 'চল্লিশ', 'chollish', 'forty'],
-      ['ব্য', 'bya (ya-phola)', '', 'ব্যস্ত', 'byasto', 'busy'], ['প্র', 'pr (ro-phola)', '', 'প্রতিদিন', 'protidin', 'every day'],
+      ['ব্য', 'bae (ya-phola)', '', 'ব্যস্ত', 'baesto', 'busy'], ['প্র', 'pr (ro-phola)', '', 'প্রতিদিন', 'protidin', 'every day'],
       ['র্য', 'rj (ref on top)', '', 'সূর্য', 'shurjo', 'sun'], ['ক্ষ', 'kkh', '', 'শিক্ষক', 'shikkhok', 'teacher'], ['জ্ঞ', 'gg', '', 'জ্ঞান', 'gan', 'knowledge']]}
 ];
 
@@ -100,7 +100,7 @@ const ROMAN = [
 
 const SOUNDS = [
   {t: 'Breath or no breath', how: 'Aspirated letters come with a clear puff of air; plain ones have none, like the p in "spin". Getting it wrong changes the word.',
-    pairs: [['কাল', 'kal', 'tomorrow'], ['খাল', 'khal', 'canal'], ['বাড়ি', 'baRi', 'house'], ['ভারী', 'bhari', 'heavy']]},
+    pairs: [['কাল', 'kal', 'tomorrow'], ['খাল', 'khal', 'canal'], ['বাত', 'bat', 'joint pain'], ['ভাত', 'bhat', 'rice']]},
   {t: 'Teeth t/d or curled T/D', how: 'Dental t and d: tongue tip touches the back of the upper teeth, softer than English. Retroflex T and D: tongue tip further back, behind the gum ridge.',
     pairs: [['পাতা', 'pata', 'leaf'], ['পাটা', 'paTa', 'grinding stone'], ['দাম', 'dam', 'price'], ['ডাল', 'Dal', 'lentils']]},
   {t: 'The hidden "o"', how: 'Every consonant carries a rounded "o" (as in "law"), never "a". At the end of a word it is usually silent: "nam" (name), not "namo".',
@@ -145,15 +145,16 @@ const CULTURE = [
   {t: 'Family comes up fast', b: 'On a first meeting people often ask who is in your family, whether you are married and whether you have children. It is friendly interest, not prying. Have *amar aek bhai ar aek bon achhe* (I have a brother and a sister) ready.', say: 'আপনার বাড়িতে কে কে আছে?', sayRo: 'apnar baRite ke ke achhe?'},
   {t: 'Tea is "eaten"', b: 'Bangla uses *khawa* for eating and drinking: *cha khaben?* is "will you have tea?". A tea stall (*chayer dokan*) is where neighbours meet, talk politics and pass the time.', say: 'চা খাবেন?', sayRo: 'cha khaben?'},
   {t: 'dada can surprise you', b: '*dada* means older brother in Kolkata but paternal grandfather in Bangladesh. With Bangladeshis, say *bhaiya* for an older brother.', say: 'দাদা', sayRo: 'dada'},
-  {t: 'Saturday starts the week', b: 'In Bangladesh the weekend is Friday (*shukrobar*) and Saturday (*shonibar*), and the work week starts on Sunday for many offices. Friday midday is prayer time.', say: 'শুক্রবার', sayRo: 'shukrobar'}
+  {t: 'The week starts on Sunday', b: 'In Bangladesh the weekend is Friday (*shukrobar*) and Saturday (*shonibar*), and the work week starts on Sunday (*robibar*). Friday midday is prayer time.', say: 'শুক্রবার', sayRo: 'shukrobar'}
 ];
 
+/* no per-level script goals: the 30 days are romanized-first and the script comes after Day 30 (see R.script) */
 const LEVELS = [
-  {lv: 0, days: [1, 3], name: 'Level 1 · Opening the stall', goal: 'Greet, say your name, say you don\'t understand, count to 5.', grammar: 'No "is" in the present (ami bhalo); ki for yes/no questions; apni only.', script: 'Vowels অ আ ই উ এ ও and their signs, plus ক ম ন র ল ব.', boss: 'Greet a tea-stall owner, give your name, say goodbye.'},
-  {lv: 1, days: [4, 7], name: 'Level 2 · Regulars arrive', goal: 'Introduce yourself, your family and what you like.', grammar: 'Present of 10 verbs (kori, koren); possessive -r/-er; achhe / nei; amar bhalo lage.', script: 'Consonants in breath pairs: ক খ, গ ঘ, চ ছ …', boss: 'Day 7: a 1-minute self-introduction at the welcome party.'},
-  {lv: 2, days: [8, 14], name: 'Level 3 · Busy market week', goal: 'Order food, buy things, prices and numbers to 100, talk with friends.', grammar: 'tumi forms; na after the verb; object -ke; counter -Ta; deben? / din; chai, lagbe, parbo.', script: 'Retroflex set ট ঠ ড ঢ ণ, plus স শ ষ হ য় ড় ং ঁ.', boss: 'Day 14: rush hour. Order a meal for two, ask the price, bargain, pay.'},
-  {lv: 3, days: [15, 21], name: 'Level 4 · People bring their stories', goal: 'Ask directions, take a rickshaw, tell the time, say what you did.', grammar: '-e/-te, theke, kachhe, pashe; korchhi; korechhi; korlam; imperatives.', script: 'Common conjuncts; read menus and signs.', boss: 'Day 21: guide a lost tourist. Rickshaw fare, directions, what time you\'ll be back.'},
-  {lv: 4, days: [22, 30], name: 'Level 5 · Festival preparations', goal: 'Hold a 5-minute chat about your day, plans and opinions.', grammar: 'Future (korbo, korben); kheye ashchi; jodi … tahole; karon, tai; recognize tui.', script: 'Everything script-first.', boss: 'Day 30: 5 minutes of free conversation at the festival, no hints.'}
+  {lv: 0, days: [1, 3], name: 'Level 1 · Opening the stall', goal: 'Greet, say your name, say you don\'t understand, count to 5.', grammar: 'No "is" in the present (ami bhalo); ki for yes/no questions; apni only.', boss: 'Greet a tea-stall owner, give your name, say goodbye.'},
+  {lv: 1, days: [4, 7], name: 'Level 2 · Regulars arrive', goal: 'Introduce yourself, your family and what you like.', grammar: 'Present of 10 verbs (kori, koren); possessive -r/-er; achhe / nei; amar bhalo lage.', boss: 'Day 7: a 1-minute self-introduction at the welcome party.'},
+  {lv: 2, days: [8, 14], name: 'Level 3 · Busy market week', goal: 'Order food, buy things, prices and numbers to 100, talk with friends.', grammar: 'tumi forms; na after the verb; object -ke; counter -Ta; deben? / din; chai, lagbe, parbo.', boss: 'Day 14: rush hour. Order a meal for two, ask the price, bargain, pay.'},
+  {lv: 3, days: [15, 21], name: 'Level 4 · People bring their stories', goal: 'Ask directions, take a rickshaw, tell the time, say what you did.', grammar: '-e/-te, theke, kachhe, pashe; korchhi; korechhi; korlam; imperatives.', boss: 'Day 21: guide a lost tourist. Rickshaw fare, directions, what time you\'ll be back.'},
+  {lv: 4, days: [22, 30], name: 'Level 5 · Festival preparations', goal: 'Hold a 5-minute chat about your day, plans and opinions.', grammar: 'Future (korbo, korben); kheye ashchi; jodi … tahole; karon, tai; recognize tui.', boss: 'Day 30: 5 minutes of free conversation at the festival, no hints.'}
 ];
 
 const CATS = {pron: 'Pronouns', q: 'Questions', small: 'Small words', verb: 'Verbs', phrase: 'Phrases', num: 'Numbers', time: 'Time and days', people: 'People and family', food: 'Food and drink', place: 'Places', stall: 'Tea Stall'};
@@ -746,7 +747,7 @@ const ROMAN_GUIDE = [
   {k: 'eiu', t: 'e, i, u, oi, ou', how: 'e as in "bed" (or "say"), i as in "see", u as in "food". oi rhymes with "boy", ou with "go" said slowly.',
     ex: [['এখন', 'ekhon', 'now'], ['তুমি', 'tumi', 'you (friend)'], ['দই', 'doi', 'yoghurt'], ['নৌকা', 'nouka', 'boat']]},
   {k: 'h', t: 'An h means a puff of air', how: 'kh, gh, chh, jh, th, dh, ph, bh are the plain sound plus a clear breath. Hold your hand in front of your mouth: you should feel it. It changes meaning, so it matters. th is never the English "th", ph is not f, and bh is not v.',
-    ex: [['কাল', 'kal', 'tomorrow'], ['খাল', 'khal', 'canal'], ['বাড়ি', 'baRi', 'house'], ['ভারী', 'bhari', 'heavy'], ['ভাই', 'bhai', 'brother'], ['ফল', 'phol', 'fruit']]},
+    ex: [['কাল', 'kal', 'tomorrow'], ['খাল', 'khal', 'canal'], ['বাত', 'bat', 'joint pain'], ['ভাত', 'bhat', 'rice'], ['ভাই', 'bhai', 'brother'], ['ফল', 'phol', 'fruit']]},
   {k: 'ch', t: 'ch and chh', how: 'ch is like the ch in "church" but softer, and chh is the same with a puff of air.',
     ex: [['চা', 'cha', 'tea'], ['ছেলে', 'chhele', 'boy'], ['আছি', 'achhi', 'I am (here)']]},
   {k: 'td', t: 't d (small) vs T D (capital)', how: 'Small t and d: the tongue tip touches the back of your top teeth, softer than English. Capital T, Th, D, Dh: curl the tongue tip back behind the gum ridge, close to English t and d. In this app a capital letter never means "start of a sentence", only this curled-back sound.',

@@ -60,7 +60,7 @@ window.LESSONS = [
 
 /* ---------------- L1 ---------------- */
 { day: 4, title: 'Introducing yourself', goal: 'By the end you can say where you are from, what you do and that you are learning Bangla.', minutes: 6, cards: [
-  { type: 'intro', text: 'Level 1 starts. Bengalis ask about you early: where your home is, what you do. Today you learn the answers.' },
+  { type: 'intro', text: 'Level 2 starts. Bengalis ask about you early: where your home is, what you do. Today you learn the answers.' },
   { type: 'vocab', items: ids(4, 7) },
   { type: 'culture', title: 'Students who stood up for Bangla', text: 'On 21 February 1952, police in Dhaka fired on students demanding Bangla as a state language, and several were killed. UNESCO later made 21 February International Mother Language Day, observed worldwide since 2000.', sources: [{ name: 'Banglapedia: Language Movement', url: 'https://en.banglapedia.org/index.php/Language_Movement' }, { name: 'Banglapedia: International Mother Language Day', url: 'https://en.banglapedia.org/index.php/International_Mother_Language_Day' }] },
   { type: 'grammar', title: 'Verb at the end', text: 'Bangla puts the verb last: "I Bangla learning". The ending of the verb shows who does it: ami → -i, apni → -en.', pattern: 'ami + [thing] + [verb-i]', examples: [x('আমি বাংলা শিখছি।', 'ami Bangla shikhchhi.', "I'm learning Bangla."), x('আমি একটু বাংলা বলি।', 'ami ekTu Bangla boli.', 'I speak a little Bangla.'), x('আপনি কী করেন?', 'apni ki koren?', 'What do you do?')] },
@@ -71,7 +71,7 @@ window.LESSONS = [
     l('rina', 'আসসালামু আলাইকুম। আমি রিনা। আপনার বাড়ি কোথায়?', 'assalamu alaikum. ami Rina. apnar baRi kothay?', "Hello. I'm Rina. Where are you from?"),
     l('you', 'আমি আমেরিকা থেকে এসেছি। আমি বাংলা শিখছি।', 'ami Amerika theke eshechhi. ami Bangla shikhchhi.', "I'm from America. I'm learning Bangla."),
     l('rina', 'বাহ! আমি ছাত্রী। আপনি কী করেন?', 'bah! ami chhatri. apni ki koren?', "Wow! I'm a student. What do you do?"),
-    l('you', 'আমি চাকরি করি। আপনার সাথে পরিচয় হয়ে ভালো লাগলো।', 'ami chakri kori. apnar shathe porichoy hoye bhalo laglo.', 'I have a job. Nice to meet you.') ] },
+    l('you', 'আমি চাকরি করি। আপনার সাথে পরিচয় হয়ে ভালো লাগলো।', 'ami chakri kori. apnar shathe porichoy hoye bhalo laglo.', 'I have a job (chakri = job, kori = I do: you practise it on Day 6). Nice to meet you.') ] },
   { type: 'tip', text: 'Swap in your own country: "ami KanaDa theke eshechhi", "ami InglanD theke eshechhi". A man says "ami chhatro" (student), a woman "ami chhatri".' },
   { type: 'try', prompt: 'Tell someone you are learning Bangla.', answer: x('আমি বাংলা শিখছি', 'ami Bangla shikhchhi', "I'm learning Bangla"), accept: ['ami bangla shikhchhi', 'ami bangla shikhchi', 'ami bangla sikhchi', 'ami bangla shikhci'] },
   { type: 'try', prompt: 'Ask someone politely what they do.', answer: x('আপনি কী করেন?', 'apni ki koren?', 'What do you do?'), accept: ['apni ki koren', 'apni ki koren apni', 'apni ki kaj koren'] } ] },
@@ -182,7 +182,7 @@ window.LESSONS = [
   { type: 'intro', text: 'Feelings like hunger "happen to you" in Bangla, just like liking things. Rina is up late studying and needs food.' },
   { type: 'vocab', items: ids(11, 7) },
   { type: 'culture', title: 'Iftar at sunset', text: 'During Ramadan many Muslims fast from before dawn to sunset, then break the fast at iftar, often with dates and a cool drink, while roadside stalls sell iftar treats. The month ends with Eid ul-Fitr, when many city people travel home to their villages.', sources: [{ name: 'Banglapedia: Ramadan', url: 'https://en.banglapedia.org/index.php/Ramadan' }, { name: 'Banglapedia: Eid-ul Fitr', url: 'https://en.banglapedia.org/index.php/Eid-ul_Fitr' }] },
-  { type: 'grammar', title: 'amar ... peyechhe', text: 'Hunger and thirst "have come" to you: amar khide peyechhe (to me hunger has come). The person takes -r.', pattern: 'amar + khide / teshTa + peyechhe', examples: [x('আমার খিদে পেয়েছে।', 'amar khide peyechhe.', "I'm hungry."), x('আপনার তেষ্টা পেয়েছে?', 'apnar teshTa peyechhe?', 'Are you thirsty?'), x('আমি ক্লান্ত।', 'ami klanto.', "I'm tired.")] },
+  { type: 'grammar', title: 'amar ... peyechhe', text: 'Hunger and thirst "have come" to you: amar khide peyechhe (to me hunger has come). The person takes -r. In everyday Dhaka speech the most common way is "amar khida lagse" (khida = khide, lagse = lagchhe, "hunger is striking"): same meaning, and you can say either.', pattern: 'amar + khide / teshTa + peyechhe', examples: [x('আমার খিদে পেয়েছে।', 'amar khide peyechhe.', "I'm hungry."), x('আপনার তেষ্টা পেয়েছে?', 'apnar teshTa peyechhe?', 'Are you thirsty?'), x('আমি ক্লান্ত।', 'ami klanto.', "I'm tired.")] },
   { type: 'compare', title: 'Polite offers and asks', rows: [
     { a: x('কী খাবেন?', 'ki khaben?', 'what will you have?'), b: x('কী খাবে?', 'ki khabe?', 'what will you have? (tumi)'), note: '-ben for apni, -be for tumi.' },
     { a: x('পানি দেবেন?', 'pani deben?', 'could you give water?'), b: x('পানি দিন', 'pani din', 'give water, please'), note: '"deben?" is the gentlest way to ask.' } ] },
@@ -201,7 +201,7 @@ window.LESSONS = [
   { type: 'culture', title: 'Fish and rice', text: 'An old saying, "machhe bhate Bangali", means a Bengali is made of fish and rice. Great rivers like the Padma (Ganges), Jamuna and Meghna made fish such as ilish and rui an everyday food.', sources: [{ name: 'Dhaka Tribune: The story behind "maache bhathe Bengali"', url: 'https://www.dhakatribune.com/business/330560/flavours-of-bengal-the-story-behind-maache' }] },
   { type: 'grammar', title: 'The "the" ending: -Ta', text: 'Add -Ta to a noun to mean "the" (that specific one): bil → bilTa (the bill), cha → chaTa (the tea).', pattern: '[thing]-Ta + din', examples: [x('বিলটা দিন।', 'bilTa din.', 'The bill, please.'), x('চাটা খুব মজা।', 'chaTa khub moja.', 'The tea is really tasty.'), x('ভাত আর ডাল দিন।', 'bhat ar Dal din.', 'Rice and lentils, please.')] },
   { type: 'compare', title: 'Bigger numbers', rows: [
-    { a: x('বিশ', 'bish', '20'), b: x('ত্রিশ', 'trish', '30'), note: 'Learn the tens first.' },
+    { a: x('বিশ', 'bish', '20'), b: x('ত্রিশ', 'trish', '30'), note: 'Learn the tens first. trish (30) is also often said tirish.' },
     { a: x('চল্লিশ', 'chollish', '40'), b: x('পঞ্চাশ', 'ponchash', '50'), note: 'ponchash Taka = 50 Taka.' } ] },
   { type: 'dialogue', title: 'Nusrat’s lunch', lines: [
     l('nusrat', 'দুপুরের খাবার আছে? ভাত আর ডাল দিন। কম ঝাল দেবেন।', 'dupurer khabar achhe? bhat ar Dal din. kom jhal deben.', 'Do you have lunch? Rice and lentils, please. Less spicy.'),
@@ -253,7 +253,7 @@ window.LESSONS = [
   { type: 'culture', title: 'Shoes off', text: 'People take their shoes off before entering mosques and temples, and usually before walking on the rugs inside a home. Look for the row of sandals at the door and add yours.', sources: [{ name: 'CIEE: Bangladesh orientation guide', url: 'https://www.ciee.org/sites/default/files/documents/hsib-orientation/bangladesh.pdf' }, { name: 'Wikipedia: Removal of footwear indoors', url: 'https://en.wikipedia.org/wiki/Removal_of_footwear_indoors' }] },
   { type: 'grammar', title: 'Where-words go after the place', text: 'Bangla uses "after-words": the place first, then pashe (next to), kachhe (near), shamne (in front). The place takes -r/-er.', pattern: '[place]-er + pashe / kachhe / shamne', examples: [x('মসজিদের পাশে', 'mosjider pashe', 'next to the mosque'), x('বাজারের কাছে', 'bajarer kachhe', 'near the market'), x('দোকানের সামনে', 'dokaner shamne', 'in front of the shop')] },
   { type: 'compare', title: 'Directions', rows: [
-    { a: x('ডানে যান', 'Dane jan', 'go right'), b: x('বাঁয়ে যান', 'bãye jan', 'go left'), note: 'jan = go (polite command).' },
+    { a: x('ডানে যান', 'Dane jan', 'go right'), b: x('বাঁয়ে যান', 'bãye jan', 'go left'), note: 'jan = go (polite command). In Dhaka speech "bame" (left) and "Dan dike / bam dike" (to the right / left side) are the everyday forms; bãye is the same word, a little more careful.' },
     { a: x('সোজা যান', 'shoja jan', 'go straight'), b: x('কাছে / দূরে', 'kachhe / dure', 'near / far'), note: '' } ] },
   { type: 'dialogue', title: 'The notice', lines: [
     l('didi', 'খারাপ খবর আছে। এই রাস্তা বড় হবে।', 'kharap khobor achhe. ei rasta boRo hobe.', 'There is bad news. This road will be widened.'),
@@ -293,7 +293,7 @@ window.LESSONS = [
     l('you', 'মামা, বাজারে যাবেন?', 'mama, bajare jaben?', 'Mama, will you go to the market?'),
     l('rahim', 'যাবো। চলুন!', 'jabo. cholun!', "I'll go. Let's go!"),
     l('you', 'ভাড়া কত? কতদূর?', 'bhaRa koto? kotodur?', "What's the fare? How far?"),
-    l('rahim', 'বেশি দূরে না। তিরিশ টাকা।', 'beshi dure na. tirish Taka.', 'Not very far. Thirty Taka.'),
+    l('rahim', 'বেশি দূরে না। ত্রিশ টাকা।', 'beshi dure na. trish Taka.', 'Not very far. Thirty Taka.'),
     l('you', 'আচ্ছা। ... মামা, এখানে থামুন।', 'achchha. ... mama, ekhane thamun.', 'OK. ... Mama, stop here.') ] },
   { type: 'tip', text: 'Always agree the "bhaRa" (fare) before riding. Saying the place name + "jaben?" is the standard opener.' },
   { type: 'try', prompt: 'Ask the rickshaw driver if he will go to the market.', answer: x('মামা, বাজারে যাবেন?', 'mama, bajare jaben?', 'Mama, will you go to the market?'), accept: ['mama bajare jaben', 'bajare jaben', 'mama bazare jaben', 'bazare jaben'] },
@@ -320,17 +320,17 @@ window.LESSONS = [
   { type: 'intro', text: 'Nusrat is exhausted and has a headache. Health phrases follow the same "to me" pattern you already know.' },
   { type: 'vocab', items: ids(19, 7) },
   { type: 'culture', title: 'piTha season', text: 'In winter, after the rice harvest, date-palm juice and molasses arrive and many families make piTha: rice cakes like steamed bhapa piTha and chitoi piTha. Banglapedia calls winter piTha the most delicious of all.', sources: [{ name: 'Banglapedia: Pitha', url: 'https://en.banglapedia.org/index.php/Pitha' }] },
-  { type: 'grammar', title: 'Giving advice: polite commands', text: 'The polite command ends in -n / -un: khan (have, eat), dekhan (show, see a doctor), thakben (stay, future-polite: "take care").', pattern: '[thing] + [verb]-n', examples: [x('আদা চা খান।', 'ada cha khan.', 'Have some ginger tea.'), x('ডাক্তার দেখান।', 'DakTar dekhan.', 'See a doctor.'), x('ভালো থাকবেন।', 'bhalo thakben.', 'Take care.')] },
+  { type: 'grammar', title: 'Giving advice: polite commands', text: 'The polite command ends in -n / -un: khan (have, eat), dekhan (show, see a doctor), thakben (stay, future-polite: "take care").', pattern: '[thing] + [verb]-n', examples: [x('আদা চা খান।', 'ada cha khan.', 'Have some ginger tea.'), x('ডাক্তার দেখান।', 'Daktar dekhan.', 'See a doctor.'), x('ভালো থাকবেন।', 'bhalo thakben.', 'Take care.')] },
   { type: 'compare', title: 'How you feel', rows: [
-    { a: x('আমার শরীর ভালো না', 'amar shorir bhalo na', "I don't feel well"), b: x('আমার মাথা ব্যথা', 'amar matha byatha', 'I have a headache'), note: 'Literally "my body isn\'t good", "my head pain".' },
-    { a: x('আমি ব্যস্ত', 'ami byasto', "I'm busy"), b: x('আমি ক্লান্ত', 'ami klanto', "I'm tired"), note: 'No "am" needed.' } ] },
+    { a: x('আমার শরীর ভালো না', 'amar shorir bhalo na', "I don't feel well"), b: x('আমার মাথা ব্যথা', 'amar matha baetha', 'I have a headache'), note: 'Literally "my body isn\'t good", "my head pain".' },
+    { a: x('আমি ব্যস্ত', 'ami baesto', "I'm busy"), b: x('আমি ক্লান্ত', 'ami klanto', "I'm tired"), note: 'No "am" needed.' } ] },
   { type: 'dialogue', title: 'A long day', lines: [
-    l('nusrat', 'আজ আমার শরীরটা ভালো না। মাথা ব্যথা।', 'aj amar shorirTa bhalo na. matha byatha.', "I don't feel well today. Headache."),
-    l('you', 'আদা চা খান। আপনি অনেক ব্যস্ত?', 'ada cha khan. apni onek byasto?', 'Have some ginger tea. Are you very busy?'),
+    l('nusrat', 'আজ আমার শরীরটা ভালো না। মাথা ব্যথা।', 'aj amar shorirTa bhalo na. matha baetha.', "I don't feel well today. Headache."),
+    l('you', 'আদা চা খান। আপনি অনেক ব্যস্ত?', 'ada cha khan. apni onek baesto?', 'Have some ginger tea. Are you very busy?'),
     l('nusrat', 'হ্যাঁ, সন্ধ্যা পর্যন্ত অফিস।', 'hã, shondha porjonto ofish.', 'Yes, office until evening.'),
-    l('you', 'ডাক্তার দেখান। ভালো থাকবেন।', 'DakTar dekhan. bhalo thakben.', 'See a doctor. Take care.') ] },
+    l('you', 'ডাক্তার দেখান। ভালো থাকবেন।', 'Daktar dekhan. bhalo thakben.', 'See a doctor. Take care.') ] },
   { type: 'tip', text: '"bhalo thakben" (polite) / "bhalo theko" (friendly) is a warm way to end any conversation, not only with sick people.' },
-  { type: 'try', prompt: 'Say: I have a headache.', answer: x('আমার মাথা ব্যথা', 'amar matha byatha', 'I have a headache'), accept: ['amar matha byatha', 'amar matha betha', 'amar matha bytha', 'amar matha batha'] },
+  { type: 'try', prompt: 'Say: I have a headache.', answer: x('আমার মাথা ব্যথা', 'amar matha baetha', 'I have a headache'), accept: ['amar matha baetha', 'amar matha byatha', 'amar matha betha', 'amar matha bytha', 'amar matha batha'] },
   { type: 'try', prompt: 'Tell her to take care (polite).', answer: x('ভালো থাকবেন', 'bhalo thakben', 'Take care'), accept: ['bhalo thakben', 'valo thakben', 'bhalo thakben apni'] } ] },
 
 { day: 20, title: 'Keeping a story going', goal: 'By the end you can follow a story and say what you think.', minutes: 5, cards: [
@@ -426,12 +426,12 @@ window.LESSONS = [
     { a: x('আমার দেরি হবে', 'amar deri hobe', "I'll be late"), b: x('আমি পরে ফোন করবো', 'ami pore phon korbo', "I'll call later"), note: '' },
     { a: x('আপনার সময় আছে?', 'apnar shomoy achhe?', 'do you have time?'), b: x('আপনার নম্বরটা দেবেন?', 'apnar nombarTa deben?', 'could I have your number?'), note: '' } ] },
   { type: 'dialogue', title: 'A call from Rina', lines: [
-    l('rina', 'হ্যালো, আমি রিনা বলছি!', 'hyalo, ami Rina bolchhi!', "Hello, it's Rina speaking!"),
-    l('you', 'হ্যালো? শুনতে পাচ্ছি না। আবার বলবেন?', 'hyalo? shunte pachchhi na. abar bolben?', "Hello? I can't hear you. Could you say it again?"),
+    l('rina', 'হ্যালো, আমি রিনা বলছি!', 'haelo, ami Rina bolchhi!', "Hello, it's Rina speaking!"),
+    l('you', 'হ্যালো? শুনতে পাচ্ছি না। আবার বলবেন?', 'haelo? shunte pachchhi na. abar bolben?', "Hello? I can't hear you. Could you say it again?"),
     l('rina', 'আপনার সময় আছে? আজ সাহায্য লাগবে।', 'apnar shomoy achhe? aj shahajjo lagbe.', 'Do you have time? I need help today.'),
     l('you', 'হ্যাঁ, আমি আসছি। একটু দেরি হবে।', 'hã, ami ashchhi. ekTu deri hobe.', "Yes, I'm coming. I'll be a little late.") ] },
-  { type: 'tip', text: 'Bangladeshis answer the phone with "hyalo" (hello) or "assalamu alaikum". Voice notes are also hugely popular.' },
-  { type: 'try', prompt: 'Answer the phone and ask who is speaking.', answer: x('হ্যালো, কে বলছেন?', 'hyalo, ke bolchhen?', "Hello, who's speaking?"), accept: ['hyalo ke bolchhen', 'hello ke bolchen', 'hello ke bolchhen', 'halo ke bolchen'] },
+  { type: 'tip', text: 'Bangladeshis answer the phone with "haelo" (hello) or "assalamu alaikum". Voice notes are also hugely popular.' },
+  { type: 'try', prompt: 'Answer the phone and ask who is speaking.', answer: x('হ্যালো, কে বলছেন?', 'haelo, ke bolchhen?', "Hello, who's speaking?"), accept: ['haelo ke bolchhen', 'hyalo ke bolchhen', 'hello ke bolchen', 'hello ke bolchhen', 'halo ke bolchen'] },
   { type: 'try', prompt: 'Say: I’m coming.', answer: x('আমি আসছি', 'ami ashchhi', "I'm coming"), accept: ['ami ashchhi', 'ami ashchi', 'ami aschi', 'ami asachhi'] } ] },
 
 { day: 26, title: 'Opinions and blessings', goal: 'By the end you can compliment, bless and say who someone looks like.', minutes: 5, cards: [

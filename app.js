@@ -236,8 +236,8 @@ function cleanSpeech(t) {
 }
 let warnedNoVoice = false, sayToken = 0;
 /* recorded natural clips (voice.js, Microsoft neural bn-BD "Nabanita"/"Pradeep"), keyed on the Bangla text */
-const clips = () => { const V = window.Voice; return V && typeof V.has === 'function' && typeof V.play === 'function' ? V : null; };
-const clipsOn = () => voiceSet.clips !== false && !!clips();
+function clips() { const V = window.Voice; return V && typeof V.has === 'function' && typeof V.play === 'function' ? V : null; }
+function clipsOn() { return voiceSet.clips !== false && !!clips(); }
 function hasClip(text) { const V = clips(); if (!V) return false; try { return !!(V.has(text) || V.has(cleanSpeech(text))); } catch (e) { return false; } }
 /* until voice.js's clip list has loaded, has() is false for everything: let play() wait for it (it gives up after 2.5 s) */
 let clipsPending = false;
@@ -247,6 +247,8 @@ function stopAll() {
   try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch (e) {}
   try { if (ttsCap && ttsCap.stop) ttsCap.stop(); } catch (e) {}
 }
+/* stop every sound now (tab change, games.js leaving a screen): cancels a clip that hasn't started yet as well */
+function stopAudio() { sayToken++; stopAll(); }
 /* the romanization for a Bangla line: from the word lists when known, else a letter-by-letter reading */
 
 const roKey = s => String(s || '').normalize('NFC').replace(/[\u0964?!,.:;"'\u201c\u201d\u2018\u2019]/g, '').replace(/\s+/g, ' ').trim();
@@ -337,7 +339,7 @@ function speak(t, opts, my) {
   // Automatic plays (Didi's first line) stay quiet: that line is already on screen in romanization.
   if (opts.auto) return Promise.resolve();
   const ro = roFor(t, opts.ro);
-  toast('Say it: ' + ro + (warnedNoVoice ? '' : (/[.!?।]$/.test(ro) ? '' : '.') + ' (No natural Bangla voice on this device for this line. Settings, the gear at the top, has options.)'));
+  toast('Say it: ' + ro + (warnedNoVoice ? '' : (/[.!?।]$/.test(ro) ? '' : '.') + (clipsOn() ? ' (This line has no recording, and this device has no natural Bangla voice to read it. Settings, the gear at the top, has options.)' : ' (No natural Bangla voice on this device for this line. Settings, the gear at the top, has options.)')));
   warnedNoVoice = true;
   return Promise.resolve();
 }
@@ -465,15 +467,38 @@ function celebrate() {
   }
   document.body.appendChild(b); setTimeout(() => b.remove(), 1500);
 }
+/* modal dialog: aria-modal, background made inert, Tab kept inside, Escape closes, focus goes back to the opener */
+const FOCUSABLE = 'a[href],button:not([disabled]),select:not([disabled]),textarea:not([disabled]),input:not([disabled]),summary,[tabindex]:not([tabindex="-1"])';
 function dialog(html, onMount) {
-  const d = document.createElement('div'); d.className = 'a-dlg'; d.innerHTML = '<div role="dialog" aria-modal="true">' + html + '</div>';
-  const close = () => { d.remove(); document.removeEventListener('keydown', onKey); };
-  const onKey = e => { if (e.key === 'Escape') close(); };
+  const opener = document.activeElement;
+  const d = document.createElement('div'); d.className = 'a-dlg'; d.innerHTML = '<div role="dialog" aria-modal="true" tabindex="-1">' + html + '</div>';
+  const box = d.firstChild;
+  const h = box.querySelector('h1,h2,h3'); if (h) { h.id = h.id || 'a-dlg-h' + Date.now(); box.setAttribute('aria-labelledby', h.id); } else box.setAttribute('aria-label', 'Dialog');
+  // everything else on the page is inert while the dialog is open (only the nodes this dialog made inert are restored)
+  const bg = [...document.body.children].filter(n => n !== d && n.id !== 'a-toasts' && !n.inert && n.tagName !== 'SCRIPT');
+  let closed = false;
+  const close = () => {
+    if (closed) return; closed = true;
+    d.remove(); document.removeEventListener('keydown', onKey, true);
+    bg.forEach(n => { n.inert = false; n.removeAttribute('aria-hidden'); });
+    if (opener && opener.isConnected && typeof opener.focus === 'function') { try { opener.focus(); } catch (e) {} }
+  };
+  const onKey = e => {
+    if (!d.isConnected || d !== [...document.querySelectorAll('.a-dlg')].pop()) return; // only the topmost dialog handles keys
+    if (e.key === 'Escape') { e.stopPropagation(); close(); return; }
+    if (e.key !== 'Tab') return;
+    const f = [...box.querySelectorAll(FOCUSABLE)].filter(x => x.offsetParent !== null || x === document.activeElement);
+    if (!f.length) { e.preventDefault(); box.focus(); return; }
+    const first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && (document.activeElement === first || !box.contains(document.activeElement))) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && (document.activeElement === last || !box.contains(document.activeElement))) { e.preventDefault(); first.focus(); }
+  };
   d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-close]')) close(); });
-  document.addEventListener('keydown', onKey);
+  document.addEventListener('keydown', onKey, true);
   document.body.appendChild(d);
-  onMount && onMount(d.firstChild, close);
-  const f = d.querySelector('button,select,textarea,input'); f && f.focus();
+  bg.forEach(n => { n.inert = true; n.setAttribute('aria-hidden', 'true'); });
+  onMount && onMount(box, close);
+  const f = box.querySelector(FOCUSABLE); (f || box).focus();
   return close;
 }
 function confirmBox(text, yesLabel, onYes) {
@@ -493,7 +518,10 @@ function nextStepName() {
   if (P.episodesDone.length >= 30) return 'challenge complete';
   if (episodeDoneToday() && !P.settings.multi) return 'done for today';
   const ep = (window.EPISODES || [])[currentDay() - 1];
-  const st = LS.get('g-day-' + (ep ? ep.day : 0) + '-' + todayStr(), null);
+  // games.js owns the day state: ask it first (it may keep state in memory when storage is blocked), else read its key ('g2-day-<day>-<date>')
+  let st = null;
+  try { const G = window.Games; if (G && typeof G.dayState === 'function') st = G.dayState(ep); } catch (e) { st = null; }
+  if (!st) st = LS.get('g2-day-' + (ep ? ep.day : 0) + '-' + todayStr(), null);
   if (!st || typeof st !== 'object') return 'Lesson';
   for (const [k, lab] of STEP_ORDER) if (k in st && !st[k]) return lab;
   return '';
@@ -505,7 +533,7 @@ function refreshHeader() {
     const n = nextStepName();
     const shownDay = episodeDoneToday() && !P.settings.multi && P.episodesDone.length < 30 ? Math.max(1, P.episodesDone.length) : currentDay();
     dc.textContent = 'Day ' + shownDay + (n ? ' · ' + n : '');
-    dc.title = 'Today: Day ' + currentDay() + (n ? ', next: ' + n : '') + ' (level L' + currentLevel() + ')';
+    dc.title = 'Today: Day ' + currentDay() + (n ? ', next: ' + n : '') + ' (Level ' + (currentLevel() + 1) + ')';
   }
   const w = $('#a-week'); if (!w) return;
   const s = streak();
@@ -928,16 +956,17 @@ function avatarSvg(id) {
 
 /* ---------- Didi offline: set questions with a local sound check (used when Claude isn't reachable) ---------- */
 const L = (ro, bn, en) => ({ ro, bn, en });
+/* day = the lesson day that teaches the question; offline Didi only asks what has been taught */
 const OFF_Q = [
-  { q: L('assalamu alaikum! apni kemon achhen?', 'আসসালামু আলাইকুম! আপনি কেমন আছেন?', 'Hello! How are you?'),
+  { day: 1, q: L('assalamu alaikum! apni kemon achhen?', 'আসসালামু আলাইকুম! আপনি কেমন আছেন?', 'Hello! How are you?'),
     a: [L('ami bhalo achhi', 'আমি ভালো আছি', 'I am well'), L('bhalo achhi. apni?', 'ভালো আছি। আপনি?', 'I\'m fine. And you?'), L('alhamdulillah, bhalo achhi', 'আলহামদুলিল্লাহ, ভালো আছি', 'Thank God, I\'m well')],
     next: L('khub bhalo!', 'খুব ভালো!', 'Very good!') },
-  { q: L('apnar nam ki?', 'আপনার নাম কী?', 'What is your name?'), a: [L('amar nam ...', 'আমার নাম ...', 'My name is ...')], next: L('shundor nam!', 'সুন্দর নাম!', 'Lovely name!') },
-  { q: L('apnar baRi kothay?', 'আপনার বাড়ি কোথায়?', 'Where are you from? Literally: where is your home?'), a: [L('amar baRi ...', 'আমার বাড়ি ...', 'My home is in ...')], next: L('accha!', 'আচ্ছা!', 'I see!') },
-  { q: L('cha khaben?', 'চা খাবেন?', 'Will you have tea?'), a: [L('hã, khabo', 'হ্যাঁ, খাবো', 'Yes, I will'), L('na, dhonnobad', 'না, ধন্যবাদ', 'No, thank you')], next: L('thik ache.', 'ঠিক আছে।', 'All right.') },
-  { q: L('chini lagbe?', 'চিনি লাগবে?', 'Do you need sugar?'), a: [L('hã, ekTu', 'হ্যাঁ, একটু', 'Yes, a little'), L('na, lagbe na', 'না, লাগবে না', 'No, I don\'t need it')], next: L('accha.', 'আচ্ছা।', 'Okay.') },
-  { q: L('apni ki bangla bolen?', 'আপনি কি বাংলা বলেন?', 'Do you speak Bangla?'), a: [L('ami ekTu ekTu bangla boli', 'আমি একটু একটু বাংলা বলি', 'I speak a little Bangla')], next: L('darun!', 'দারুণ!', 'Great!') },
-  { q: L('abar dekha hobe!', 'আবার দেখা হবে!', 'See you again!'), a: [L('khoda hafez', 'খোদা হাফেজ', 'Goodbye'), L('abar dekha hobe', 'আবার দেখা হবে', 'See you again')], next: L('khoda hafez!', 'খোদা হাফেজ!', 'Goodbye!') }
+  { day: 2, q: L('apnar nam ki?', 'আপনার নাম কী?', 'What is your name?'), a: [L('amar nam ...', 'আমার নাম ...', 'My name is ...')], next: L('shundor nam!', 'সুন্দর নাম!', 'Lovely name!') },
+  { day: 4, q: L('apnar baRi kothay?', 'আপনার বাড়ি কোথায়?', 'Where are you from? Literally: where is your home?'), a: [L('amar baRi ...', 'আমার বাড়ি ...', 'My home is in ...')], next: L('accha!', 'আচ্ছা!', 'I see!') },
+  { day: 2, q: L('cha khaben?', 'চা খাবেন?', 'Will you have tea?'), a: [L('hã, khabo', 'হ্যাঁ, খাবো', 'Yes, I will'), L('na, dhonnobad', 'না, ধন্যবাদ', 'No, thank you')], next: L('thik ache.', 'ঠিক আছে।', 'All right.') },
+  { day: 9, q: L('chini lagbe?', 'চিনি লাগবে?', 'Do you need sugar?'), a: [L('hã, ekTu', 'হ্যাঁ, একটু', 'Yes, a little'), L('na, lagbe na', 'না, লাগবে না', 'No, I don\'t need it')], next: L('accha.', 'আচ্ছা।', 'Okay.') },
+  { day: 4, q: L('apni ki bangla bolen?', 'আপনি কি বাংলা বলেন?', 'Do you speak Bangla?'), a: [L('ami ekTu ekTu bangla boli', 'আমি একটু একটু বাংলা বলি', 'I speak a little Bangla')], next: L('darun!', 'দারুণ!', 'Great!') },
+  { day: 1, q: L('abar dekha hobe!', 'আবার দেখা হবে!', 'See you again!'), a: [L('abar dekha hobe', 'আবার দেখা হবে', 'See you again'), L('khoda hafez', 'খোদা হাফেজ', 'Goodbye')], next: L('khoda hafez!', 'খোদা হাফেজ!', 'Goodbye!') }
 ];
 const blankRo = ro => /\.\.\.|…|_{2,}/.test(ro);
 /* score heard text against a model answer; answers with a blank ("amar nam ...") only need the words before the blank */
@@ -957,6 +986,8 @@ const fmtLine = x => 'RO: ' + x.ro + '\nBN: ' + x.bn + '\nEN: ' + x.en;
 
 /* ---------- Didi: chat component ---------- */
 const sessions = {};
+/* live Didi failures this visit: after 2 in a row the chat switches to offline practice until the page reloads */
+let didiFails = 0, didiOffline = false;
 const SPOKEN = '[spoken] ';
 const CMDS = /^(eng|slow|again|hint|level up|level down)$/i;
 function sessionKey(o) { return [o.mode, o.scenario || '', o.episode ? o.episode.day : ''].join('|'); }
@@ -983,8 +1014,9 @@ function createChat(host, opts) {
 
   const noHints = opts.mode === 'boss';
   const chips = noHints ? ['slow', 'again'] : ['eng', 'slow', 'again', 'hint'];
-  const chipLabel = { eng: 'eng · explain in English', slow: 'slow · simpler', again: 'again · say it another way', hint: 'hint' };
-  escBar.innerHTML = chips.map(c => '<button type="button" class="a-chip" data-c="' + c + '">' + esc(chipLabel[c]) + (c === 'hint' && opts.mode === 'stall' ? ' (' + S.hints + ' left)' : '') + '</button>').join('');
+  const chipLabel = { eng: ['eng', ' · explain in English'], slow: ['slow', ' · simpler'], again: ['again', ' · say it another way'], hint: ['hint', ''] };
+  // the long half of each label hides on narrow phones (styles.css .a-esc .lg) so the chips stay one row
+  escBar.innerHTML = chips.map(c => '<button type="button" class="a-chip" data-c="' + c + '" title="' + esc(chipLabel[c].join('')) + '">' + esc(chipLabel[c][0]) + (chipLabel[c][1] ? '<span class="lg">' + esc(chipLabel[c][1]) + '</span>' : '') + (c === 'hint' && opts.mode === 'stall' ? ' (' + S.hints + ' left)' : '') + '</button>').join('');
   escBar.addEventListener('click', e => {
     const b = e.target.closest('[data-c]'); if (!b || busy) return;
     const c = b.dataset.c;
@@ -1069,19 +1101,28 @@ function createChat(host, opts) {
       S.shown.push(entry); addMe(entry);
     }
     const bub = addDidi();
-    if (!sample && !S.off) sample = await use('sample');
-    if (!sample) {
+    clearErr();
+    const unlock = () => { busy = false; ctrl = null; const sb = form.querySelector('[type=submit]'); if (sb) sb.disabled = false; mic.disabled = false; };
+    if (!sample && !S.off && !didiOffline) sample = await use('sample');
+    if (!sample || didiOffline) {
       bub.closest('.a-msg').remove();
-      offlineTurn(userText, spoken, entry);
-      busy = false; form.querySelector('[type=submit]').disabled = false; mic.disabled = false; return;
+      try { offlineTurn(userText, spoken, entry); } finally { unlock(); }
+      return;
     }
     ctrl = new AbortController();
-    let text = '';
+    const myCtrl = ctrl;
+    let text = '', timedOut = false, timer = null;
     try {
-      const res = await sample(messages(), { cache: false, modelTier: 'default', signal: ctrl.signal,
-        onText: ({ text: t }) => { text = t || ''; if (text && text !== 'Thinking...') { const r = renderBubble(bub, text, lvl(), opts.mode, speakerId); if (entry && r.check) setCheck(entry, r.check); scroll(); } } });
-      text = (res && res.text) || text;
-      if (!text.trim()) throw { code: 'empty', message: 'Didi did not answer.' };
+      // a reply that never comes must not lock the chat: give up after 25 s
+      const timeout = new Promise((_, rej) => { timer = setTimeout(() => { timedOut = true; try { myCtrl.abort(); } catch (e) {} rej({ code: 'timeout' }); }, 25000); });
+      const res = await Promise.race([Promise.resolve().then(() => sample(messages(), { cache: false, modelTier: 'default', signal: myCtrl.signal,
+        onText: ({ text: t } = {}) => { if (timedOut) return; text = typeof t === 'string' ? t : ''; if (text && text !== 'Thinking...') { try { const r = renderBubble(bub, text, lvl(), opts.mode, speakerId); if (entry && r.check) setCheck(entry, r.check); scroll(); } catch (e) {} } } })), timeout]);
+      clearTimeout(timer);
+      text = (res && typeof res.text === 'string' && res.text) || (typeof res === 'string' ? res : '') || text;
+      if (typeof text !== 'string' || !text.trim()) throw { code: 'empty', message: 'Didi did not answer.' };
+      // junk check: a usable reply has at least one Bangla line, check, fix or tip in the reply format
+      const pr = parseReply(text);
+      if (!pr.check && !pr.fix && !pr.parts.some(x => x.t !== 'plain') && (text.trim().length < 4 || /^[\s{<\[]/.test(text) || /\b(undefined|null|NaN|error)\b/i.test(text.slice(0, 80)))) throw { code: 'junk', message: 'Didi\'s reply could not be read.' };
       const r = renderBubble(bub, text, lvl(), opts.mode, speakerId);
       if (entry) setCheck(entry, r.check);
       if (entry && entry.snd && r.say) { entry.snd = null; const lc = entry._el && entry._el.querySelector('.a-pron'); if (lc) lc.remove(); }
@@ -1094,21 +1135,33 @@ function createChat(host, opts) {
       }
       if (r.flags.goal && !S.goal) { S.goal = true; celebrate(); opts.onGoal && opts.onGoal({ passed: r.flags.pass }); }
       if (r.flags.fail) { opts.onBoss && opts.onBoss({ passed: false }); }
+      didiFails = 0;
       scroll();
     } catch (e) {
-      if (userText != null) { S.hist.pop(); S.shown.pop(); if (entry && entry._el) entry._el.closest('.a-msg').remove(); }
-      bub.closest('.a-msg').remove();
-      const code = e && e.code;
-      if (code === 'not_granted') note('Claude access was declined for this page, so Didi can\'t reply. Reload the page and allow it to chat.', true);
-      else if (code === 'rate_limited') note('Didi needs a short break (usage limit reached). Try again in a minute or two.', true);
-      else if (e && e.name === 'AbortError') {}
-      else {
-        const n = note('Didi couldn\'t answer just now. <button type="button" class="a-btn small">Try again</button>', true);
-        n.querySelector('button').onclick = () => { n.remove(); ask(userText, spoken); };
-      }
+      clearTimeout(timer);
+      try {
+        if (userText != null) { S.hist.pop(); S.shown.pop(); if (entry && entry._el) entry._el.closest('.a-msg').remove(); }
+        const m = bub.closest('.a-msg'); if (m) m.remove();
+        const code = e && e.code;
+        if (e && e.name === 'AbortError' && !timedOut) { unlock(); return; } // the learner left or started over
+        if (code === 'not_granted' || ++didiFails >= 2) {
+          // Claude isn't usable here: offline practice for the rest of this visit rather than a stack of errors
+          didiOffline = true; sample = null;
+          S.offWhy = code === 'not_granted' ? 'Claude access was declined for this page.' : 'Didi isn\'t answering right now, so this visit uses offline practice.';
+          unlock();
+          offlineTurn(null, false, null);
+          return;
+        }
+        const why = code === 'rate_limited' ? 'Didi needs a short break (usage limit reached).' : code === 'timeout' ? 'Didi is taking too long to answer.' : 'Didi couldn\'t answer just now.';
+        errNote = note(why + ' <button type="button" class="a-btn small">Try again</button>', true);
+        errNote.querySelector('button').onclick = () => { clearErr(); if (!busy) ask(userText, spoken); };
+      } catch (e2) { console.warn(e2); }
     }
-    busy = false; ctrl = null; const sb = form.querySelector('[type=submit]'); if (sb) sb.disabled = false; mic.disabled = false;
+    unlock();
   }
+  /* only one error note at a time */
+  let errNote = null;
+  function clearErr() { if (errNote) { errNote.remove(); errNote = null; } }
   /* likely target lines for a spoken message: Didi's last lines and fixes, the offline question's answers, today's phrases */
   function likelyLines() {
     const out = [];
@@ -1141,16 +1194,21 @@ function createChat(host, opts) {
   }
   /* offline Didi: set questions, then today's phrases to say after her; checks by sound, never a dead end */
   function offQ(i) {
-    if (i < OFF_Q.length) return OFF_Q[i];
     const ep = opts.episode || (window.EPISODES || [])[currentDay() - 1];
+    const upTo = Math.max(currentDay(), ep && ep.day || 1);
+    const qs = OFF_Q.filter(x => (x.day || 1) <= upTo);
+    if (i < qs.length) return qs[i];
+    i = i - qs.length + OFF_Q.length;
     const pool = ((ep && ep.items) || []).filter(it => it.bn && it.ro && !blankRo(it.ro));
     const src = pool.length ? pool : OFF_Q.map(x => x.a[0]).filter(x => !blankRo(x.ro));
     const it = src[(i - OFF_Q.length) % src.length];
     return { rep: true, q: { ro: it.ro, bn: it.bn, en: it.en }, a: [{ ro: it.ro, bn: it.bn, en: it.en }], next: L('khub bhalo!', 'খুব ভালো!', 'Very good!') };
   }
   function offNote() {
-    const n = note('<b>Offline practice.</b> Live chat needs Claude (open the app in claude.ai). Here, answer Didi\'s set questions; the app checks your Bangla sounds. <button type="button" class="a-btn small ghost">' + ICON.copy + ' Copy Didi prompt</button>');
+    // one compact line that opens for details, so the conversation keeps the room on small phones
+    const n = note('<details><summary><b>Offline practice</b><span class="a-muted"> · how it works</span></summary><p>' + (S.offWhy ? esc(S.offWhy) : 'Live chat needs Claude (open the app in claude.ai).') + ' Here, answer Didi\'s set questions; the app checks your Bangla sounds.</p><button type="button" class="a-btn small ghost">' + ICON.copy + '<span>Copy Didi prompt</span></button></details>');
     n.classList.add('a-offnote');
+    if (S.offWhy) n.querySelector('details').open = true;
     n.querySelector('button').onclick = () => copyText(buildPrompt(Object.assign({}, opts, { level: lvl() })));
   }
   function askText(q, lead) {
@@ -1376,7 +1434,9 @@ function openMode(el) {
 function voiceLabel(v) { return v ? v.name.replace(/^Microsoft\s+/, '').replace(/\s*\(Natural\)/, '').replace(/\s+Online/, '').replace(/\s*-\s*(Bangla|Bengali|বাংলা).*$/i, '') + (/bn-bd|bn_bd/i.test(v.lang) ? ' (Bangladesh)' : /bn-in|bn_in/i.test(v.lang) ? ' (India)' : '') : ''; }
 function refreshVoicePanel() {
   const eng = engineName();
-  const label = eng === 'browser' ? 'Didi\'s voice: ' + voiceLabel(pickVoice()) : eng === 'claude' ? 'Didi\'s voice: Claude (no Bangla voice on this device)' : 'No natural Bangla voice here: replies shown romanized';
+  // recorded clips cover the lesson lines; only Didi's live replies (new text every time) need a device voice
+  const rec = clipsOn() ? 'Lesson lines: natural recorded voice. ' : '';
+  const label = eng === 'browser' ? rec + 'Didi\'s live replies: ' + voiceLabel(pickVoice()) : eng === 'claude' ? rec + 'Didi\'s live replies: Claude voice' : rec ? rec + 'Didi\'s live replies need a device Bangla voice, so they are shown romanized.' : 'No natural Bangla voice here: replies shown romanized';
   const vs = $('#a-voicestat'); if (vs) vs.textContent = label;
   settingsEls = settingsEls.filter(x => x.isConnected);
   settingsEls.forEach(el => fillVoice(el));
@@ -1407,10 +1467,10 @@ function fillVoice(el) {
   const eng = engineName(), v = pickVoice();
   const hasBn = bnVoices.length > 0, bd = bnVoices.some(x => /bn[-_]bd/i.test(x.lang));
   st.className = 'a-vnow ' + (eng === 'browser' ? 'ok' : 'warn');
-  st.innerHTML = '<b>' + (eng === 'browser' ? 'Live replies: ' + esc(voiceLabel(v)) : eng === 'claude' ? 'Live replies: Claude voice' : 'No natural Bangla device voice') + '</b>' +
+  st.innerHTML = '<b>' + (eng === 'browser' ? 'Live replies: ' + esc(voiceLabel(v)) : eng === 'claude' ? 'Live replies: Claude voice' : clipsOn() ? 'Live replies: no natural device voice' : 'No natural Bangla device voice') + '</b>' +
     '<span>' + (eng === 'browser' ? (bd ? 'A Bangladeshi voice from your device.' : 'A Bangla voice from your device (India accent). ' + esc(deviceHint())) :
       eng === 'claude' ? 'Claude reads the Bangla, but its voices can\'t take a Bangladeshi accent. ' + esc(deviceHint()) :
-      (bnVoices.length ? 'Only a robotic-sounding Bangla voice was found, so live replies are shown romanized instead of read out. Pick it above to use it anyway. ' : 'Live replies are shown romanized instead. ') + esc(deviceHint())) + '</span>';
+      (clipsOn() ? 'Lesson lines still play in the natural recorded voice; only Didi\'s live replies need a device voice. ' : '') + (bnVoices.length ? 'Only a robotic-sounding Bangla voice was found, so live replies are shown romanized instead of read out. Pick it above to use it anyway. ' : 'Live replies are shown romanized instead. ') + esc(deviceHint())) + '</span>';
   const sel = el.querySelector('#s-voice');
   sel.innerHTML = hasBn ? (deviceVoiceOk() ? '' : '<option value="" selected>Not used (robotic)</option>') + bnVoices.map(x => '<option value="' + esc(x.voiceURI) + '"' + (deviceVoiceOk() && x.voiceURI === (v || {}).voiceURI ? ' selected' : '') + '>' + esc(voiceLabel(x) + (voiceGender(x) ? (voiceGender(x) === 'm' ? ', male' : ', female') : '')) + '</option>').join('') : '<option value="">None on this device</option>';
   sel.disabled = !hasBn;
@@ -1514,6 +1574,7 @@ function go(tab) {
   if (location.hash !== '#' + tab) { try { history.replaceState(null, '', '#' + tab); } catch (e) { location.hash = tab; } }
   show(tab);
 }
+let curTab = '';
 function show(tab) {
   if (!['game', 'didi', 'learn'].includes(tab)) tab = 'game';
   ['game', 'didi', 'learn'].forEach(t => {
@@ -1521,6 +1582,8 @@ function show(tab) {
     if (v) v.hidden = t !== tab; if (b) b.setAttribute('aria-selected', t === tab);
   });
   clearToasts();
+  if (tab !== curTab) stopAudio();
+  curTab = tab;
   mountTab(tab);
   window.scrollTo(0, 0);
   document.dispatchEvent(new CustomEvent('app:tab', { detail: tab }));
@@ -1532,7 +1595,7 @@ function refreshAll() {
 
 /* ---------- public API ---------- */
 Object.assign(App, {
-  esc, say, speakerBtn, listen, soundHint, soundScore, toast, clearToasts, celebrate, go, dialog, confirm: confirmBox, copyText,
+  esc, say, stopAll: stopAudio, speakerBtn, listen, soundHint, soundScore, toast, clearToasts, celebrate, go, dialog, confirm: confirmBox, copyText,
   names: NAMES, roles: ROLES, levels: LEVELS, icon: ICON,
   today: todayStr,
   items: () => ITEMS,
@@ -1578,9 +1641,14 @@ if (!document.getElementById('a-voice-css')) {
 .a-set label.row>input[type=checkbox]{flex:none}
 .a-set input[type=checkbox][disabled]{opacity:.55}
 /* the settings gear sits in the header and takes styles.css's header.a-head .a-say colours (--on-head on --head-bg) */
-.a-offnote{padding:10px 12px;font-size:14px;line-height:1.4}
-.a-offnote .a-btn{display:inline-flex;align-items:center;gap:6px;margin-top:6px;min-height:44px}
-.a-offnote .a-btn svg{width:18px;height:18px}
+.a-offnote{padding:0 12px;font-size:14px;line-height:1.4;flex:none}
+.a-offnote summary{min-height:44px;display:flex;align-items:center;gap:4px;cursor:pointer;list-style:none}
+.a-offnote summary::-webkit-details-marker{display:none}
+.a-offnote summary::after{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin:-3px 4px 0 auto;flex:none}
+.a-offnote details[open] summary::after{transform:rotate(-135deg);margin-top:3px}
+.a-offnote p{margin:0 0 8px}
+.a-offnote .a-btn{display:inline-flex;align-items:center;gap:6px;margin:0 0 10px;min-height:44px;white-space:nowrap}
+.a-offnote .a-btn svg{width:18px;height:18px;flex:none}
 `;
   document.head.appendChild(st);
 }

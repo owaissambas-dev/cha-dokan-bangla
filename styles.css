@@ -38,7 +38,7 @@
   /* toast: inverse surface */
   --toast:light-dark(#2B2421,#F2EADF);--on-toast:light-dark(#F6EFE3,#25211E);
   /* progress: marigold fill on a tinted track */
-  --prog-track:light-dark(#EDE3D2,#3E3732);--prog-fill:var(--gold-ink);
+  --prog-track:light-dark(#EDE3D2,#3E3732);--prog-fill:light-dark(#2F6F5E,#6FB19C); /* rickshaw green: 4.6:1 (light) / 4.7:1 (dark) vs. the track */
   /* focus: marigold family, >= 3:1 vs every surface (3.5+ light / 7+ dark); on the header: --head-accent */
   --focus:light-dark(#A86B14,#F0B65A);
   /* warm-tinted shadows (ink-brown, never grey/black) */
@@ -145,6 +145,19 @@ main{max-width:1100px;margin:0 auto;padding:16px max(14px,env(safe-area-inset-le
 }
 @media(max-width:480px){.a-week{display:none}}
 .a-logo b{white-space:nowrap}
+/* header must never overlap: the wordmark and the day chip share the row, the chip wraps to two lines and
+   the whole stat group drops to its own row when the screen (or 200% zoom) is too narrow for both */
+header.a-head{flex-wrap:wrap;row-gap:6px}
+header.a-head .a-logo{flex:0 1 auto;min-width:0}
+.a-stat{flex:1 1 120px;min-width:0;justify-content:flex-end}
+header.a-head .a-daychip{white-space:normal;text-align:center;line-height:1.15;max-width:min(52vw,280px);min-width:0;overflow-wrap:anywhere}
+@media(max-width:400px){
+  header.a-head{gap:8px;padding-inline:10px}
+  .a-logo svg{width:34px;height:34px}
+  .a-logo b{font-size:19px}
+  header.a-head .a-daychip{font-size:14px;padding:4px 12px;max-width:none}
+  .a-stat{gap:8px}
+}
 .a-placeholder{text-align:center;padding:48px 16px;color:var(--muted)}
 
 /* toast: inverse surface */
@@ -283,4 +296,14 @@ main{max-width:1100px;margin:0 auto;padding:16px max(14px,env(safe-area-inset-le
   .a-modes .a-chip{flex:none}
   .a-log{min-height:170px;max-height:46vh}
   .a-didi{gap:10px}
+  /* chat controls stay short so the log keeps the room: one scrolling row of short chips, a smaller mic */
+  .a-esc{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:6px 10px 0}
+  .a-esc::-webkit-scrollbar{display:none}
+  .a-esc .a-chip{flex:none}
+  .a-esc .lg{display:none}
+  .a-talk{padding:8px 12px 2px;gap:12px}
+  .a-mic,.a-compact .a-mic{width:56px;height:56px;box-shadow:0 3px 0 var(--pink2),0 5px 12px var(--shadow-c)}
+  .a-mic svg{width:26px;height:26px}
+  .a-talklab{font-size:17px}
+  .a-heard{font-size:13px;line-height:1.3}
 }
