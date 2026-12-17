@@ -19,14 +19,16 @@ function speak(bn, opts = {}) {
   }
   return `<button type="button" class="lm-say${opts.slow ? ' lm-say-slow' : ''}" data-lm-say="${esc(bn)}"${opts.slow ? ' data-lm-slow="1"' : ''} aria-label="${esc(label)}" title="${esc(label)}">${opts.slow ? ICON.slow : ICON.speaker}</button>`;
 }
-const pair = bn => `<span class="lm-sp">${speak(bn)}${speak(bn, {slow: true})}</span>`;
+/* curated romanization for the speaker button (shown when the device has no Bangla voice): first alternate, no blanks */
+const roC = ro => String(ro || '').split(' / ')[0].replace(/\.\.\./g, '').trim();
+const pair = (bn, ro) => `<span class="lm-sp">${speak(bn, {ro: roC(ro)})}${speak(bn, {slow: true, ro: roC(ro)})}</span>`;
 /* text to speak: take the first alternate, drop "..." blanks and digit prefixes */
 const clean = bn => String(bn || '').split(' / ')[0].replace(/\(.*?\)/g, '').replace(/\.\.\./g, '').replace(/^[০-৯\s]+/, '').trim();
 /* v2: romanized first. Script is shown small only when the learner turns it on. */
 const showScript = () => { try { return !!(W.App && typeof W.App.showScript === 'function' && W.App.showScript()); } catch (e) { return false; } };
 /* three-layer line: romanization big, English under it, optional script */
 const tri = (bn, ro, en, size) => `<div class="lm-tri${size ? ' lm-' + size : ''}"><div class="lm-ro1">${esc(ro)}</div>${en ? `<div class="lm-en">${esc(en)}</div>` : ''}${bn ? `<div class="lm-bn lm-opt">${esc(bn)}</div>` : ''}</div>`;
-const mpi = p => `<div class="lm-mpi">${speak(clean(p[0]))}${tri(p[0], p[1], p[2], 'm')}</div>`;
+const mpi = p => `<div class="lm-mpi">${speak(clean(p[0]), {ro: roC(p[1])})}${tri(p[0], p[1], p[2], 'm')}</div>`;
 /* in prose: "আসসালামু আলাইকুম (assalamu alaikum)" -> romanization only, unless script is on */
 const prose = t => {
   t = String(t || '');
@@ -136,22 +138,22 @@ const YOU = [
 ];
 
 const CULTURE = [
-  {t: 'Greet by community', b: 'Most people in Bangladesh are Muslim and greet with *assalamu alaikum*; the reply is *walaikum assalam*. *adab* is a neutral hello, and *nomoshkar* is the Hindu greeting, common in Kolkata. Say goodbye with *Allah hafez* or simply *ashi* ("I\'ll come again").', say: 'আসসালামু আলাইকুম'},
-  {t: 'Call people brother and sister', b: 'Use family words, not names. In Bangladesh call a man your age or a bit older *bhai* or *bhaiya*, and a woman *apa* or *apu*. An older woman is *khala* (auntie), and a rickshaw driver or tea seller is often *mama* (uncle). In Kolkata you\'ll hear *dada* and *didi* instead.', say: 'ভাইয়া'},
-  {t: '"Have you eaten?" means "I care"', b: '*kheyechhen?* is asked by friends, landlords and new acquaintances almost as a hello. Answer *hã, kheyechhi* (yes, I have) and ask back: *apni?*', say: 'খেয়েছেন?'},
-  {t: 'Politeness lives in the verb', b: 'Bangla rarely uses "please", and *dhonnobad* (thank you) is said less than in English. Politeness comes from *apni*, the softener *ekTu* (a little) and polite verb forms: *ekTu pani deben?* (could I have a little water?), *abar bolben?* (would you say it again?).', say: 'একটু পানি দেবেন?'},
-  {t: 'Family comes up fast', b: 'On a first meeting people often ask who is in your family, whether you are married and whether you have children. It is friendly interest, not prying. Have *amar aek bhai ar aek bon achhe* (I have a brother and a sister) ready.', say: 'আপনার বাড়িতে কে কে আছে?'},
-  {t: 'Tea is "eaten"', b: 'Bangla uses *khawa* for eating and drinking: *cha khaben?* is "will you have tea?". A tea stall (*chayer dokan*) is where neighbours meet, talk politics and pass the time.', say: 'চা খাবেন?'},
-  {t: 'dada can surprise you', b: '*dada* means older brother in Kolkata but paternal grandfather in Bangladesh. With Bangladeshis, say *bhaiya* for an older brother.', say: 'দাদা'},
-  {t: 'Saturday starts the week', b: 'In Bangladesh the weekend is Friday (*shukrobar*) and Saturday (*shonibar*), and the work week starts on Sunday for many offices. Friday midday is prayer time.', say: 'শুক্রবার'}
+  {t: 'Greet by community', b: 'Most people in Bangladesh are Muslim and greet with *assalamu alaikum*; the reply is *walaikum assalam*. *adab* is a neutral hello, and *nomoshkar* is the Hindu greeting, common in Kolkata. Say goodbye with *Allah hafez* or simply *ashi* ("I\'ll come again").', say: 'আসসালামু আলাইকুম', sayRo: 'assalamu alaikum'},
+  {t: 'Call people brother and sister', b: 'Use family words, not names. In Bangladesh call a man your age or a bit older *bhai* or *bhaiya*, and a woman *apa* or *apu*. An older woman is *khala* (auntie), and a rickshaw driver or tea seller is often *mama* (uncle). In Kolkata you\'ll hear *dada* and *didi* instead.', say: 'ভাইয়া', sayRo: 'bhaiya'},
+  {t: '"Have you eaten?" means "I care"', b: '*kheyechhen?* is asked by friends, landlords and new acquaintances almost as a hello. Answer *hã, kheyechhi* (yes, I have) and ask back: *apni?*', say: 'খেয়েছেন?', sayRo: 'kheyechhen?'},
+  {t: 'Politeness lives in the verb', b: 'Bangla rarely uses "please", and *dhonnobad* (thank you) is said less than in English. Politeness comes from *apni*, the softener *ekTu* (a little) and polite verb forms: *ekTu pani deben?* (could I have a little water?), *abar bolben?* (would you say it again?).', say: 'একটু পানি দেবেন?', sayRo: 'ekTu pani deben?'},
+  {t: 'Family comes up fast', b: 'On a first meeting people often ask who is in your family, whether you are married and whether you have children. It is friendly interest, not prying. Have *amar aek bhai ar aek bon achhe* (I have a brother and a sister) ready.', say: 'আপনার বাড়িতে কে কে আছে?', sayRo: 'apnar baRite ke ke achhe?'},
+  {t: 'Tea is "eaten"', b: 'Bangla uses *khawa* for eating and drinking: *cha khaben?* is "will you have tea?". A tea stall (*chayer dokan*) is where neighbours meet, talk politics and pass the time.', say: 'চা খাবেন?', sayRo: 'cha khaben?'},
+  {t: 'dada can surprise you', b: '*dada* means older brother in Kolkata but paternal grandfather in Bangladesh. With Bangladeshis, say *bhaiya* for an older brother.', say: 'দাদা', sayRo: 'dada'},
+  {t: 'Saturday starts the week', b: 'In Bangladesh the weekend is Friday (*shukrobar*) and Saturday (*shonibar*), and the work week starts on Sunday for many offices. Friday midday is prayer time.', say: 'শুক্রবার', sayRo: 'shukrobar'}
 ];
 
 const LEVELS = [
-  {lv: 0, days: [1, 3], name: 'L0 · Opening the stall', goal: 'Greet, say your name, say you don\'t understand, count to 5.', grammar: 'No "is" in the present (ami bhalo); ki for yes/no questions; apni only.', script: 'Vowels অ আ ই উ এ ও and their signs, plus ক ম ন র ল ব.', boss: 'Greet a tea-stall owner, give your name, say goodbye.'},
-  {lv: 1, days: [4, 7], name: 'L1 · Regulars arrive', goal: 'Introduce yourself, your family and what you like.', grammar: 'Present of 10 verbs (kori, koren); possessive -r/-er; achhe / nei; amar bhalo lage.', script: 'Consonants in breath pairs: ক খ, গ ঘ, চ ছ …', boss: 'Day 7: a 1-minute self-introduction at the welcome party.'},
-  {lv: 2, days: [8, 14], name: 'L2 · Busy market week', goal: 'Order food, buy things, prices and numbers to 100, talk with friends.', grammar: 'tumi forms; na after the verb; object -ke; counter -Ta; deben? / din; chai, lagbe, parbo.', script: 'Retroflex set ট ঠ ড ঢ ণ, plus স শ ষ হ য় ড় ং ঁ.', boss: 'Day 14: rush hour. Order a meal for two, ask the price, bargain, pay.'},
-  {lv: 3, days: [15, 21], name: 'L3 · People bring their stories', goal: 'Ask directions, take a rickshaw, tell the time, say what you did.', grammar: '-e/-te, theke, kachhe, pashe; korchhi; korechhi; korlam; imperatives.', script: 'Common conjuncts; read menus and signs.', boss: 'Day 21: guide a lost tourist. Rickshaw fare, directions, what time you\'ll be back.'},
-  {lv: 4, days: [22, 30], name: 'L4 · Festival preparations', goal: 'Hold a 5-minute chat about your day, plans and opinions.', grammar: 'Future (korbo, korben); kheye ashchi; jodi … tahole; karon, tai; recognize tui.', script: 'Everything script-first.', boss: 'Day 30: 5 minutes of free conversation at the festival, no hints.'}
+  {lv: 0, days: [1, 3], name: 'Level 1 · Opening the stall', goal: 'Greet, say your name, say you don\'t understand, count to 5.', grammar: 'No "is" in the present (ami bhalo); ki for yes/no questions; apni only.', script: 'Vowels অ আ ই উ এ ও and their signs, plus ক ম ন র ল ব.', boss: 'Greet a tea-stall owner, give your name, say goodbye.'},
+  {lv: 1, days: [4, 7], name: 'Level 2 · Regulars arrive', goal: 'Introduce yourself, your family and what you like.', grammar: 'Present of 10 verbs (kori, koren); possessive -r/-er; achhe / nei; amar bhalo lage.', script: 'Consonants in breath pairs: ক খ, গ ঘ, চ ছ …', boss: 'Day 7: a 1-minute self-introduction at the welcome party.'},
+  {lv: 2, days: [8, 14], name: 'Level 3 · Busy market week', goal: 'Order food, buy things, prices and numbers to 100, talk with friends.', grammar: 'tumi forms; na after the verb; object -ke; counter -Ta; deben? / din; chai, lagbe, parbo.', script: 'Retroflex set ট ঠ ড ঢ ণ, plus স শ ষ হ য় ড় ং ঁ.', boss: 'Day 14: rush hour. Order a meal for two, ask the price, bargain, pay.'},
+  {lv: 3, days: [15, 21], name: 'Level 4 · People bring their stories', goal: 'Ask directions, take a rickshaw, tell the time, say what you did.', grammar: '-e/-te, theke, kachhe, pashe; korchhi; korechhi; korlam; imperatives.', script: 'Common conjuncts; read menus and signs.', boss: 'Day 21: guide a lost tourist. Rickshaw fare, directions, what time you\'ll be back.'},
+  {lv: 4, days: [22, 30], name: 'Level 5 · Festival preparations', goal: 'Hold a 5-minute chat about your day, plans and opinions.', grammar: 'Future (korbo, korben); kheye ashchi; jodi … tahole; karon, tai; recognize tui.', script: 'Everything script-first.', boss: 'Day 30: 5 minutes of free conversation at the festival, no hints.'}
 ];
 
 const CATS = {pron: 'Pronouns', q: 'Questions', small: 'Small words', verb: 'Verbs', phrase: 'Phrases', num: 'Numbers', time: 'Time and days', people: 'People and family', food: 'Food and drink', place: 'Places', stall: 'Tea Stall'};
@@ -180,7 +182,7 @@ function sceneSvg(item) {
   try { if (W.Art && W.Art.scene) return W.Art.scene(W.Art.sceneFor ? W.Art.sceneFor(item) : (item.scene || 'talk')); } catch (e) {}
   return '';
 }
-const lvChip = lv => (lv === undefined || lv === null) ? '' : `<span class="lm-lv lm-lv${+lv}">L${+lv}</span>`;
+const lvChip = lv => (lv === undefined || lv === null) ? '' : `<span class="lm-lv lm-lv${+lv}">Level ${+lv + 1}</span>`;
 function todayStr() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 
 /* ---------- CSS ---------- */
@@ -447,7 +449,7 @@ const CSS = `
 .lm-lvbars{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:4px 14px}
 .lm-lvb{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 6px;margin:0 -6px;border:0;border-radius:10px;background:transparent;color:var(--ink);font:600 15px "Hind Siliguri",sans-serif;cursor:pointer;text-align:left}
 .lm-lvb:hover{background:color-mix(in srgb,var(--green) 10%,transparent)}
-.lm-lvbn{font-weight:700;width:24px;color:var(--lm-gi)}.lm-lvbc{font-size:14px;color:var(--muted);min-width:34px;text-align:right}
+.lm-lvbn{font-weight:700;min-width:58px;white-space:nowrap;color:var(--lm-gi)}.lm-lvbc{font-size:14px;color:var(--muted);min-width:34px;text-align:right}
 /* the one accent on the Lessons page: today's lesson (marigold fill, ink text) */
 .lm-go{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:52px;padding:10px 16px;border:0;border-radius:14px;background:var(--gold);color:var(--lm-ono);font:700 17px/1.2 "Baloo Da 2","Hind Siliguri",sans-serif;cursor:pointer;text-align:left;box-shadow:0 2px 0 color-mix(in srgb,var(--gold) 55%,var(--ink))}
 .lm-go:hover{background:color-mix(in srgb,var(--gold) 90%,var(--ink))}
@@ -551,7 +553,7 @@ R.phrases = (el, st) => {
     });
     count.textContent = res.length === 1 ? '1 entry' : res.length + ' entries';
     list.innerHTML = res.slice(0, st.limit).map(i => `<div class="lm-card lm-row" data-id="${esc(i.id)}" tabindex="0" role="button" aria-expanded="false">
-      <div class="lm-ro1">${esc(i.ro)}</div>${pair(clean(i.bn))}
+      <div class="lm-ro1">${esc(i.ro)}</div>${pair(clean(i.bn), i.ro)}
       <div class="lm-meta"><span class="lm-en">${esc(i.en)}</span>${lvChip(i.lv)}<span class="lm-bn lm-opt lm-sbn">${esc(i.bn)}</span></div>
       <div class="lm-detail"></div></div>`).join('') || `<div class="lm-empty">Nothing matches "${esc(st.q)}". Try English, or romanization like "bhalo".</div>`;
     more.hidden = res.length <= st.limit;
@@ -573,7 +575,7 @@ R.phrases = (el, st) => {
     if (d.dataset.done) return; d.dataset.done = '1';
     const pic = sceneSvg(it);
     let extra = '';
-    if (it.ex) extra += `<div class="lm-ex"><div class="lm-en lm-lab">Example</div><div class="lm-exl">${tri(it.ex.bn, it.ex.ro, it.ex.en, 'm')}${speak(it.ex.bn)}</div></div>`;
+    if (it.ex) extra += `<div class="lm-ex"><div class="lm-en lm-lab">Example</div><div class="lm-exl">${tri(it.ex.bn, it.ex.ro, it.ex.en, 'm')}${speak(it.ex.bn, {ro: roC(it.ex.ro)})}</div></div>`;
     if (it.ami) extra += `<div class="lm-ex"><div class="lm-en lm-lab">Forms</div><div>ami <b class="lm-ro">${esc(it.ami)}</b> · tumi <b class="lm-ro">${esc(it.tumi)}</b> · apni <b class="lm-ro">${esc(it.apni)}</b></div></div>`;
     if (it.note) extra += `<div class="lm-ex lm-en">${esc(it.note)}</div>`;
     if (it.sit) extra += `<div class="lm-ex lm-en">Situation: ${esc(it.sit)}</div>`;
@@ -601,9 +603,9 @@ R.script = el => {
     const b = e.target.closest('.lm-letter'); if (!b) return;
     const L = flat[+b.dataset.i];
     el.querySelectorAll('.lm-letter.on').forEach(x => x.classList.remove('on')); b.classList.add('on');
-    say(L[0].length > 1 && /্/.test(L[0]) ? L[3] : L[0]);
+    say(L[0].length > 1 && /্/.test(L[0]) ? L[3] : L[0], {ro: L[0].length > 1 && /্/.test(L[0]) ? roC(L[4]) : L[1]});
     xp.hidden = false;
-    xp.innerHTML = `<div class="lm-bn lm-xbig">${esc(L[0])}</div><div class="lm-txt"><div class="lm-bn lm-keep">${esc(L[3])}</div><div class="lm-ro">${esc(L[4])}</div><div class="lm-en">${esc(L[5])}</div></div>${pair(L[3])}`;
+    xp.innerHTML = `<div class="lm-bn lm-xbig">${esc(L[0])}</div><div class="lm-txt"><div class="lm-bn lm-keep">${esc(L[3])}</div><div class="lm-ro">${esc(L[4])}</div><div class="lm-en">${esc(L[5])}</div></div>${pair(L[3], L[4])}`;
   });
   function letterCard(L) { const i = flat.indexOf(L); return `<button type="button" class="lm-letter" data-i="${i}" aria-label="${esc(L[0] + ', ' + L[1] + ', as in ' + L[4])}">${L[2] ? `<span class="lm-sign">${esc('◌' + L[2])}</span>` : ''}<span class="lm-big">${esc(L[0])}</span><span class="lm-r">${esc(L[1])}</span></button>`; }
 };
@@ -628,7 +630,7 @@ R.verbs = (el, st) => {
   const draw = () => {
     const q = st.vq.toLowerCase().trim();
     const res = verbs.filter(v => !q || [v.bn, v.ro, v.en, v.ami, v.tumi, v.apni].some(s => String(s).toLowerCase().includes(q)));
-    tb.innerHTML = res.map(v => `<tr><td data-l="Verb"><div class="lm-cell">${tri(v.bn, v.ro, v.en, 'm')}${speak(v.bn)}</div></td>
+    tb.innerHTML = res.map(v => `<tr><td data-l="Verb"><div class="lm-cell">${tri(v.bn, v.ro, v.en, 'm')}${speak(v.bn, {ro: roC(v.ro)})}</div></td>
       <td data-l="ami (I)"><span class="lm-vf lm-ro">${esc(v.ami)}</span></td>
       <td data-l="tumi"><span class="lm-vf lm-ro">${esc(v.tumi)}</span></td>
       <td data-l="apni"><span class="lm-vf lm-ro">${esc(v.apni)}</span></td>
@@ -651,13 +653,13 @@ R.numbers = (el, st) => {
   const draw = () => {
     const n = NUMS[st.n - 1]; rng.value = st.n;
     const bn = n.bn + ' টাকা';
-    tag.innerHTML = `<div class="lm-txt"><div class="lm-en lm-lab">${st.n} Taka</div><div class="lm-ro1">${esc(n.ro)} Taka</div><div class="lm-bn lm-opt">${esc(bn)}</div><div class="lm-en">"${st.n} taka"</div></div>${pair(bn)}`;
+    tag.innerHTML = `<div class="lm-txt"><div class="lm-en lm-lab">${st.n} Taka</div><div class="lm-ro1">${esc(n.ro)} Taka</div><div class="lm-bn lm-opt">${esc(bn)}</div><div class="lm-en">"${st.n} taka"</div></div>${pair(bn, n.ro + ' Taka')}`;
   };
   rng.addEventListener('input', () => { st.n = +rng.value; draw(); });
-  rng.addEventListener('change', () => say(NUMS[st.n - 1].bn + ' টাকা'));
+  rng.addEventListener('change', () => say(NUMS[st.n - 1].bn + ' টাকা', {ro: NUMS[st.n - 1].ro + ' Taka'}));
   el.addEventListener('click', e => {
-    const s = e.target.closest('[data-d]'); if (s) { st.n = Math.min(100, Math.max(1, st.n + (+s.dataset.d))); draw(); say(NUMS[st.n - 1].bn + ' টাকা'); return; }
-    const b = e.target.closest('.lm-num'); if (b) { el.querySelectorAll('.lm-num.on').forEach(x => x.classList.remove('on')); b.classList.add('on'); say(NUMS[+b.dataset.n - 1].bn); st.n = +b.dataset.n; draw(); }
+    const s = e.target.closest('[data-d]'); if (s) { st.n = Math.min(100, Math.max(1, st.n + (+s.dataset.d))); draw(); say(NUMS[st.n - 1].bn + ' টাকা', {ro: NUMS[st.n - 1].ro + ' Taka'}); return; }
+    const b = e.target.closest('.lm-num'); if (b) { el.querySelectorAll('.lm-num.on').forEach(x => x.classList.remove('on')); b.classList.add('on'); say(NUMS[+b.dataset.n - 1].bn, {ro: NUMS[+b.dataset.n - 1].ro}); st.n = +b.dataset.n; draw(); }
   });
   draw();
 };
@@ -665,7 +667,7 @@ R.numbers = (el, st) => {
 R.bdk = el => {
   el.innerHTML = `<div class="lm-head"><h2>Bangladesh or Kolkata?</h2><p>Both speak the same standard Bangla and understand each other. About 15 everyday words differ. This app uses the Bangladesh word by default, since that's who you'll be talking to; the Kolkata word is good to recognize.</p></div>
   <table class="lm-table lm-stack"><thead><tr><th>English</th><th>Bangladesh (use this)</th><th>Kolkata (recognize)</th></tr></thead><tbody>
-  ${BDK.map(r => `<tr><td data-l="English"><b>${esc(r[0])}</b></td><td data-l="Bangladesh"><span class="lm-cell">${tri(r[1], r[2], '', 'm')}${speak(clean(r[1]))}</span></td><td data-l="Kolkata"><span class="lm-cell lm-kol">${tri(r[3], r[4], '', 'm')}${speak(clean(r[3]))}</span></td></tr>`).join('')}
+  ${BDK.map(r => `<tr><td data-l="English"><b>${esc(r[0])}</b></td><td data-l="Bangladesh"><span class="lm-cell">${tri(r[1], r[2], '', 'm')}${speak(clean(r[1]), {ro: roC(r[2])})}</span></td><td data-l="Kolkata"><span class="lm-cell lm-kol">${tri(r[3], r[4], '', 'm')}${speak(clean(r[3]), {ro: roC(r[4])})}</span></td></tr>`).join('')}
   </tbody></table>
   <p class="lm-count" style="margin-top:14px">Sylheti (most of the UK Bangladeshi community) and Chittagonian differ more. Learn the standard first: speakers of both understand it.</p>`;
 };
@@ -673,8 +675,8 @@ R.bdk = el => {
 R.you = el => {
   el.innerHTML = `<div class="lm-head"><h2>Three ways to say "you"</h2><p>Bangla marks respect in the pronoun and the verb ending, not with "please". When unsure, use apni.</p></div>
   <div class="lm-you">${YOU.map(y => `<div class="lm-card lm-yc"><span class="lm-t">${esc(y.tag)}</span><h3>${esc(y.lvl)}</h3>
-    <div class="lm-yrow">${tri(y.bn, y.ro, '', 'xl')}${speak(y.bn)}</div>
-    <div class="lm-yrow">${tri(y.ex, y.exr, 'you do', 'm')}${speak(y.ex)}</div>
+    <div class="lm-yrow">${tri(y.bn, y.ro, '', 'xl')}${speak(y.bn, {ro: roC(y.ro)})}</div>
+    <div class="lm-yrow">${tri(y.ex, y.exr, 'you do', 'm')}${speak(y.ex, {ro: roC(y.exr)})}</div>
     <p class="lm-en" style="margin:4px 0 0">${esc(y.use)}</p></div>`).join('')}</div>
   <div class="lm-card" style="padding:16px;margin-top:16px"><h3 style="font-size:20px;margin-bottom:8px">Same question, two levels</h3>
   <div class="lm-mp">${[['কেমন আছেন?', 'kemon achhen?', 'How are you? (apni)'], ['কেমন আছো?', 'kemon achho?', 'How are you? (tumi)'], ['ভালো থাকবেন', 'bhalo thakben', 'Take care (apni)'], ['ভালো থেকো', 'bhalo theko', 'Take care (tumi)']].map(mpi).join('')}</div></div>`;
@@ -684,7 +686,7 @@ R.culture = el => {
   const facts = [];
   lessons().forEach(l => (l.cards || []).forEach(c => { if (c && c.type === 'culture') facts.push({day: l.day, c}); }));
   el.innerHTML = `<div class="lm-head"><h2>Customs that shape the words</h2><p>A few things every Bangladeshi will assume you know. They make your Bangla sound warm instead of textbook.</p></div>
-  <div class="lm-cult">${CULTURE.map(c => `<div class="lm-card lm-cc"><h3><span>${esc(c.t)}</span>${speak(c.say)}</h3><p>${esc(c.b).replace(/\*([^*]+)\*/g, '<i class="lm-ri">$1</i>')}</p></div>`).join('')}</div>
+  <div class="lm-cult">${CULTURE.map(c => `<div class="lm-card lm-cc"><h3><span>${esc(c.t)}</span>${speak(c.say, {ro: c.sayRo})}</h3><p>${esc(c.b).replace(/\*([^*]+)\*/g, '<i class="lm-ri">$1</i>')}</p></div>`).join('')}</div>
   ${facts.length ? `<section class="lm-group" aria-labelledby="lm-ffh"><h3 id="lm-ffh">Fun facts from the lessons</h3><p class="lm-note">Every culture card from the 30 lessons, in the order you meet them.</p>
   <div class="lm-cult">${facts.map(f => `<div class="lm-ff">${cultureCard(f.c, f.day)}<button type="button" class="lm-more lm-ffo" data-open-lesson="${f.day}">Open the Day ${f.day} lesson</button></div>`).join('')}</div></section>` : ''}`;
   el.addEventListener('click', e => { const b = e.target.closest('[data-open-lesson]'); if (b) { jumpLesson = +b.dataset.openLesson; Learn.show('lessons'); } });
@@ -721,7 +723,7 @@ R.mine = el => {
   <div class="lm-card lm-lamps">${ICON.lamp}<div style="flex:1"><div><span class="lm-big">${lit}</span> <span class="lm-lof">of ${total} lamps lit</span></div><div class="lm-bar"><i style="width:${pct}%"></i></div></div></div>
   ${total ? `<table class="lm-table lm-mine"><thead><tr><th>Phrase</th><th>Status</th><th>Next review</th></tr></thead><tbody>
   ${recs.map(r => { const st = r.s.weak ? '<span class="lm-st-weak">Weak</span>' : r.s.lit ? '<span class="lm-st-lit">Lit</span>' : isDue(r.s) ? '<span class="lm-st-due">Due</span>' : '<span class="lm-st-learn">Learning</span>';
-    return `<tr><td data-l="Phrase"><span class="lm-cell">${tri(r.it.bn, r.it.ro, r.it.en, 'm')}${speak(clean(r.it.bn))}</span></td><td data-l="Status">${st}</td><td data-l="Next review">${esc(fmtDue(r.s.due, today))}</td></tr>`; }).join('')}
+    return `<tr><td data-l="Phrase"><span class="lm-cell">${tri(r.it.bn, r.it.ro, r.it.en, 'm')}${speak(clean(r.it.bn), {ro: roC(r.it.ro)})}</span></td><td data-l="Status">${st}</td><td data-l="Next review">${esc(fmtDue(r.s.due, today))}</td></tr>`; }).join('')}
   </tbody></table>` : `<div class="lm-card lm-empty">No lamps yet. Play today's Tea Stall episode to meet your first customer and their phrases.</div>`}`;
 };
 function fmtDue(due, today) {
@@ -788,7 +790,7 @@ function vocabItems(ids) {
   }).filter(Boolean);
 }
 const WHO = {you: 'You', didi: 'Didi', rahim: 'Rahim', rina: 'Rina', khala: 'Khala', shafiq: 'Shafiq', tuhin: 'Tuhin', nusrat: 'Nusrat', babul: 'Babul', tourist: 'Tourist', dadu: 'Dadu'};
-const exLine = x => x ? `<div class="lm-exl">${tri(x.bn, x.ro, x.en, 'm')}${x.bn ? speak(clean(x.bn)) : ''}</div>` : '';
+const exLine = x => x ? `<div class="lm-exl">${tri(x.bn, x.ro, x.en, 'm')}${x.bn ? speak(clean(x.bn), {ro: roC(x.ro)}) : ''}</div>` : '';
 function renderCard(c) {
   if (!c || !c.type) return '';
   if (c.type === 'culture') return cultureCard(c);
@@ -876,7 +878,7 @@ R.lessons = (el, st) => {
       <div class="lm-lpt"><span class="lm-big">${nDone}</span><span>of ${total} lessons done</span></div>
       ${bar(nDone, total, 'lm-pbar-big')}
       <div class="lm-lvbars">${LEVELS.map(Lv => { const ls = lvOf(Lv); if (!ls.length) return ''; const n = ls.filter(l => done.has(l.day)).length;
-        return `<button type="button" class="lm-lvb" data-jump="${Lv.lv}"><span class="lm-lvbn">L${Lv.lv}</span>${bar(n, ls.length)}<span class="lm-lvbc">${n}/${ls.length}</span></button>`; }).join('')}</div>
+        return `<button type="button" class="lm-lvb" data-jump="${Lv.lv}"><span class="lm-lvbn">Level ${Lv.lv + 1}</span>${bar(n, ls.length)}<span class="lm-lvbc">${n}/${ls.length}</span></button>`; }).join('')}</div>
       ${next ? `<button type="button" class="lm-go" data-day="${next.day}">${p.doneToday ? 'Peek at tomorrow' : 'Today'}: Day ${next.day} · ${esc(next.title || '')}${MOTIF.next}</button>` : `<p class="lm-alldone">All ${total} lessons done. Re-read any of them below.</p>`}
     </div>
     ${LEVELS.map(Lv => { const ls = lvOf(Lv); if (!ls.length) return ''; const n = ls.filter(l => done.has(l.day)).length;
@@ -896,7 +898,7 @@ R.lessons = (el, st) => {
     el.innerHTML = `<article class="lm-ld lm-c-${s}">
       <div class="lm-ldbar"><button type="button" class="lm-back">${MOTIF.back}<span>All lessons</span></button>${pill(s)}</div>
       <div class="lm-banner" aria-hidden="true">${lessonBanner(l)}</div>
-      <header class="lm-ldh"><div class="lm-ldn">Day ${l.day}${lv ? ` · L${lv.lv}` : ''}${l.minutes ? ` · ${l.minutes} min` : ''}</div>
+      <header class="lm-ldh"><div class="lm-ldn">Day ${l.day}${lv ? ` · Level ${lv.lv + 1}` : ''}${l.minutes ? ` · ${l.minutes} min` : ''}</div>
         <h2 tabindex="-1">${esc(l.title || '')}</h2>${l.goal ? `<p class="lm-goal">${esc(l.goal)}</p>` : ''}
         ${s === 'later' ? `<p class="lm-prev">Preview: this is the Day ${l.day} lesson. Read ahead if you like; it starts properly in the Daily Game on that day.</p>` : ''}
         ${s === 'today' ? `<button type="button" class="lm-go lm-go-sm" data-app-go="game">Do today's lesson in the Daily Game${MOTIF.next}</button>` : ''}</header>

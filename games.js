@@ -1041,7 +1041,7 @@ function render() {
     <div class="g-hero">${stallSvg({ time: ep.time || 'morning', lamps, customer: st.story ? null : ep.customer, state: st.story ? 'leave' : 'arrive', steam: true })}</div>
     <div class="g-wrap">
       <div class="g-card g-today">
-        <div class="g-chips"><span class="g-chip">Day ${ep.day} of 30</span><span class="g-chip">Level ${ep.level}</span>${ep.boss ? '<span class="g-chip boss">Boss day</span>' : ''}</div>
+        <div class="g-chips"><span class="g-chip">Day ${ep.day} of 30</span><span class="g-chip">Level ${(+ep.level || 0) + 1}</span>${ep.boss ? '<span class="g-chip boss">Boss day</span>' : ''}</div>
         <h2 class="g-title">${esc(lesson.title || ep.title)}</h2>
         ${lesson.goal ? `<p class="g-goal">${esc(lesson.goal)}</p>` : ''}
         <div class="g-nowstep">${nextK ? `<span class="g-stepk">Step ${nextIdx + 1} of 4</span><b>${esc(STEPS[nextIdx][1])}</b><span class="g-en">${esc(STEPS[nextIdx][2](ep))}</span>` : '<b>All steps done</b>'}</div>
@@ -1255,12 +1255,31 @@ async function lessonPage(rt, pg, i, n, ep, st) {
       <p class="g-heard g-tryout"></p><div class="g-tryans" hidden></div>
       <button type="button" class="g-skip g-show">Show me the answer</button></div>`;
     const inp = S.querySelector('.g-in'), out = S.querySelector('.g-tryout'), box = S.querySelector('.g-tryans');
-    const reveal = ok => { box.hidden = false; box.className = 'g-tryans ' + (ok === true ? 'ok' : ok === false ? 'bad' : ''); box.innerHTML = `<b>${ok === true ? 'Yes! That’s it.' : ok === false ? 'Close. Here’s how to say it:' : 'Here’s how to say it:'}</b><div class="g-ex" style="justify-content:center">${spk(ans.bn || ans.ro, spkO(ans))}<div>${lineHtml(ans)}</div></div>`; say(ans.bn || ans.ro); if (ok) said = true; };
-    const check = v => { const ok = fuzzyOk(v, ans, pg.accept); out.textContent = v ? `You said: “${v}”` : ''; reveal(ok); };
+    const showBtn = S.querySelector('.g-show');
+    /* ok: 'yes' | 'close' | 'no' | null (just shown) */
+    const reveal = ok => {
+      box.hidden = false; showBtn.hidden = true; showBtn.style.display = 'none';
+      box.className = 'g-tryans ' + (ok === 'yes' ? 'ok' : ok ? 'bad' : '');
+      const lead = ok === 'yes' ? 'Yes! That’s it.' : ok === 'close' ? 'Close. Here’s how to say it:' : ok === 'no' ? 'Not quite. Here’s how to say it:' : 'Here’s how to say it:';
+      box.innerHTML = `<b>${lead}</b><div class="g-ex" style="justify-content:center">${spk(ans.bn || ans.ro, spkO(ans))}<div>${lineHtml(ans)}</div></div>`;
+      say(ans.bn || ans.ro, spkO(ans)); if (ok === 'yes') said = true;
+    };
+    const grade3 = v => {
+      if (fuzzyOk(v, ans, pg.accept)) return 'yes';
+      const a = normRo(v); if (!a) return 'no';
+      const best = [ans.ro, ans.bn].concat(pg.accept || []).filter(Boolean).map(normRo).filter(Boolean)
+        .reduce((m, t) => Math.max(m, 1 - lev(a, t) / Math.max(a.length, t.length)), 0);
+      return best >= .55 ? 'close' : 'no';
+    };
+    const check = (v, spoken) => {
+      if (!v) { out.textContent = 'Type your answer first, or tap “Show me the answer”.'; inp.focus(); return; }
+      out.textContent = spoken ? `You said: “${v}”` : `You wrote: “${v}”`;
+      reveal(grade3(v));
+    };
     S.querySelector('.g-check').onclick = () => check(inp.value.trim());
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); check(inp.value.trim()); } });
-    S.querySelector('.g-show').onclick = () => reveal(null);
-    bindMic(S.querySelector('.g-trymic'), out, txt => { inp.value = txt; check(txt); return ''; });
+    showBtn.onclick = () => reveal(null);
+    bindMic(S.querySelector('.g-trymic'), out, txt => { inp.value = txt; check(txt, true); return ''; });
   } else if (pg.type === 'culture') {
     const src = (pg.sources || []).filter(x => x && x.name);
     S.innerHTML = `<div class="g-q g-lcard g-cult">${head}<div class="g-culthd"><span class="g-cultm" aria-hidden="true">${CULT_MOTIF}</span><h2 class="g-prompt">${esc(pg.title || 'Did you know?')}</h2></div>

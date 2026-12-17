@@ -110,9 +110,9 @@ async function connectDb() {
 }
 
 /* ---------- items ---------- */
-let ITEMS = [], IMAP = {};
+let ITEMS = [], IMAP = {}, RO_IDX = null;
 function rebuildItems() {
-  ITEMS = []; IMAP = {};
+  ITEMS = []; IMAP = {}; RO_IDX = null;
   const add = it => { if (!it || !it.id || IMAP[it.id]) return; ITEMS.push(it); IMAP[it.id] = it; };
   (window.WORDS || []).forEach(w => add(Object.assign({}, w)));
   (window.EPISODES || []).forEach(ep => (ep.items || []).forEach(it => add(Object.assign({ lv: ep.level, day: ep.day, cat: 'episode' }, it))));
@@ -248,11 +248,50 @@ function stopAll() {
   try { if (ttsCap && ttsCap.stop) ttsCap.stop(); } catch (e) {}
 }
 /* the romanization for a Bangla line: from the word lists when known, else a letter-by-letter reading */
+
+const roKey = s => String(s || '').normalize('NFC').replace(/[\u0964?!,.:;"'\u201c\u201d\u2018\u2019]/g, '').replace(/\s+/g, ' ').trim();
+/* every curated {bn, ro} pair in the course (word list, lessons, episodes, live items): exact Bangla -> taught romanization */
+function roIndex() {
+  if (RO_IDX) return RO_IDX;
+  const exact = new Map(), loose = new Map(), part = new Map(), seen = new Set();
+  const walk = (o, depth) => {
+    if (!o || typeof o !== 'object' || depth > 8 || seen.has(o)) return; seen.add(o);
+    if (Array.isArray(o)) { o.forEach(v => walk(v, depth + 1)); return; }
+    if (typeof o.bn === 'string' && typeof o.ro === 'string' && o.bn && o.ro) {
+      const b = o.bn.normalize('NFC').trim(), k = roKey(o.bn);
+      if (!exact.has(b)) exact.set(b, o.ro.trim());
+      if (k && !loose.has(k)) loose.set(k, o.ro.trim());
+      // clause and word pieces, when the Bangla and the romanization line up one to one (lower priority than whole entries)
+      const cb = o.bn.normalize('NFC').split(/[\u0964?!,]/).map(roKey).filter(Boolean), cr = o.ro.split(/[.?!,]/).map(x => x.trim()).filter(Boolean);
+      if (cb.length === cr.length && !/\/|\.\.\.|…/.test(o.ro)) cb.forEach((c, i) => {
+        if (!part.has(c)) part.set(c, cr[i]);
+        const wb = c.split(' '), wr = cr[i].split(/\s+/);
+        if (wb.length > 1 && wb.length === wr.length) wb.forEach((w, j) => { if (!part.has(w)) part.set(w, wr[j]); });
+      });
+    }
+    for (const key in o) { const v = o[key]; if (v && typeof v === 'object') walk(v, depth + 1); }
+  };
+  try { walk(window.WORDS, 0); walk(window.LESSONS, 0); walk(window.EPISODES, 0); walk(ITEMS, 0); } catch (e) {}
+  return (RO_IDX = { exact, loose, part });
+}
+/* the romanization for a Bangla line: the caller's curated ro, else the taught spelling of that exact line,
+   else clause by clause and word run by word run from the taught spellings, and only then a letter-by-letter reading */
 function roFor(bn, ro) {
   if (ro) return String(ro).trim();
-  const k = String(bn || '').normalize('NFC').replace(/[।?!,.]/g, '').trim();
-  const it = ITEMS.find(x => x.bn && String(x.bn).normalize('NFC').replace(/[।?!,.]/g, '').trim() === k);
-  return it && it.ro ? it.ro : bnToRo(k);
+  const I = roIndex(), b = String(bn || '').normalize('NFC').trim();
+  const hit = I.exact.get(b) || I.loose.get(roKey(b));
+  if (hit) return hit;
+  const clean = r => String(r).split(' / ')[0].replace(/\.{3}|…/g, '').replace(/[.?!,।]+$/, '').trim();
+  return b.split(/([।?!,]\s*)/).map(part => {
+    if (/^[।?!,]\s*$/.test(part)) return part.replace('।', '.');
+    const w = roKey(part).split(' ').filter(Boolean), out = [];
+    for (let i = 0; i < w.length;) {
+      let j = w.length, r = '';
+      for (; j > i; j--) { const k = w.slice(i, j).join(' '); r = I.loose.get(k) || I.part.get(k); if (r) break; }
+      if (j > i && clean(r)) { out.push(clean(r)); i = j; } else { out.push(bnToRo(w[i])); i++; }
+    }
+    return out.join(' ');
+  }).join('').replace(/\s+([.?!,])/g, '$1').trim();
 }
 /* say(text, {slow, who, ro, auto}) — ro = romanization to show when nothing can read the line; auto = not asked for by a tap; who = speaker id (didi, rahim, ...) for per-character voice; old say(text, {slow}) still works.
    Order: recorded natural clip (if voice.js has this line) -> device Bangla voice -> Claude voice -> romanized text on screen. */
@@ -399,9 +438,19 @@ function listen(handlers = {}) {
 /* ---------- toast / celebrate / dialog ---------- */
 function toast(text) {
   const box = $('#a-toasts'); if (!box) return;
+  if ([...box.children].some(x => x.textContent === text)) return; // same message already showing
   const t = document.createElement('div'); t.className = 'a-toast'; t.textContent = text;
   box.appendChild(t); setTimeout(() => t.remove(), 3800);
 }
+/* a toast belongs to the screen that raised it: clear them when a panel or dialog closes or the tab changes */
+function clearToasts() { const box = $('#a-toasts'); if (box) box.textContent = ''; }
+try {
+  new MutationObserver(ms => {
+    for (const m of ms) for (const n of m.removedNodes) {
+      if (n.nodeType === 1 && !n.classList.contains('a-toast') && !n.classList.contains('a-burst') && n.id !== 'a-toasts') { clearToasts(); return; }
+    }
+  }).observe(document.body || document.documentElement, { childList: true });
+} catch (e) {}
 function celebrate() {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const b = document.createElement('div'); b.className = 'a-burst';
@@ -677,8 +726,8 @@ The learner is at L${lv}. Introduce at most ${lv <= 1 ? 'three' : 'five'} new wo
 After EVERY learner message (except the one-word commands eng, slow, again, hint, level up, level down), your reply starts with exactly one line:
 CHECK: understood — <in English, what you understood them to say>
 or CHECK: partly — <what you understood, and which part was unclear>
-or CHECK: not understood — <what you heard, briefly>
-Use "understood" when the meaning came across, even with small mistakes.
+or CHECK: not understood — <what you heard or read, briefly>
+Use "understood" when the meaning came across, even with small mistakes. Typed messages (no [spoken] mark) were written, not said: say "you wrote", never "you said" or "I heard", for them.
 If there is a mistake in sentence structure (word order: the verb goes last), a verb ending (ami kori / apni koren / tumi koro), a missing or wrong word, or a word choice a Bangladeshi would not use, add ONE line right after CHECK:
 FIX: <one short note in English about the single most important problem>
 First time you see that mistake, the FIX is a hint that lets them try again (do not give the answer). If they already tried once, or the problem is a word they could not know, give the corrected sentence too, on two extra lines:
@@ -719,7 +768,7 @@ ${modeBlock(opts)}
 <example>
 Learner (L0): hi
 Didi:
-CHECK: understood — you said hi in English.
+CHECK: understood — you wrote hi in English.
 RO: assalamu alaikum! apni kemon achhen?
 BN: আসসালামু আলাইকুম! আপনি কেমন আছেন?
 EN: Hello! How are you?
@@ -961,7 +1010,8 @@ function createChat(host, opts) {
     }
   }
   const talked = () => S.shown.some(x => x.role === 'user');
-  function scroll() { const t = talked(); fit(t, t); log.scrollTop = log.scrollHeight; }
+  /* before the learner has said anything, start at the top of the intro (it would otherwise open cut mid-sentence); after that, follow the newest line */
+  function scroll() { const t = talked(); fit(t, t); if (t) log.scrollTop = log.scrollHeight; else { log.style.scrollBehavior = 'auto'; log.scrollTop = 0; log.style.scrollBehavior = ''; } }
   const onResize = () => fit(talked(), false);
   window.addEventListener('resize', onResize);
   function addMe(entry) {
@@ -1127,7 +1177,7 @@ function createChat(host, opts) {
     const said = '"' + (/[ঀ-৿]/.test(userText) ? bnToRo(userText) : userText) + '"';
     let check, out = '';
     if (bs >= 0.68) {
-      check = { st: 'ok', text: 'you said ' + (blankRo(best.ro) ? said : best.ro + ' (' + best.en + ')') };
+      check = { st: 'ok', text: (spoken ? 'you said ' : 'you wrote ') + (blankRo(best.ro) ? said : best.ro + ' (' + best.en + ')') };
       const c = spoken ? soundCheck(blankRo(best.ro) ? best.ro.split(/\.\.\.|…/)[0] : best.ro, userText) : { tip: '' };
       if (c.tip && !(entry && entry.snd)) out += 'SAY: ' + c.word + ' | ' + bnWordFor(best, c.word) + ' | ' + c.tip.replace(/^In “[^”]+”, /, '') + '\n';
       S.off.i++; S.off.tries = 0;
@@ -1137,7 +1187,7 @@ function createChat(host, opts) {
     } else {
       S.off.tries++;
       const part = bs >= 0.42;
-      out = 'CHECK: ' + (part ? 'partly — close to ' + best.ro + ', some sounds were different' : 'not understood — I heard ' + said) + '\n';
+      out = 'CHECK: ' + (part ? 'partly — close to ' + best.ro + ', some sounds were different' : 'not understood — ' + (spoken ? 'I heard ' : 'you wrote ') + said) + '\n';
       if (S.off.tries >= 2) {
         out += 'FIX: Here it is. Listen slowly, say it once, then we go on.\nFIXRO: ' + best.ro + '\nFIXBN: ' + best.bn;
         S.off.i++; S.off.tries = 0;
@@ -1260,7 +1310,7 @@ async function finishSession(chat, out) {
     if (!arr.length) return;
     const t = document.createElement('b'); t.textContent = title; card.appendChild(t);
     const ul = document.createElement('ul');
-    arr.forEach(x => { const li = document.createElement('li'); li.innerHTML = speakerBtn(x.bn) + ' '; const s = document.createElement('span'); s.textContent = (x.ro || x.bn) + (x.ro && showScript() ? ' · ' + x.bn : '') + ' = ' + x.en; li.appendChild(s); ul.appendChild(li); });
+    arr.forEach(x => { const li = document.createElement('li'); li.innerHTML = speakerBtn(x.bn, { ro: x.ro }) + ' '; const s = document.createElement('span'); s.textContent = (x.ro || x.bn) + (x.ro && showScript() ? ' · ' + x.bn : '') + ' = ' + x.en; li.appendChild(s); ul.appendChild(li); });
     card.appendChild(ul);
   };
   sec('New words added to your lamps', news);
@@ -1312,7 +1362,7 @@ function openMode(el) {
   let gt = '';
   if (o.mode === 'stall' && o.episode) gt = '<b>' + esc(NAMES[o.episode.customer] || 'Customer') + ' is at your stall.</b> Mission: ' + esc(o.episode.mission || '');
   else if (o.mode === 'scenario') gt = '<b>' + esc(SCEN[didiScen].label) + '.</b> Goal: ' + esc(SCEN[didiScen].goal);
-  else if (o.mode === 'boss') gt = '<b>Boss test, level L' + currentLevel() + '.</b> ' + esc(LEVELS[currentLevel()].boss) + '. No English hints.';
+  else if (o.mode === 'boss') gt = '<b>Boss test, Level ' + (currentLevel() + 1) + '.</b> ' + esc(LEVELS[currentLevel()].boss) + '. No English hints.';
   else if (o.mode === 'shadow') gt = '<b>Shadowing.</b> Didi says a line; listen, then say it out loud' + (App.canListen ? ' with the mic' : ' (or type what you said)') + '. She tells you which word or sound to fix.';
   g.innerHTML = gt; g.hidden = !gt;
   el.querySelector('#a-sessout').innerHTML = '';
@@ -1470,6 +1520,7 @@ function show(tab) {
     const v = $('#view-' + t), b = $('#tab-' + t);
     if (v) v.hidden = t !== tab; if (b) b.setAttribute('aria-selected', t === tab);
   });
+  clearToasts();
   mountTab(tab);
   window.scrollTo(0, 0);
   document.dispatchEvent(new CustomEvent('app:tab', { detail: tab }));
@@ -1481,7 +1532,7 @@ function refreshAll() {
 
 /* ---------- public API ---------- */
 Object.assign(App, {
-  esc, say, speakerBtn, listen, soundHint, soundScore, toast, celebrate, go, dialog, confirm: confirmBox, copyText,
+  esc, say, speakerBtn, listen, soundHint, soundScore, toast, clearToasts, celebrate, go, dialog, confirm: confirmBox, copyText,
   names: NAMES, roles: ROLES, levels: LEVELS, icon: ICON,
   today: todayStr,
   items: () => ITEMS,

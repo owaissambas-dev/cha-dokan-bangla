@@ -149,7 +149,7 @@ R('goodbye','#E1EEEE',()=>{const p=Q();
     sp('khala',58,128,.7,{arms:{r:[24,-86]},armCls:{r:'ar-wave'}})+
     sp('shafiq',124,128,.7,{arms:{l:[-24,-86]},armCls:{l:'ar-wave'},wrap:'ar-walkoff',cls:'ar-bob'});});
 
-R('how_are_you','#F3D3DA',()=>lane()+sp('didi',58,128,.72,{mood:'talk'})+sp('babul',142,128,.72,{mood:'happy',arms:{l:[-17,-33],r:[17,-33]}})+
+R('how_are_you','#F3D3DA',()=>lane()+sp('didi',58,128,.72,{mood:'talk'})+sp('babul',142,128,.72,{arms:{l:[-5,-45],r:[5,-45]},headCls:'ar-nod'})+
   bubble(82,28,36,28,tx(0,8,'?',22,Q().rose),'l')+bubble(150,28,38,28,smiley(1),'r','ar-pop',1.2));
 
 R('fine','#F8E2B6',()=>{const p=Q();
