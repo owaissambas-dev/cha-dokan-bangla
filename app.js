@@ -29,6 +29,8 @@ function use(name) {
 }
 
 /* a capability call that never settles must not lock the app */
+/* connecting to Claude (use()) gives up after ~8 s; a reply, once connected, may take up to 25 s */
+const CONNECT_MS = 8000;
 function withTimeout(p, ms, val) { let t; return Promise.race([Promise.resolve(p).finally(() => clearTimeout(t)), new Promise(r => { t = setTimeout(() => r(val), ms); })]); }
 
 /* ---------- names / levels ---------- */
@@ -89,7 +91,7 @@ async function flush() {
   if (saveAgain) { saveAgain = false; flush(); }
 }
 async function connectDb() {
-  const [db, user] = await Promise.all([use('db'), use('user')]);
+  const [db, user] = await withTimeout(Promise.all([use('db'), use('user')]), CONNECT_MS, [null, null]);
   if (!db || !user || typeof user.id !== 'function') return;
   let uid; try { uid = await user.id(); } catch (e) { return; }
   if (!uid) return;
@@ -500,7 +502,9 @@ function dialog(html, onMount) {
     if (e.shiftKey && (document.activeElement === first || !box.contains(document.activeElement))) { e.preventDefault(); last.focus(); }
     else if (!e.shiftKey && (document.activeElement === last || !box.contains(document.activeElement))) { e.preventDefault(); first.focus(); }
   };
-  d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-close]')) close(); });
+  // a backdrop click in the first 300 ms is the tail of the tap that opened the dialog (a double tap on X): ignored
+  const born = Date.now();
+  d.addEventListener('click', e => { if ((e.target === d && Date.now() - born >= 300) || e.target.closest('[data-close]')) close(); });
   document.addEventListener('keydown', onKey, true);
   document.body.appendChild(d);
   bg.forEach(n => { n.inert = true; n.setAttribute('aria-hidden', 'true'); });
@@ -686,9 +690,11 @@ function learnerState(opts) {
     if (ep.items && ep.items.length) s += '\nTODAY\'S NEW PHRASES: ' + ep.items.map(fmt).join('; ');
   }
   if (weak.length) s += '\nWEAK WORDS (reuse these): ' + weak.map(fmt).join('; ');
-  s += '\nLEVEL GOAL: ' + LEVELS[lv].goal + '\nLEVEL BOSS: ' + LEVELS[lv].boss;
+  s += '\nLEVEL GOAL: ' + LEVELS[lv].goal + '\nLEVEL BOSS: ' + bossGoal(lv);
   return s;
 }
+/* the boss goal asks only for what has been taught: names come on day 2 */
+const bossGoal = lv => lv === 0 && reachedDay() < 2 ? 'Greet a tea-stall owner, say how you are, say goodbye' : LEVELS[lv].boss;
 const SCEN = {
   rickshaw: { label: 'Rickshaw ride', who: 'Rahim mama, a rickshaw driver in Dhaka', goal: 'Agree on a destination and fare, give simple directions, and stop at the right place.' },
   market: { label: 'At the market', who: 'Babul, a vegetable and fruit seller at the bazaar', goal: 'Ask what he has, ask prices, bargain a little and buy two things.' },
@@ -712,7 +718,7 @@ function modeBlock(opts) {
     return '<mode>SCENARIO PRACTICE: ' + s.label + '. You play ' + s.who + ', in character, at the learner\'s level. Goal for the learner: ' + s.goal + ' Open the scene yourself with one line. If they are stuck, step out briefly as Didi with a TIP, then continue. When the goal is reached, close the scene and put [GOAL MET] alone on the last line.</mode>';
   }
   if (mode === 'boss') {
-    return '<mode>BOSS TEST for level L' + lv + ': ' + LEVELS[lv].boss + '. Run it as a realistic conversation where you play the other person. Give no English and no hints unless the learner types eng or hint. Keep it to about 6 to 10 exchanges. At the end, step out as Didi: one TIP line on what went well, one on what to practise, then [BOSS PASSED] or [BOSS NOT YET] alone on the last line. Pass them if they reached the goal in Bangla with errors that did not block meaning.</mode>';
+    return '<mode>BOSS TEST for level L' + lv + ': ' + bossGoal(lv) + '. Run it as a realistic conversation where you play the other person. Give no English and no hints unless the learner types eng or hint. Keep it to about 6 to 10 exchanges. At the end, step out as Didi: one TIP line on what went well, one on what to practise, then [BOSS PASSED] or [BOSS NOT YET] alone on the last line. Pass them if they reached the goal in Bangla with errors that did not block meaning.</mode>';
   }
   if (mode === 'shadow') {
     return '<mode>SHADOWING DRILL. Each turn: give ONE short Bangla line at the learner\'s level (prefer today\'s new phrases and weak words) as an RO/BN/EN block, then a TIP saying "Listen, then say it out loud." The learner then sends what they said, usually from speech recognition ([spoken]), so it may be in Bangla script, romanized, or English-looking sound-alike words. Compare it with the TARGET line generously, word by word. In CHECK say "understood" if it matches in sound, "partly" if some words matched, "not understood" if it was far off, and name what you heard. If it matched, praise one specific thing and give the next line. If not, use FIX to point at the ONE word or sound that differed (aspiration, dental t/d vs retroflex T/D, the o vowel, nasal vowels, a missing word), with FIXRO/FIXBN showing that word or the whole line, and ask them to try once more. After two tries, move on to the next line. Never write more than 2 RO blocks per reply.</mode>';
@@ -1030,22 +1036,22 @@ function refDay(id) {
 
 /* intents the learner (or a character) can express; each seed phrase is recognised as itself, whatever the day */
 const SEED = {
-  greet: [L('assalamu alaikum', 'আসসালামু আলাইকুম', 'Hello (peace be upon you)'), L('salam', 'সালাম', 'Hello (salam)'), L('adab', 'আদাব', 'Hello (adab)'), L('nomoshkar', 'নমস্কার', 'Hello (nomoshkar)'), L('nomoskar', 'নমস্কার', 'Hello (nomoshkar)'), L('hello', 'হ্যালো', 'Hello')],
+  greet: [L('assalamu alaikum', 'আসসালামু আলাইকুম', 'Hello (peace be upon you)'), L('salam', 'সালাম', 'Hello (salam)'), L('adab', 'আদাব', 'Hello (adab)'), L('nomoshkar', 'নমস্কার', 'Hello (nomoshkar)'), L('nomoskar', 'নমস্কার', 'Hello (nomoshkar)')],
   greet_reply: [L('walaikum assalam', 'ওয়ালাইকুম আসসালাম', 'And peace be upon you'), L('walaikum salam', 'ওয়ালাইকুম সালাম', 'And peace be upon you'), L('wa alaikum assalam', 'ওয়া আলাইকুম আসসালাম', 'And peace be upon you'), L('walaikumus salam', 'ওয়ালাইকুমুস সালাম', 'And peace be upon you'), L('alaikum assalam', 'আলাইকুম আসসালাম', 'And peace be upon you')],
   ask_how: [L('kemon achhen?', 'কেমন আছেন?', 'How are you?'), L('apni kemon achhen?', 'আপনি কেমন আছেন?', 'How are you?'), L('kemon achho?', 'কেমন আছো?', 'How are you? (friendly)'), L('tumi kemon achho?', 'তুমি কেমন আছো?', 'How are you? (friendly)'), L('apni?', 'আপনি?', 'And you?'), L('ar apni?', 'আর আপনি?', 'And you?'), L('apnio?', 'আপনিও?', 'And you?'), L('tumi?', 'তুমি?', 'And you? (friendly)'), L('shob Thik?', 'সব ঠিক?', 'All good?'), L('ki khobor?', 'কী খবর?', 'What\'s up?')],
   well: [L('bhalo', 'ভালো', 'Fine'), L('bhalo achhi', 'ভালো আছি', 'I\'m fine'), L('ami bhalo', 'আমি ভালো', 'I am fine'), L('ami bhalo achhi', 'আমি ভালো আছি', 'I am fine'), L('alhamdulillah', 'আলহামদুলিল্লাহ', 'Thank God (I\'m well)'), L('alhamdulillah, bhalo', 'আলহামদুলিল্লাহ, ভালো', 'Fine, thank God'), L('alhamdulillah, bhalo achhi', 'আলহামদুলিল্লাহ, ভালো আছি', 'I\'m fine, thank God'), L('khub bhalo', 'খুব ভালো', 'Very well'), L('onek bhalo', 'অনেক ভালো', 'Very well'), L('moTamuTi', 'মোটামুটি', 'So-so'), L('shob Thik', 'সব ঠিক', 'All good')],
   unwell: [L('bhalo na', 'ভালো না', 'Not well'), L('ami bhalo na', 'আমি ভালো না', 'I\'m not well'), L('bhalo nei', 'ভালো নেই', 'Not well'), L('bhalo nai', 'ভালো নাই', 'Not well (dialect)'), L('ami bhalo nei', 'আমি ভালো নেই', 'I\'m not well'), L('amar shorir bhalo na', 'আমার শরীর ভালো না', 'I\'m not feeling well')],
   ask_name: [L('apnar nam ki?', 'আপনার নাম কী?', 'What\'s your name?'), L('apnar nam?', 'আপনার নাম?', 'Your name?'), L('nam ki?', 'নাম কী?', 'What\'s the name?'), L('tomar nam ki?', 'তোমার নাম কী?', 'What\'s your name? (friendly)'), L('apnar naam ki?', 'আপনার নাম কী?', 'What\'s your name?')],
-  thanks: [L('dhonnobad', 'ধন্যবাদ', 'Thank you'), L('onek dhonnobad', 'অনেক ধন্যবাদ', 'Thank you very much'), L('thank you', 'থ্যাংক ইউ', 'Thank you')],
-  yes: [L('hã', 'হ্যাঁ', 'Yes'), L('ha', 'হ্যাঁ', 'Yes'), L('hya', 'হ্যাঁ', 'Yes'), L('ji', 'জি', 'Yes (polite)'), L('ji hã', 'জি হ্যাঁ', 'Yes (polite)'), L('achchha', 'আচ্ছা', 'OK, I see'), L('Thik achhe', 'ঠিক আছে', 'All right'), L('ok', 'ওকে', 'OK'), L('okay', 'ওকে', 'OK')],
+  thanks: [L('dhonnobad', 'ধন্যবাদ', 'Thank you'), L('onek dhonnobad', 'অনেক ধন্যবাদ', 'Thank you very much')],
+  yes: [L('hã', 'হ্যাঁ', 'Yes'), L('ha', 'হ্যাঁ', 'Yes'), L('hya', 'হ্যাঁ', 'Yes'), L('ji', 'জি', 'Yes (polite)'), L('ji hã', 'জি হ্যাঁ', 'Yes (polite)'), L('achchha', 'আচ্ছা', 'OK, I see'), L('Thik achhe', 'ঠিক আছে', 'All right')],
   no: [L('na', 'না', 'No'), L('ji na', 'জি না', 'No (polite)'), L('na, thak', 'না, থাক', 'No, never mind'), L('lagbe na', 'লাগবে না', 'I don\'t need it')],
   ask_price: [L('koto?', 'কত?', 'How much?'), L('dam koto?', 'দাম কত?', 'What\'s the price?'), L('koto Taka?', 'কত টাকা?', 'How many Taka?'), L('koto hobe?', 'কত হবে?', 'How much will it be?'), L('eTar dam koto?', 'এটার দাম কত?', 'How much is this?'), L('bil koto?', 'বিল কত?', 'How much is the bill?')],
-  bye: [L('abar dekha hobe', 'আবার দেখা হবে', 'See you again'), L('khoda hafez', 'খোদা হাফেজ', 'Goodbye'), L('Allah hafez', 'আল্লাহ হাফেজ', 'Goodbye'), L('kal dekha hobe', 'কাল দেখা হবে', 'See you tomorrow'), L('bye', 'বাই', 'Bye')],
+  bye: [L('abar dekha hobe', 'আবার দেখা হবে', 'See you again'), L('khoda hafez', 'খোদা হাফেজ', 'Goodbye'), L('Allah hafez', 'আল্লাহ হাফেজ', 'Goodbye'), L('kal dekha hobe', 'কাল দেখা হবে', 'See you tomorrow')],
   delicious: [L('khub moja!', 'খুব মজা!', 'Delicious!'), L('moja', 'মজা', 'Tasty'), L('darun!', 'দারুণ!', 'Great!')],
   serve: [L('ei je', 'এই যে', 'Here you go'), L('ji, ei je', 'জি, এই যে', 'Sure, here you go'), L('ei nin', 'এই নিন', 'Here, take it'), L('nin', 'নিন', 'Here, take it (polite)')],
-  repair: [L('ami bujhini', 'আমি বুঝিনি', 'I didn\'t understand'), L('bujhini', 'বুঝিনি', 'I didn\'t understand'), L('bujhi na', 'বুঝি না', 'I don\'t understand'), L('aste bolun', 'আস্তে বলুন', 'Please speak slowly'), L('abar bolben?', 'আবার বলবেন?', 'Could you say that again?'), L('abar bolun', 'আবার বলুন', 'Say it again, please'), L('aste aste bolun', 'আস্তে আস্তে বলুন', 'Please speak slowly')],
+  repair: [L('ami bujhini', 'আমি বুঝিনি', 'I didn\'t understand'), L('bujhini', 'বুঝিনি', 'I didn\'t understand'), L('bujhi na', 'বুঝি না', 'I don\'t understand'), L('aste bolun', 'আস্তে বলুন', 'Please speak slowly'), L('abar bolben?', 'আবার বলবেন?', 'Could you say that again?'), L('abar bolun', 'আবার বলুন', 'Say it again, please'), L('aste aste bolun', 'আস্তে আস্তে বলুন', 'Please speak slowly'), L('ekTu aste', 'একটু আস্তে', 'A little slower, please'), L('ekTu aste bolun', 'একটু আস্তে বলুন', 'Please speak a little slower'), L('abar bolen', 'আবার বলেন', 'Say it again, please'), L('bujhte parini', 'বুঝতে পারিনি', 'I didn\'t understand')],
   little: [L('ekTu ekTu', 'একটু একটু', 'A little'), L('ekTu', 'একটু', 'A little')],
-  sorry: [L('dukkhito', 'দুঃখিত', 'Sorry'), L('sorry', 'সরি', 'Sorry')]
+  sorry: [L('dukkhito', 'দুঃখিত', 'Sorry')]
 };
 /* what each question asks for, and how a character answers it from taught lines */
 const ANSWERS = { ask_how: 'well', ask_name: 'name', ask_price: 'price' };
@@ -1069,6 +1075,8 @@ function toks(text) {
   String(text || '').replace(/([.?!,;:।]+)/g, ' | ').split(/\s+/).filter(Boolean).forEach(w => {
     if (w === '|') { if (out.length && out[out.length - 1].k !== '|') out.push({ k: '|', raw: '|' }); return; }
     const raw = toRo(w).trim(), k = lz(raw);
+    // digits inside non-word junk ("x7q", "#5@!") are not numbers: one junk word, never a count or a price
+    if (/\d/.test(raw) && !/^[\d০-৯]+$/.test(raw)) { out.push({ k: '#' + k.replace(/ /g, ''), raw }); return; }
     if (k) k.split(' ').forEach(x => out.push({ k: x, raw: raw.replace(/[^A-Za-z0-9ãẽĩõũ'\-]/g, '') || raw }));
   });
   while (out.length && out[out.length - 1].k === '|') out.pop();
@@ -1124,6 +1132,15 @@ function dict(up) {
       D.set(k, Object.assign(entry(p, intent, p.day), { en: p.en || x.en }));
     });
   });
+  // a taught negative ("ami cha khai na" = I don't drink tea) also teaches its positive sentence as a whole ("ami cha khai" = I drink tea)
+  [...D.values()].forEach(e => {
+    const w = e.k.split(' '); if (w.length < 3 || !NEG.has(w[w.length - 1])) return;
+    const pk = w.slice(0, -1).join(' '); if (D.has(pk)) return;
+    const en = String(e.en || ''), pen = en.replace(/\b(do not|don't|does not|doesn't)\s+/i, '').replace(/\bwon't\b/i, 'will').replace(/\bcan't\b/i, 'can').replace(/\bisn't\b/i, 'is').replace(/\baren't\b/i, 'are').replace(/\bam not\b/i, 'am');
+    if (!en || pen === en) return;
+    const ro = String(e.ro).replace(/[.!?।]+$/, '').replace(/\s+\S+$/, ''), bn = String(e.bn || '').replace(/[।.!?]+$/, '').replace(/\s+\S+$/, '');
+    D.set(pk, Object.assign(entry(L(ro, bn, pen), 'say:' + pk, e.day), { en: pen }));
+  });
   DICTS[up] = D;
   return D;
 }
@@ -1157,7 +1174,9 @@ function recognise(text, up, seedOnly) {
     if (!hit && !seedOnly) {
       for (let j = Math.min(T.length, i + 6); j > i && !hit; j--) {
         if (T.slice(i, j).some(x => x.k === '|')) continue;
-        const ks = T.slice(i, j).map(x => x.k).join(''); if (ks.length < 3 || T.slice(i, j).every(x => isNum(x.k))) continue;
+        // one word on its own is looked up exactly (apu is not abbu); near spellings only for phrases
+        if (j - i < 2) continue;
+        const ks = T.slice(i, j).map(x => x.k).join(''); if (ks.length < 3 || T.slice(i, j).some(x => isNum(x.k) || x.k === 'taka')) continue;
         const sk = skey(ks), need = ks.length < 6 ? 0.86 : 0.8;
         let best = null, bs = 0;
         D.forEach(e => { if (Math.abs(e.ks.length - ks.length) > Math.max(1, Math.round(ks.length * 0.3))) return; let s = simK(ks, e.ks); if (s < need && sk.length > 2 && sk === e.sk) s = 0.86; if (s > bs || (s === bs && best && e.intent && !/^say:/.test(e.intent) && /^say:/.test(best.intent))) { bs = s; best = e; } });
@@ -1249,7 +1268,7 @@ function stepsFrom(lines, cust) { return lines.map(l => l.who === 'you' ? youSte
 const FREE_Q = [
   { day: 1, q: L('assalamu alaikum! kemon achhen?', 'আসসালামু আলাইকুম! কেমন আছেন?', 'Hello! How are you?'), a: L('walaikum assalam. bhalo achhi.', 'ওয়ালাইকুম আসসালাম। ভালো আছি।', 'Hello to you too. I\'m fine.') },
   { day: 2, q: L('apnar nam ki?', 'আপনার নাম কী?', 'What\'s your name?'), a: L('amar nam ...', 'আমার নাম ...', 'My name is ...') },
-  { day: 2, q: L('cha khaben?', 'চা খাবেন?', 'Will you have tea?'), a: L('hã', 'হ্যাঁ', 'Yes'), alt: ['yes', 'no', 'thanks', 'order'] },
+  { day: 2, q: L('cha khaben?', 'চা খাবেন?', 'Will you have tea?'), a: L('hã', 'হ্যাঁ', 'Yes'), alt: ['yes', 'no', 'thanks', 'order', 'say:ami ca kai', 'say:ca kabo'] },
   { day: 4, q: L('apnar baRi kothay?', 'আপনার বাড়ি কোথায়?', 'Where are you from? (literally: where is your home?)'), a: L('amar baRi ...', 'আমার বাড়ি ...', 'My home is in ...'), alt: ['home'] },
   { day: 4, q: L('apni ki bangla bolen?', 'আপনি কি বাংলা বলেন?', 'Do you speak Bangla?'), a: L('ami ekTu ekTu bangla boli', 'আমি একটু একটু বাংলা বলি', 'I speak a little Bangla'), alt: ['yes', 'no', 'little'] },
   { day: 9, q: L('chini lagbe?', 'চিনি লাগবে?', 'Do you need sugar?'), a: L('hã, ekTu', 'হ্যাঁ, একটু', 'Yes, a little'), alt: ['yes', 'no', 'order', 'little'] },
@@ -1329,6 +1348,73 @@ function mission(ep) {
   return 'Talk with ' + name + ' in Bangla: ' + joinAnd(all) + '.' + (ep.boss ? ' No English hints.' : '');
 }
 
+/* ----- whole-reply matching: punctuation never matters, and a reply that CONTAINS what the turn wants completes it ----- */
+let ACC = null;
+/* the accept variants a lesson "try" card teaches for a line (keyed by the line's matching key) */
+function accFor(k) {
+  if (!ACC) {
+    ACC = new Map();
+    (window.LESSONS || []).forEach(ls => (ls.cards || []).forEach(c => {
+      if (c.type !== 'try' || !c.answer || !c.answer.ro || blankRo(c.answer.ro)) return;
+      const a = lz(c.answer.ro), arr = ACC.get(a) || [];
+      (c.accept || []).forEach(x => { const kx = lz(x); if (kx && !arr.includes(kx)) arr.push(kx); });
+      ACC.set(a, arr);
+    }));
+  }
+  return ACC.get(k) || [];
+}
+/* key k appears in reply R as whole words, and is not turned around by a negation right after it */
+function hasKey(R, k) {
+  if (!k) return false;
+  const tr = ' ' + R + ' ', i = tr.indexOf(' ' + k + ' ');
+  if (i < 0) return false;
+  if (k.split(' ').some(w => NEG.has(w))) return true;
+  return !NEG.has(tr.slice(i + k.length + 2).split(' ')[0]);
+}
+function grpKeys(g) {
+  const ks = new Set();
+  if (g.hint && g.hint.ro && !blankRo(g.hint.ro)) ks.add(lz(g.hint.ro));
+  if (g.it && g.it.raw && g.main !== 'name' && g.main !== 'home') ks.add(lz(g.it.raw));
+  g.ok.forEach(i => { const m = /^(say|q):(.*)$/.exec(i); if (m) ks.add(m[2]); else (SEED[i] || []).forEach(x => ks.add(lz(x.ro))); });
+  [...ks].forEach(k => accFor(k).forEach(a => ks.add(a)));
+  return [...ks].filter(Boolean);
+}
+/* which of a turn's groups the reply covers: the whole hinted line (or a taught variant of it) covers them all */
+function cover(s, text) {
+  const R = lz(text), got = new Set();
+  if (!R) return got;
+  if (!blankRo(s.line.ro)) {
+    const lk = lz(s.line.ro), all = [lk].concat(accFor(lk));
+    if (all.some(k => R === k || hasKey(R, k) || (k.length >= 8 && simK(R.replace(/ /g, ''), k.replace(/ /g, '')) >= 0.9))) { s.groups.forEach((g, i) => got.add(i)); return got; }
+  }
+  s.groups.forEach((g, i) => { if (grpKeys(g).some(k => hasKey(R, k))) got.add(i); });
+  return got;
+}
+/* "ami bujhini", "abar bolben?", "aste bolun": the learner asks for the line again (slowly for aste) */
+const REPAIR_SLOW = /\baste\b/;
+/* English typed instead of Bangla: a gentle nudge with the taught line */
+const EN_WORDS = new Set(('i im i\'m me my you your yours we they it is are was be do does did how what where when why who which can could would should will say said tell thank thanks thankyou please hello hi hey ok okay bye goodbye ' +
+  'yes yeah yep no nope sorry the a an to of for in on at and or but not don\'t dont know understand speak english bangla bengali word words mean means good fine great nice well very much many this that these those ' +
+  'want need like have has had give get go see again later meet name tea coffee milk sugar cup please help slow slowly repeat morning night today tomorrow there here').split(' '));
+const EN_MAP = [
+  [/\bthank|thanks\b/, L('dhonnobad', 'ধন্যবাদ', 'Thank you')],
+  [/\b(hello|hi|hey)\b/, L('assalamu alaikum', 'আসসালামু আলাইকুম', 'Hello (peace be upon you)')],
+  [/\b(bye|goodbye|see you)\b/, L('abar dekha hobe', 'আবার দেখা হবে', 'See you again')],
+  [/\bhow are you\b/, L('kemon achhen?', 'কেমন আছেন?', 'How are you?')],
+  [/\b(repeat|again|slow|slowly|understand)\b/, L('abar bolben?', 'আবার বলবেন?', 'Could you say that again?')],
+  [/\bsorry\b/, L('dukkhito', 'দুঃখিত', 'Sorry')],
+  [/\b(ok|okay)\b/, L('Thik achhe', 'ঠিক আছে', 'All right')],
+  [/\b(yes|yeah|yep)\b/, L('hã', 'হ্যাঁ', 'Yes')],
+  [/\b(no|nope)\b/, L('na', 'না', 'No')]
+];
+function isEnglish(text) {
+  if (/[\u0980-\u09ff]/.test(text)) return false;
+  const w = String(text || '').toLowerCase().replace(/[^a-z' ]/g, ' ').split(/\s+/).filter(Boolean);
+  if (!w.length) return false;
+  const n = w.filter(x => EN_WORDS.has(x)).length;
+  return n >= 1 && n / w.length >= 0.6;
+}
+
 /* ----- a conversation: start(), reply(text), hint() ----- */
 function session(o) {
   const sc = scriptFor(o), steps = sc.steps, who = sc.who;
@@ -1348,7 +1434,7 @@ function session(o) {
         const q = s.ints.find(x => ANSWERS[x]);
         if (q && s.ints.every(x => ANSWERS[x] || x === 'yes') && S.ahead.has(ANSWERS[q])) continue; // they already told her
         const line = q === 'ask_how' && S.asked.has('ask_how') && s.ints.length === 1 ? APNI : s.line;
-        out.push(Object.assign({ who: s.who || who }, line)); S.prompt.push(line);
+        out.push(Object.assign({ who: s.who || who }, line)); S.prompt.push(Object.assign({ who: s.who || who }, line)); S.lastLines = S.prompt.slice();
         continue;
       }
       s.got = s.got || new Set();
@@ -1388,7 +1474,7 @@ function session(o) {
     const easy = !o.noHints && sc.up <= 7 && !(sc.ep && sc.ep.boss);
     const q = askedLine();
     const t = q ? '' : 'Your turn: ' + taskText(s) + '.';
-    return (t ? t + (easy ? ' Try: ' + hintRo(g.hint) + (g.hint.en ? ' (' + hintEn(g.hint) + ')' : '') : '') : easy ? 'You can answer: ' + hintRo(g.hint) + (g.hint.en ? ' (' + hintEn(g.hint) + ')' : '') : 'Reply in Bangla. Tap Hint if you need it.');
+    return (t ? t + (easy ? ' Try: ' + hintRo(g.hint) + (g.hint.en ? ' (' + hintEn(g.hint) + ')' : '') : '') : easy ? 'You can answer: ' + hintRo(g.hint) + (g.hint.en ? ' (' + hintEn(g.hint) + ')' : '') : o.noHints ? 'Reply in Bangla.' : 'Reply in Bangla. Tap Hint if you need it.');
   }
   return {
     who, she, script: sc, state: S, steps,
@@ -1396,7 +1482,7 @@ function session(o) {
     get empty() { return !steps.some(s => s.you); },
     current: () => cur(),
     /* the model for what is still missing in this turn */
-    hint() { const s = cur(); const g = s && need(s); S.helped = true; return g ? g.hint : null; },
+    hint() { const s = cur(); const g = s && need(s); S.helped = true; return g ? (open(s).length > 1 ? s.line : g.hint) : null; },
     task() { const s = cur(); return s ? taskText(s) : ''; },
     question() { return askedLine(); },
     start() { const out = []; flow(out); const s = cur(); return { lines: out, tip: promptTip(s), done: S.done }; },
@@ -1406,15 +1492,31 @@ function session(o) {
       const s = cur(), ans = [], out = [], tips = [];
       // a bare name ("Sam") answers "apnar nam ki?"; a bare place answers "apnar baRi kothay?"
       const g0 = s && need(s), words = toks(text).filter(t => t.k !== '|');
-      if (s && !known.length && g0 && (g0.main === 'name' || g0.main === 'home') && words.length && words.length <= 3 && words.every(t => /^[a-z]{2,14}$/i.test(t.raw) && /[aeiouy]/i.test(t.raw) && !/[^aeiouy]{4}/i.test(t.raw))) {
+      if (s && !known.length && g0 && (g0.main === 'name' || g0.main === 'home') && !isEnglish(text) && words.length && words.length <= 3 && words.every(t => /^[a-z]{2,14}$/i.test(t.raw) && /[aeiouy]/i.test(t.raw) && !/[^aeiouy]{4}/i.test(t.raw))) {
         const v = words.map(t => capW(t.raw)).join(' ');
         known = [g0.main === 'name' ? { intent: 'name', value: v, ph: L('amar nam ' + v, 'আমার নাম ' + v, 'My name is ' + v), raw: v } : { intent: 'home', value: v, ph: L('amar baRi ' + v, 'আমার বাড়ি ' + v, 'My home is in ' + v), raw: v }];
       }
       if (!s) return { st: 'no', heard: [], lines: [], tip: 'This conversation is done.', fix: null, done: true };
+      const cov = cover(s, text);
+      const wantsRepair = s.groups.some(g => g.ok.includes('repair'));
+      // "ami bujhini", "abar bolben?", "ekTu aste": the last line again (slowly for aste), with its English; no step, not wrong
+      if (!cov.size && !wantsRepair && known.length && known.every(x => x.intent === 'repair' || x.intent === 'yes' || x.intent === 'sorry') && known.some(x => x.intent === 'repair')) {
+        const last = S.prompt.length ? S.prompt.slice() : S.lastLines || [];
+        const slow = REPAIR_SLOW.test(lz(text));
+        const said = last.map(l => '“' + String(l.ro).trim() + '”' + (l.en ? ' (' + String(l.en).trim() + ')' : '')).join(' ');
+        return { st: 'repair', slow, heard: known.map(meanOf), lines: last.map(l => Object.assign({}, l, { who: l.who || who })), tip: last.length ? (slow ? 'Slowly, once more: ' : 'Once more: ') + said : 'Your turn: ' + (taskText(s) || 'answer') + '.', fix: null, done: false };
+      }
+      // English instead of Bangla: a nudge with the taught line; never a turn done "on your own"
+      if (!cov.size && isEnglish(text) && !known.some(x => x.intent && x.intent !== 'say' && !/^say:/.test(x.intent) && x.intent !== 'num')) {
+        const lt = String(text).toLowerCase(), m = EN_MAP.find(([re]) => re.test(lt));
+        const g = need(s), ln = m ? m[1] : g && g.hint && !blankRo(g.hint.ro) ? g.hint : g ? Object.assign({}, g.hint, { ro: hintRo(g.hint) }) : s.line;
+        return { st: 'english', heard: [], lines: [], say: ln, tip: 'Try it in Bangla: ' + hintRo(ln) + (ln.en ? ' (' + hintEn(ln) + ')' : '') + '.', fix: null, done: false };
+      }
+      if (!known.length && cov.size) { const g = s.groups[[...cov][0]]; known = [{ intent: 'line', ph: cov.size === s.groups.length ? s.line : g.hint, raw: text }]; }
       if (!known.length) {
         S.tries++; const g = need(s);
         if (S.tries >= 2) S.helped = true;
-        return { st: 'no', heard: [], lines: [], tip: (askedLine() ? Who + ' said “' + askedLine().ro + '”' + (sc.up <= 7 && askedLine().en ? ' (' + askedLine().en + ')' : '') + '. ' : '') + 'Try: ' + hintRo(g.hint) + (sc.up <= 7 && g.hint.en ? ' (' + hintEn(g.hint) + ')' : '') + (S.tries >= 2 ? '' : '. Or tap Hint.'), fix: S.tries >= 2 ? g.hint : null, done: false };
+        return { st: 'no', heard: [], lines: [], tip: (askedLine() ? Who + ' said “' + askedLine().ro + '”' + (sc.up <= 7 && askedLine().en ? ' (' + askedLine().en + ')' : '') + '. ' : '') + 'Try: ' + hintRo(g.hint) + (sc.up <= 7 && g.hint.en ? ' (' + hintEn(g.hint) + ')' : '') + (S.tries >= 2 || o.noHints ? '' : '. Or tap Hint.'), fix: S.tries >= 2 ? g.hint : null, done: false };
       }
       s.got = s.got || new Set();
       const used = new Set(); let note = '';
@@ -1427,6 +1529,8 @@ function session(o) {
         if (gi < 0) gi = s.groups.findIndex(fit);
         if (gi >= 0) { s.got.add(gi); used.add(x); if (x.intent === 'greet' && s.groups[gi].main === 'greet_reply') note = 'The reply to a salam is “walaikum assalam”.'; }
       });
+      cov.forEach(i => s.got.add(i));
+      if (cov.size) known.forEach(x => { if (x.intent === 'line' || s.groups.some((g, i) => cov.has(i) && g.ok.includes(x.intent))) used.add(x); });
       const before = S.pos;
       known.forEach(x => { if (ANSWERS[x.intent]) answer(x.intent, ans, tips); });
       const nx = upcomingNeeds();
@@ -1438,7 +1542,7 @@ function session(o) {
       const sad = known.some(x => x.intent === 'unwell' && used.has(x));
       if (sad) { const D = dict(sc.up), kh = D.get(lz('ki hoyechhe?')) || D.get(lz('ki hoyechhe'));
         ans.unshift(Object.assign({ who }, kh ? L('o, ki hoyechhe?', 'ও, কী হয়েছে?', 'Oh, what happened?') : L('aha! bhalo thakben.', 'আহা! ভালো থাকবেন।', 'Oh dear, sorry to hear that! Take care.')));
-        tips.unshift(Who + ' understood: you\'re not well.'); }
+        tips.unshift(Who + ' heard that you\'re not well.'); }
       // a negation that flipped a phrase and didn't fit the turn: point at the word
       known.filter(x => x.neg && !used.has(x)).forEach(x => tips.push('“' + x.neg + '” means “not”: ' + x.raw + ' = ' + meanOf(x) + '.'));
       if (!open(s).length) {
@@ -1450,16 +1554,20 @@ function session(o) {
       const g = need(s);
       // she answered the learner's "kemon achhen?" and the learner still owes their own answer: she asks back
       if (g.main === 'well' && ans.length && S.asked.has('ask_how')) { ans.push(Object.assign({ who }, APNI)); S.prompt = [APNI]; }
-      if (used.size) {
+      if (used.size || cov.size) {
         // part of the turn is done: say what was understood, then ask only for the rest
-        return { st: 'part', heard, lines: ans, tip: [note].concat(tips).filter(Boolean).concat([Who + ' understood: ' + known.filter(x => used.has(x)).map(meanOf).join('; ').replace(/[.!?]+$/, '') + '. Now ' + (taskText(s) || 'the rest').replace(/^./, c => c.toLowerCase()) + ': try ' + hintRo(g.hint) + (g.hint.en && sc.up <= 7 ? ' (' + hintEn(g.hint) + ')' : '') + '.']).join(' '), fix: null, done: false };
+        const und = Who + ' understood: ' + (known.filter(x => used.has(x)).map(meanOf).join('; ') || [...cov].map(i => hintEn(s.groups[i].hint) || hintRo(s.groups[i].hint)).join('; ')).replace(/[.!?]+$/, '') + '.';
+        const rest = 'Now ' + (taskText(s) || 'the rest').replace(/^./, c => c.toLowerCase()) + ': try ' + hintRo(g.hint) + (g.hint.en && sc.up <= 7 ? ' (' + hintEn(g.hint) + ')' : '') + '.';
+        const pre = [note].concat(tips).filter(Boolean).join(' ');
+        // tip: for screens without a check label; tipShort: the same without "X understood", where the check label already says it
+        return { st: 'part', heard, lines: ans, tip: [pre, und, rest].filter(Boolean).join(' '), tipShort: [pre, rest].filter(Boolean).join(' '), fix: null, done: false };
       }
       // valid Bangla, just not what this turn needs: name it back, then the question again
       S.tries++;
       const q = askedLine(); out.push(...ans);
       const lead = tips.length ? tips.join(' ') : Who + ' understood: ' + heard.join('; ').replace(/[.!?]+$/, '') + '.';
       const tail = (q ? ' ' + capW(she) + (/\?\s*$/.test(q.ro) ? ' asked' : ' said') + ': “' + q.ro + '”' + (sc.up <= 7 && q.en ? ' (' + q.en + ')' : '') : ' Now: ' + (taskText(s) || 'your turn')) + ' — try ' + hintRo(g.hint) + (g.hint.en && sc.up <= 7 ? ' (' + hintEn(g.hint) + ')' : '') + '.';
-      return { st: 'other', heard, lines: out, tip: lead + tail, fix: S.tries >= 3 ? g.hint : null, done: false };
+      return { st: 'other', heard, lines: out, tip: lead + tail, tipShort: ((tips.length ? lead + ' ' : '') + tail.trim().replace(/^— /, '').replace(/^Now: /, 'Now: ').replace(/^./, c => c.toUpperCase())).trim(), fix: S.tries >= 3 ? g.hint : null, done: false };
     }
   };
 }
@@ -1593,8 +1701,8 @@ function createChat(host, opts) {
     clearErr();
     const unlock = () => { busy = false; ctrl = null; const sb = form.querySelector('[type=submit]'); if (sb) sb.disabled = false; mic.disabled = false; };
     if (!sample && !S.off && !didiOffline) {
-      // window.claude.use('sample') can hang: the same 25 s limit as a reply, then offline practice
-      sample = await withTimeout(use('sample'), 25000, 'timeout');
+      // window.claude.use('sample') can hang: give it ~8 s to connect (replies keep their 25 s), then offline practice
+      sample = await withTimeout(use('sample'), CONNECT_MS, 'timeout');
       if (sample === 'timeout') { sample = null; didiOffline = true; S.offWhy = 'Didi didn\'t connect in time, so this visit uses offline practice.'; }
     }
     if (dead) { unlock(); return; }
@@ -1691,21 +1799,21 @@ function createChat(host, opts) {
     n.querySelector('button').onclick = () => copyText(buildPrompt(Object.assign({}, opts, { level: lvl() })));
   }
   /* speak every line of a reply in order, in the speaker's own voice (the fix in Didi's); a tap elsewhere stops the rest */
-  async function speakAll(r) {
-    if (P.settings.autoplay === false) return;
+  async function speakAll(r, slow) {
+    if (P.settings.autoplay === false && !slow) return;
     const list = r.parts.filter(p => p.t === 'line' && p.bn).map(p => ({ bn: p.bn, who: speakerId }));
     if (r.fix && r.fix.bn) list.push({ bn: r.fix.bn, who: 'didi' });
     for (const x of list) {
       if (dead) return;
-      const p = say(x.bn, { who: x.who, auto: true }); const my = sayToken;
+      const p = (window.App && typeof App.say === 'function' ? App.say : say)(x.bn, { who: x.who, auto: true, slow: !!slow }); const my = sayToken;
       try { await p; } catch (e) {}
       if (my !== sayToken || dead) return;
     }
   }
-  function offReply(text) {
+  function offReply(text, o2) {
     S.hist.push({ role: 'assistant', content: text }); S.shown.push({ role: 'assistant', text });
     const bub = addDidi(); const r = renderBubble(bub, text, lvl(), opts.mode, speakerId); scroll();
-    speakAll(r);
+    speakAll(r, o2 && o2.slow);
     return r;
   }
   /* the "conversation done" moment: an honest summary, then Start again (and optional say-after-me practice) */
@@ -1812,6 +1920,17 @@ function createChat(host, opts) {
     }
     const said = '"' + userText.trim() + '"', verb = spoken ? 'you said ' : 'you wrote ';
     const r = E.reply(userText);
+    if (r.st === 'repair') {
+      // asked to hear it again: the line(s) once more, slowly for "aste", with the English; no step, nothing marked wrong
+      const out = 'CHECK: understood — ' + verb + said + (r.heard.length ? ' (' + r.heard.join('; ') + ')' : '') + '\n' + (r.lines.length ? lines(r.lines) + '\n' : '') + 'TIP: ' + r.tip;
+      setCheckLast(entry, out); offReply(out, { slow: r.slow });
+      return wrap(entry);
+    }
+    if (r.st === 'english') {
+      const out = 'TIP: ' + r.tip + '\n' + fmtLine(r.say);
+      offReply(out);
+      return wrap(entry);
+    }
     const mean = r.heard.length ? ' (' + r.heard.join('; ') + ')' : '';
     let out = r.st === 'ok' ? 'CHECK: understood — ' + verb + said + mean : r.st === 'part' ? 'CHECK: understood — ' + verb + said + mean : r.st === 'other' ? 'CHECK: understood — ' + verb + said + mean : 'CHECK: not understood — ' + (spoken ? 'I heard ' : 'you wrote ') + said;
     out += '\n';
@@ -1823,7 +1942,9 @@ function createChat(host, opts) {
     }
     if (r.st === 'ok') { const m = E.state.said[E.state.said.length - 1]; const n = m && !blankRo(m.ro) && !spoken ? lenientNote(m.ro, userText, false) : ''; if (n) out += 'TIP: ' + n + '\n'; }
     if (r.lines.length) out += lines(r.lines) + '\n';
-    if (r.tip) out += 'TIP: ' + r.tip + '\n';
+    // the check label already says "Didi understood …": the tip doesn't say it a second time
+    const tip = r.tipShort != null ? r.tipShort : r.tip;
+    if (tip) out += 'TIP: ' + tip + '\n';
     if (r.fix) out += 'FIX: Here it is. Listen, say it once, and we go on.\nFIXRO: ' + r.fix.ro + '\nFIXBN: ' + r.fix.bn + '\n';
     setCheckLast(entry, out);
     if (r.done) finish(out.trim()); else offReply(out.trim());
@@ -1901,7 +2022,7 @@ function createChat(host, opts) {
 async function finishSession(chat, out) {
   const tr = chat.transcript();
   if (!chat.session.shown.some(x => x.role === 'user')) { toast('Say something to Didi first.'); return; }
-  let sample = await withTimeout(use('sample'), 25000, null);
+  let sample = await withTimeout(use('sample'), CONNECT_MS, null);
   if (!sample || didiOffline) { toast('Saving words needs live Didi (Claude access).'); return; }
   out.innerHTML = '<div class="a-note">Collecting your words…</div>';
   let v;
@@ -1987,8 +2108,9 @@ function didiOpts() {
 const scenOpenDay = k => OFFLINE.scenFirst(k) || 99;
 function scenChips(el) {
   const up = reachedDay(), box = el.querySelector('#a-scen');
-  if (scenOpenDay(didiScen) > up) { const f = Object.keys(SCEN).find(k => scenOpenDay(k) <= up); if (f) didiScen = f; }
-  box.innerHTML = Object.entries(SCEN).map(([k, s]) => { const d = scenOpenDay(k), lock = d > up;
+  if (scenOpenDay(didiScen) > up) { const f = Object.keys(SCEN).sort((a, b) => scenOpenDay(a) - scenOpenDay(b)).find(k => scenOpenDay(k) <= up); if (f) didiScen = f; }
+  // listed in the order the days open them
+  box.innerHTML = Object.entries(SCEN).sort((a, b) => scenOpenDay(a[0]) - scenOpenDay(b[0])).map(([k, s]) => { const d = scenOpenDay(k), lock = d > up;
     return `<button type="button" class="a-chip${lock ? ' a-lock' : ''}" data-s="${k}" aria-pressed="${!lock && k === didiScen}"${lock ? ' aria-disabled="true"' : ''}>${esc(s.label)}${lock ? `<span class="a-opens"> · Opens day ${d < 99 ? d : 30}</span>` : ''}</button>`; }).join('');
   return Object.keys(SCEN).some(k => scenOpenDay(k) <= up);
 }
@@ -2008,7 +2130,7 @@ function openMode(el) {
   }
   if (o.mode === 'stall' && o.episode) gt = '<b>' + esc(NAMES[o.episode.customer] || 'Customer') + ' is at your stall.</b> Mission: ' + esc(liveDidi() ? o.episode.mission || '' : OFFLINE.mission(o.episode));
   else if (o.mode === 'scenario') gt = '<b>' + esc(SCEN[didiScen].label) + '.</b> Goal: ' + esc(SCEN[didiScen].goal);
-  else if (o.mode === 'boss') gt = '<b>Boss test, Level ' + (currentLevel() + 1) + '.</b> ' + esc(LEVELS[currentLevel()].boss) + '. No English hints.';
+  else if (o.mode === 'boss') gt = '<b>Boss test, Level ' + (currentLevel() + 1) + '.</b> ' + esc(bossGoal(currentLevel())) + '. No English hints.';
   else if (o.mode === 'shadow') gt = '<b>Shadowing.</b> Didi says a line; listen, then say it out loud' + (App.canListen ? ' with the mic' : ' (or type what you said)') + '. She tells you which word or sound to fix.';
   g.innerHTML = gt; g.hidden = !gt; g.classList.remove('open');
   if (!g.dataset.tog) { g.dataset.tog = '1'; g.addEventListener('click', () => { if (g.closest('.a-talking')) g.classList.toggle('open'); }); }
@@ -2017,7 +2139,8 @@ function openMode(el) {
   o.onGoal = r => toast(r && r.passed ? 'Boss beaten! Well done.' : 'Goal reached!');
   // offline practice can't collect words (that needs Claude): swap the button for a short reason
   const fin = el.querySelector('#a-finish'), why = el.querySelector('#a-finwhy');
-  const offUi = on => { fin.hidden = on; why.hidden = !on; };
+  // in ordinary offline use the button simply isn't there (the reason lives in Settings, not in the footer)
+  const offUi = on => { fin.hidden = on; why.hidden = true; };
   offUi(didiOffline || !(window.claude && typeof window.claude.use === 'function'));
   o.onOffline = () => offUi(true);
   didiChat = createChat(el.querySelector('#a-chathost'), o);
@@ -2031,7 +2154,8 @@ function refreshVoicePanel() {
   // recorded clips cover the lesson lines; only Didi's live replies (new text every time) need a device voice
   const rec = clipsOn() ? 'Lesson lines: natural recorded voice. ' : '';
   const label = eng === 'browser' ? rec + 'Didi\'s live replies: ' + voiceLabel(pickVoice()) : eng === 'claude' ? rec + 'Didi\'s live replies: Claude voice' : rec ? rec + 'Didi\'s live replies need a device Bangla voice, so they are shown romanized.' : 'No natural Bangla voice here: replies shown romanized';
-  const vs = $('#a-voicestat'); if (vs) vs.textContent = label;
+  // the live-reply voice note only matters when live Didi is on; offline it stays in Settings
+  const vs = $('#a-voicestat'); if (vs) { vs.textContent = label; vs.hidden = !liveDidi(); }
   settingsEls = settingsEls.filter(x => x.isConnected);
   settingsEls.forEach(el => fillVoice(el));
 }

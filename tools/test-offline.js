@@ -56,7 +56,8 @@ async function didiChat(b) {
   ok(/apnar nam ki\?/.test(t), 'day2 free: asks the name');
   await send(p, 'dhonnobad');
   t = await chatText(p);
-  ok(/Didi understood: Thank you\. She asked: “apnar nam ki\?”/.test(t), 'day2 free: valid-but-unexpected is named back with the question');
+  ok(/Didi understood\s+you wrote "dhonnobad" \(Thank you\)\s+She asked: “apnar nam ki\?”/.test(t), 'day2 free: valid-but-unexpected is named back with the question');
+  { const last = t.slice(t.lastIndexOf('dhonnobad\n'), t.indexOf('\nEnglish\n')); ok((last.match(/understood/g) || []).length === 1, 'day2 free: "Didi understood" shown once per reply (' + (last.match(/understood/g) || []).length + ')'); }
   await send(p, 'amar nam Sam');
   await send(p, 'hã');
   await send(p, 'abar dekha hobe');
@@ -265,9 +266,180 @@ async function contrast(b, dark) {
   await p.context().close();
 }
 
+/* ---- every scripted step on all 30 days (Today's customer / serve, Free chat, every scenario): the hinted line, the same line
+   without punctuation, and every taught accept variant must each complete the step */
+async function sweep(b) {
+  const p = await page(b, 1);
+  const r = await p.evaluate(() => {
+    const lz = App.offline.lz, fails = []; let n = 0;
+    const fill = ro => String(ro).replace(/amar nam\s*(\.\.\.|…)/, 'amar nam Sam').replace(/amar baRi\s*(\.\.\.|…)/, 'amar baRi Dhaka').replace(/\s*(\.\.\.|…)\s*/g, ' ').trim();
+    const tries = []; LESSONS.forEach(ls => ls.cards.forEach(c => { if (c.type === 'try' && c.answer) tries.push(c); }));
+    const MODES = [['serve', (ep, d) => ({ mode: 'serve', episode: ep, up: d })], ['free', (ep, d) => ({ mode: 'free', up: d })]]
+      .concat(['rickshaw', 'market', 'family', 'restaurant', 'phone'].map(k => [k, (ep, d) => ({ mode: 'scenario', scenario: k, up: d })]));
+    for (const [mn, M] of MODES) for (let d = 1; d <= 30; d++) {
+      const ep = EPISODES[d - 1], base = App.offline.session(M(ep, d));
+      base.steps.forEach((st, i) => {
+        if (!st.you) return;
+        const ro = fill(st.line.ro), vars = new Set([ro, ro.replace(/[.,?!।;:]/g, ''), ro.replace(/[.,?!।;:]/g, '').toLowerCase()]);
+        tries.forEach(c => { if (lz(c.answer.ro) === lz(st.line.ro)) (c.accept || []).forEach(a => vars.add(a)); });
+        vars.forEach(v => {
+          n++;
+          const s = App.offline.session(M(ep, d)); s.start();
+          for (let g = 0; s.state.pos < i && !s.done && g < 20; g++) { const c = s.current(); if (!c) break; s.reply(fill(c.line.ro)); }
+          if (s.state.pos !== i) { fails.push(mn + ' day ' + d + ' step ' + i + ': not reached'); return; }
+          const res = s.reply(v);
+          if (!(s.state.pos > i || s.done)) fails.push(mn + ' day ' + d + ' step ' + i + ' "' + v + '" -> ' + res.st + ': ' + res.tip);
+          // never "understood … try X" when X is already in the reply
+          if (/understood/.test(res.tip || '') && /try ([^(.]+)/.test(res.tip || '') && lz(v).includes(lz(res.tip.match(/try ([^(.]+)/)[1]))) fails.push('try-what-was-said ' + mn + ' ' + d + ':' + i + ' ' + res.tip);
+        });
+      });
+    }
+    // the reported loop: day 2 serve, turn 3, "ei je cha" (no punctuation)
+    const s2 = App.offline.session({ mode: 'serve', episode: EPISODES[1], up: 2 }); s2.start();
+    s2.reply('hã. apnar nam ki?'); s2.reply('Sam'); const e = s2.reply('ei je cha');
+    return { n, fails, ei: { st: e.st, done: e.done, tip: e.tip } };
+  });
+  ok(r.n > 1500 && !r.fails.length, 'sweep: ' + r.n + ' scripted replies complete their step (' + r.fails.length + ' fail)\n  ' + r.fails.slice(0, 10).join('\n  '));
+  ok(r.ei.st === 'ok' && r.ei.done && !/try ei je/.test(r.ei.tip), 'day2 serve: "ei je cha" completes the turn ' + JSON.stringify(r.ei));
+
+  // ---- repair phrases replay the last line (slowly for aste), with English; no step, not wrong
+  const rep = await p.evaluate(() => ['ami bujhini', 'bujhini', 'abar bolben?', 'abar bolun', 'aste bolun', 'ekTu aste', 'abar bolben'].map(t => {
+    const s = App.offline.session({ mode: 'stall', episode: EPISODES[1], up: 2 }); const st = s.start();
+    const pos = s.state.pos, res0 = s.state.results.length, r = s.reply(t);
+    return { t, st: r.st, slow: !!r.slow, same: s.state.pos === pos && s.state.results.length === res0 && !s.state.tries && !s.state.helped, line: (r.lines[0] || {}).ro, first: st.lines[st.lines.length - 1].ro, tip: r.tip };
+  }));
+  rep.forEach(x => ok(x.st === 'repair' && x.same && x.line === x.first && x.slow === /aste/.test(x.t) && /What|cup|tea|get/i.test(x.tip), 'repair "' + x.t + '": replays the line' + (x.slow ? ' slowly' : '') + ' with English, no step ' + JSON.stringify(x)));
+  // ---- English: a nudge with the taught line, never accepted
+  const en = await p.evaluate(() => [['how do i say thank you', 'dhonnobad'], ['ok bye', 'abar dekha hobe'], ['thank you', 'dhonnobad'], ['hello', 'assalamu alaikum']].map(([t, want]) => {
+    const s = App.offline.session({ mode: 'free', up: 2 }); s.start(); s.reply('walaikum assalam. bhalo achhi'); const pos = s.state.pos, n = s.state.results.length;
+    const r = s.reply(t); return { t, st: r.st, tip: r.tip, want, say: r.say && r.say.ro, same: s.state.pos === pos && s.state.results.length === n && !s.done };
+  }));
+  en.forEach(x => ok(x.st === 'english' && x.tip.startsWith('Try it in Bangla: ' + x.want) && x.say === x.want && x.same, 'English "' + x.t + '": nudged to ' + x.want + ' ' + JSON.stringify(x)));
+  // ---- glosses: whole-word lookups, taught sentences whole
+  const gl = await p.evaluate(() => ({ apu: App.offline.recognise('dhonnobad apu', 30).map(x => x.meaning).join('; '), khai: App.offline.recognise('ami cha khai', 30).map(x => x.meaning).join('; '), junk: App.offline.recognise('x7q #5@!', 30).map(x => x.intent), price: App.offline.recognise('dosh Taka', 30).map(x => x.intent) }));
+  ok(!/father|dad/.test(gl.apu) && /^Thank you/.test(gl.apu), 'gloss: "dhonnobad apu" is not "father" (' + gl.apu + ')');
+  ok(gl.khai === 'I drink tea', 'gloss: "ami cha khai" read as one sentence (' + gl.khai + ')');
+  ok(gl.junk.every(x => x === null) && gl.price.join() === 'price', 'digits in junk are not numbers; "dosh Taka" is a price ' + JSON.stringify(gl));
+  ok(!p.errs.length, 'sweep console errors ' + p.errs.join(' | '));
+  await p.context().close();
+
+  // ---- the chat: repair and English in Free chat
+  const q = await page(b, 2);
+  await q.click('[data-m="free"]');
+  await send(q, 'walaikum assalam. bhalo achhi. apni?');
+  await q.evaluate(() => { window.__said = []; App.say = (bn, o) => { window.__said.push({ bn, slow: !!(o && o.slow) }); return Promise.resolve(); }; App.progress().settings.autoplay = true; });
+  await send(q, 'ekTu aste');
+  let t = await chatText(q);
+  ok(/Slowly, once more: “apnar nam ki\?” \(What's your name\?\)/.test(t) && !/didn't understand/.test(t), 'chat repair: "ekTu aste" replays the question with English');
+  ok((await q.evaluate(() => window.__said)).some(x => x.slow), 'chat repair: "aste" replays slowly');
+  await send(q, 'ok bye');
+  t = await chatText(q);
+  ok(/Try it in Bangla: abar dekha hobe/.test(t) && !/Conversation done/.test(t) && !/all on your own/.test(t), 'chat English: "ok bye" is nudged, the chat does not end');
+  ok(!!(await q.$('#a-chathost .a-msg:last-of-type .a-say, #a-chathost .a-say[data-say="আবার দেখা হবে"]')), 'chat English: the nudge has a speaker button');
+  ok(!q.errs.length, 'chat repair console errors ' + q.errs.join(' | '));
+  await q.context().close();
+}
+
+/* ---- the smaller fixes: serve transcript, repair in serve, culture card, scenario order, boss, practice count, free play, mark as said */
+async function polish(b) {
+  let t;
+  // day 1 serve: a part answer ("bhalo") stays in the transcript; "abar bolben?" replays without counting wrong
+  let p = await page(b, 1, { hash: '#game', state: { lesson: true, practice: true } });
+  await p.evaluate(() => { window.__said = []; App.say = (bn, o) => { window.__said.push({ bn, slow: !!(o && o.slow) }); return Promise.resolve(); }; });
+  await toServe(p);
+  await typeServe(p, 'walaikum assalam');
+  await typeServe(p, 'abar bolben?');
+  let w = await p.innerText('.g-sq');
+  ok(/Once more: “/.test(w) && !/didn’t understand/.test(w), 'serve repair: replays the line, not "didn’t understand" (' + w.replace(/\n/g, ' ').slice(-120) + ')');
+  await typeServe(p, 'bhalo');
+  await typeServe(p, 'apni?');
+  const mine = await p.$$eval('.g-slog .g-dl.me .g-lro', x => x.map(e => e.textContent));
+  ok(mine.includes('bhalo'), 'serve transcript keeps the learner\'s "bhalo" line (' + mine.join(' | ') + ')');
+  await typeServe(p, 'thank you');
+  w = await p.innerText('.g-sq');
+  ok(/Try it in Bangla:/.test(w) && !!(await p.$('.g-why .a-say, .g-why .g-say')), 'serve English: nudge with a speaker button');
+  ok(!p.errs.length, 'serve repair console errors ' + p.errs.join(' | '));
+  await p.context().close();
+
+  // culture card: day 2 serve shows day 2's card
+  p = await page(b, 2, { hash: '#game', state: { lesson: true, practice: true } });
+  const cf = await p.evaluate(() => { const h = Games._t.cultureFact(EPISODES[1], 'story'); const want = LESSONS.find(l => l.day === 2).cards.filter(c => c.type === 'culture').map(c => c.title); return { h, want }; });
+  ok(cf.want.length && cf.want.some(x => cf.h.includes(x)), 'day2 serve culture card is day 2\'s (' + cf.want.join(', ') + ')');
+  // practice: the listed games add up to the count
+  await p.evaluate(() => Games.saveDay(EPISODES[1], { lesson: true }));
+  await p.reload(); await p.waitForFunction(() => window.App && App.offline);
+  await p.click('#view-game .g-big');
+  await p.waitForSelector('.g-prep');
+  const pc = await p.evaluate(() => ({ n: +(document.querySelector('.g-prep .g-sub').textContent.match(/(\d+) quick games/) || [])[1], sum: [...document.querySelectorAll('.g-kinds li')].reduce((a, li) => a + +li.dataset.n, 0) }));
+  ok(pc.n > 0 && pc.n === pc.sum, 'practice intro: ' + pc.n + ' quick games = ' + pc.sum + ' listed');
+  // feedback words: one near threshold, "Well heard!" only for listening games
+  const nw = await p.evaluate(() => ({ a: Games._t.nearWord(Games._t.NEAR), b: Games._t.nearWord(Games._t.NEAR - .01), heard: Object.entries(Games._t.PRAISE_K).filter(([k, v]) => v.includes('Well heard!')).map(([k]) => k) }));
+  ok(nw.a === 'Close' && nw.b === 'Not quite' && nw.heard.join() === 'listen_pick', 'near-miss labels share one threshold; "Well heard!" only for listening ' + JSON.stringify(nw));
+  ok(!p.errs.length, 'culture/practice console errors ' + p.errs.join(' | '));
+  await p.context().close();
+
+  // "Mark as said" is never wrong
+  p = await page(b, 3, { hash: '#game', state: { lesson: true } });
+  await p.evaluate(() => { const pr = JSON.parse(localStorage.getItem('chadokan.progress.v1')); EPISODES[0].items.forEach(it => { if (it.id) pr.items[it.id] = { n: 1, ok: 1, due: 0 }; }); localStorage.setItem('chadokan.progress.v1', JSON.stringify(pr)); });
+  await p.reload(); await p.waitForFunction(() => window.App && App.offline);
+  await p.evaluate(() => { App.say = () => Promise.resolve(); App.canListen = true; App.listen = () => ({ stop() {} }); });
+  await p.click('[data-free="say"]');
+  for (let i = 0; i < 10 && !(await p.$('.g-self')); i++) { const c = await p.$('.g-foot:not([hidden]) .g-cont'); if (c) await c.click(); await p.waitForTimeout(300); }
+  await p.click('.g-self'); await p.waitForTimeout(300);
+  const ft = await p.evaluate(() => { const f = document.querySelector('.g-foot'); return { cls: f.className, txt: f.innerText }; });
+  ok(/\bok\b/.test(ft.cls) && /Marked as said/.test(ft.txt) && !/Not quite/.test(ft.txt), 'Mark as said counts as done, not wrong ' + JSON.stringify(ft));
+  ok(!p.errs.length, 'mark-as-said console errors ' + p.errs.join(' | '));
+  await p.context().close();
+
+  // before day 1: free play cards are disabled, not tappable; the main button says "Continue lesson" mid-lesson
+  p = await page(b, 1, { hash: '#game', state: { lesson: false, lessonAt: 3 } });
+  const fp = await p.$$eval('[data-free]', bs => bs.map(x => ({ ad: x.getAttribute('aria-disabled'), pe: getComputedStyle(x).pointerEvents })));
+  ok(fp.length && fp.every(x => x.ad === 'true' && x.pe === 'none'), 'free play before day 1: aria-disabled, no pointer ' + JSON.stringify(fp[0]));
+  ok(/Continue lesson/.test(await p.innerText('#view-game .g-big')), 'main button: "Continue lesson" mid-way');
+  // focus wraps inside the step panel; the leave-confirm ignores an immediate backdrop click
+  await p.click('#view-game .g-big'); await p.waitForSelector('.g-panel');
+  await p.waitForTimeout(300);
+  const trap = [];
+  for (let i = 0; i < 14; i++) { await p.keyboard.press(i % 3 ? 'Tab' : 'Shift+Tab'); trap.push(await p.evaluate(() => !!document.activeElement && document.activeElement !== document.body && !!document.activeElement.closest('.g-panel'))); }
+  ok(trap.every(Boolean), 'Tab stays inside the step panel ' + trap.join(','));
+  await p.click('.g-x'); await p.waitForSelector('.a-dlg');
+  await p.mouse.click(5, 5);
+  ok(!!(await p.$('.a-dlg')), 'leave-confirm ignores a backdrop click right after it opens');
+  await p.waitForTimeout(350); await p.mouse.click(5, 5); await p.waitForTimeout(100);
+  ok(!(await p.$('.a-dlg')), 'leave-confirm closes on a later backdrop click');
+  ok(!p.errs.length, 'free play/focus console errors ' + p.errs.join(' | '));
+  await p.context().close();
+
+  // scenarios in day order; boss on day 1 asks nothing untaught and promises no Hint button; offline footer notes hidden
+  p = await page(b, 1);
+  await p.click('[data-m="scenario"]');
+  const ord = await p.$$eval('#a-scen [data-s]', bs => bs.map(x => +((x.textContent.match(/Opens day (\d+)/) || [])[1] || 0)));
+  ok(ord.every((d, i) => !i || d >= ord[i - 1]), 'scenarios listed in day order ' + ord.join(','));
+  ok(await p.isHidden('#a-finwhy') && await p.isHidden('#a-voicestat'), 'offline: no "needs live Didi" / voice notes in the footer');
+  await p.click('[data-m="boss"]');
+  t = await p.innerText('#a-goal');
+  const bt = await chatText(p);
+  ok(!/name/i.test(t) && !/Tap Hint/.test(bt), 'day1 boss: nothing untaught, no "Tap Hint" (' + t + ')');
+  ok(!p.errs.length, 'scenario/boss console errors ' + p.errs.join(' | '));
+  await p.context().close();
+
+  // the closing screen: today's cliffhanger first, then "Tomorrow: <name>"
+  p = await page(b, 1, { hash: '#game', state: { lesson: true, practice: true, story: true, served: true } });
+  await p.click('#view-game .g-big');
+  await p.waitForSelector('.g-foot .g-cont:has-text("Close the stall")');
+  await p.waitForTimeout(450); await p.click('.g-foot .g-cont'); await p.waitForSelector('.g-cliff', { timeout: 5000 }).catch(() => {});
+  await p.screenshot({ path: OUT + '/t-close1.png', fullPage: true });
+  const cl = await p.evaluate(() => { const c = document.querySelector('.g-cliff'); return c ? [...c.children].map(x => x.className + ':' + x.textContent) : null; });
+  ok(cl && /g-clifftx/.test(cl[0]) && /^:?Tomorrow: /.test(cl[1].replace(/^[^:]*:/, '')), 'close: cliffhanger first, then Tomorrow ' + JSON.stringify(cl));
+  ok(!p.errs.length, 'close-screen console errors ' + p.errs.join(' | '));
+  await p.context().close();
+}
+
 (async () => {
   const b = await chromium.launch();
   try {
+    await sweep(b);
+    await polish(b);
     await didiChat(b);
     await serveStep(b, false);
     await serveStep(b, true);
