@@ -1,5 +1,153 @@
 # Cha Dokan app — progress checklist (shared)
 
+## Handoff — issue #2
+
+Local draft on `issue-2-dev-setup` pins Playwright and documents setup.
+Use the checkout root. The artifact paths below are historical.
+
+| Check | Recorded result |
+|---|---|
+| Locked dependencies | `npm ci` succeeded with Playwright 1.62.1 |
+| Playwright-managed Chromium | Download blocked by HTTP 403. Pinned browser untested |
+| Restricted suite on system Chromium 156.0.8078.79 | **114 passed, 24 failed** (console checks), exit 1 |
+| Same browser and restrictions with `OFFLINE_FONTS=1` | **138 passed, 0 failed**, exit 0. Web typography untested |
+| Two targeted negative probes with offline fonts | Each **21 passed, 1 failed**, exit 1 as expected |
+| Separate smoke check on the same browser | Exit 0 with one resource error |
+
+All loopback servers stopped. The remaining check is to run the suite
+with the managed browser once its download is available.
+
+The later full run reused the restricted suite command below with the Node
+line changed to `OFFLINE_FONTS=1 CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium node - test-results/offline-fonts <<'JS'`.
+A prior targeted trace linked the blocked stylesheet in `index.html` to
+`net::ERR_FAILED` on load and reload. The original run lacked per-error URLs.
+
+For each negative probe, a temporary in-memory runner executed only the
+existing `sweep` with the same restrictions on port 8803. On the first page
+it requested `/negative-missing-probe.css` (HTTP 404) or threw
+`Error('negative-js-probe')` at DOMContentLoaded. Both triggered the existing
+`sweep console errors` assertion. Neither probe is part of the normal suite.
+
+<details>
+<summary>Dependency setup and browser download attempts</summary>
+
+From the repository root in Codex, these commands exited 0 in order.
+
+```sh
+npm install --package-lock-only --registry=https://registry.npmjs.org/ --ignore-scripts --no-audit --no-fund --fetch-retries=0
+npm ci --registry=https://registry.npmjs.org/ --ignore-scripts --no-audit --no-fund --fetch-retries=0
+node_modules/.bin/playwright install --dry-run chromium
+node_modules/.bin/playwright install --dry-run chromium-headless-shell
+```
+
+Retained package-lock.json. npm installed playwright and playwright-core
+1.62.1. Both dry runs included FFmpeg v1011 alongside Chromium 151.0.7922.34
+(revision 1234). `ls -ld ~/.cache/ms-playwright/ffmpeg-1011` reported no such
+directory. After approval for bundled FFmpeg, `node_modules/.bin/playwright install chromium`
+exited 1 on the initial invocation and both later invocations. Each invocation
+made five download attempts (one initial request and four automatic retries).
+Every attempt returned HTTP 403 `Domain forbidden` for
+`https://cdn.playwright.dev/builds/cft/151.0.7922.34/linux64/chrome-linux64.zip`.
+The installer never reached FFmpeg or Chrome Headless Shell.
+
+</details>
+
+<details>
+<summary>Restricted suite command and console failures</summary>
+
+Chromium 156.0.8078.79 via Playwright 1.62.1 completed with **114 passed,
+24 failed**, exit 1. All 24 failures were console checks reporting
+`Failed to load resource: net::ERR_FAILED`. The temporary wrapper aborted
+non-loopback requests. Google Fonts was the only blocked origin logged,
+consistent with those errors. The console messages did not identify individual
+URLs. No other assertions failed. The executable override alone does not
+restrict network access. This was the exact repo-root command in Bash.
+
+```sh
+set -e
+python3 -m http.server 8802 --bind 127.0.0.1 2>/dev/null &
+pid=$!
+trap 'kill "$pid"; wait "$pid" || true' EXIT
+sleep 1
+kill -0 "$pid"
+CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium node - test-results <<'JS'
+const { chromium } = require('playwright');
+const launch = chromium.launch.bind(chromium);
+chromium.launch = async options => {
+  const b = await launch({ ...options, args: [
+    '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1',
+    '--disable-background-networking'
+  ] });
+  console.log('Chromium', b.version());
+  const context = b.newContext.bind(b);
+  const blocked = new Set();
+  b.newContext = async opts => {
+    const ctx = await context({ ...opts, serviceWorkers: 'block' });
+    await ctx.route('**/*', r => {
+      const origin = new URL(r.request().url()).origin;
+      if (origin === 'http://localhost:8802') return r.continue();
+      if (!blocked.has(origin)) console.log('Blocked', origin);
+      blocked.add(origin);
+      return r.abort();
+    });
+    return ctx;
+  };
+  return b;
+};
+require('./tools/test-offline.js');
+JS
+```
+
+</details>
+
+<details>
+<summary>Earlier system Chromium smoke check and loopback command</summary>
+
+Direct file navigation failed with ERR_BLOCKED_BY_ADMINISTRATOR. The first
+loopback attempt failed with ERR_NAME_NOT_RESOLVED because the temporary
+resolver rule also blocked loopback. The following repo-root command allowed
+only the local server and used Playwright as a driver for system Chromium.
+
+```sh
+set -e
+python3 -m http.server 8802 --bind 127.0.0.1 &
+pid=$!
+trap 'kill "$pid"; wait "$pid" || true' EXIT
+sleep 1
+kill -0 "$pid"
+node --input-type=commonjs <<'JS'
+const { chromium } = require('playwright');
+(async () => {
+  const b = await chromium.launch({ executablePath: '/usr/bin/chromium',
+    args: ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1', '--disable-background-networking'] });
+  try {
+    const p = await b.newPage({ serviceWorkers: 'block' });
+    p.setDefaultTimeout(5000);
+    p.on('pageerror', e => console.error(e.message));
+    p.on('console', m => { if (m.type() === 'error') console.error(m.text()); });
+    const root = 'http://127.0.0.1:8802/';
+    await p.route('**/*', r => r.request().url().startsWith(root) ? r.continue() : r.abort());
+    await p.goto(root + 'index.html');
+    await p.locator('#view-game .g-big').waitFor();
+    console.log(b.version(), await p.innerText('#view-game .g-big'));
+    await p.click('#tab-learn');
+    await p.locator('#view-learn button').first().waitFor();
+    console.log((await p.innerText('#view-learn')).slice(0, 50));
+  } finally { await b.close(); }
+})();
+JS
+```
+
+Exit 0 with Chromium 156.0.8078.79. Local requests returned HTTP 200.
+“Start today’s lesson” appeared and clicking Learn More showed Lessons,
+Reading romanization and Grammar cheat sheet. No page exceptions were logged.
+One console resource error (net::ERR_FAILED) occurred with external requests
+blocked. Its URL was not logged. The exit trap stopped the server.
+
+</details>
+
+## Original artifact notes
+
 Source of truth for the code: /mnt/project-files/cha-dokan-app/ (published artifact slug fc3f9717-712b-4d84-a67e-dc1db56ab919).
 Team contract: CONTRACT.md in the same folder (read the "v2 changes" section).
 

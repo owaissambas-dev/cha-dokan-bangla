@@ -16,6 +16,6 @@ Plain JavaScript, no build step. One global per file, as described in CONTRACT.m
 
 ## Before you open a pull request
 - Open index.html in a browser and check there are no console errors.
-- Run the tests (once they exist).
+- Follow [README setup](README.md#offline-browser-checks), then run `node tools/test-offline.js test-results` from the repository root with the server running.
 - Check every acceptance criterion and say how you checked it.
 - Add a line to CHANGELOG.md and update the Handoff note in PROGRESS.md.

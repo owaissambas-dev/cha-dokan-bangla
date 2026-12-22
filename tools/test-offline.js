@@ -1,15 +1,25 @@
 /* Offline Didi + serve step + reset: scripted Playwright check.
-   Run: (cd /home/user/repo && python3 -m http.server 8802 &) ; node tools/test-offline.js [outdir]
+   From the repo root with the README loopback server running: node tools/test-offline.js [outdir]
    Uses no Claude (window.claude is absent), so every conversation runs on App.offline. */
 const { chromium } = require('playwright');
 const BASE = 'http://localhost:' + (process.env.PORT || 8802) + '/index.html';
 const OUT = process.argv[2] || '/tmp/od';
+const offlineFonts = process.env.OFFLINE_FONTS === '1';
+const fontStylesheet = 'https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@500;600;700;800&family=Hind+Siliguri:wght@400;500;600;700&display=swap';
+if (offlineFonts) console.log('OFFLINE_FONTS=1: using CSS fallbacks, web typography is not tested.');
 let fails = 0, passes = 0;
 const ok = (cond, msg) => { if (cond) passes++; else { fails++; console.log('FAIL', msg); } };
 
 async function page(browser, day, opts = {}) {
   const ctx = await browser.newContext({ viewport: { width: 420, height: 900 }, deviceScaleFactor: 1, colorScheme: opts.dark ? 'dark' : 'light' });
   const p = await ctx.newPage();
+  if (offlineFonts) {
+    await p.route(url => url.href === fontStylesheet, route => {
+      const request = route.request();
+      if (request.method() !== 'GET' || request.resourceType() !== 'stylesheet') return route.fallback();
+      return route.fulfill({ status: 200, contentType: 'text/css', body: '' });
+    });
+  }
   p.errs = [];
   p.on('console', m => { if (m.type() === 'error') p.errs.push(m.text()); });
   p.on('pageerror', e => p.errs.push(e.message));
@@ -436,7 +446,8 @@ async function polish(b) {
 }
 
 (async () => {
-  const b = await chromium.launch();
+  const executablePath = process.env.CHROMIUM_EXECUTABLE_PATH;
+  const b = await chromium.launch(executablePath ? { executablePath } : undefined);
   try {
     await sweep(b);
     await polish(b);

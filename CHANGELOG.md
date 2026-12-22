@@ -2,6 +2,12 @@
 
 Each version is a git tag (`v0.x.y`). Newest first.
 
+## Unreleased
+
+- #2 — Document local app, browser test and voice setup, pin Playwright 1.62.1 for development and ignore generated dependencies and test output.
+  The offline suite now accepts `CHROMIUM_EXECUTABLE_PATH` to run on a selected system Chromium when the managed browser is unavailable.
+  Set `OFFLINE_FONTS=1` to use CSS fallbacks and skip web typography coverage.
+
 ## v0.2.0 — 2026-12-16 (review run 4)
 
 Ratings after fixes: UX 9/10, learning 8.5/10, interface 8.5/10.
