@@ -78,6 +78,18 @@ does not isolate the browser from the network. It skips web typography
 coverage, so layout and screenshots may differ. Leave it unset for normal
 font loading. Browser selection is independent of this option.
 
+### GitHub Actions
+
+The **Browser checks** workflow runs on pull requests targeting `main` and
+pushes to `main`. Once merged, you can also choose **Actions → Browser checks
+→ Run workflow**. Open **Chromium with web fonts** to see the failing step
+or the suite’s pass and failure counts.
+
+The Ubuntu runner uses Node.js 24, locked dependencies and Playwright’s
+matching Chromium. It loads fonts normally. A browser download failure
+stops setup before tests run. Blocked Google Fonts requests can fail the
+console checks. Neither local fallback is enabled in CI.
+
 ### Optional voice generation
 
 Existing clips are included. To count clips, use Python 3 with Node.js on PATH

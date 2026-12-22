@@ -2,7 +2,16 @@
 
 ## Handoff — issue #2
 
-Local draft on `issue-2-dev-setup` pins Playwright and documents setup.
+PR #3 merged the Playwright setup and optional test modes into `main`.
+The follow-up branch `issue-2-browser-ci` adds automatic browser checks.
+The first hosted run is pending. The results below are from local checks.
+
+The workflow YAML parsed and its Bash step passed syntax validation.
+An injected exit 7 propagated through cleanup. Using the workflow server
+step with the restricted system Chromium wrapper and offline fonts gave
+138 passed, 0 failed (exit 0). The hosted install and normal fonts remain
+unverified. The repository Actions permissions API returned HTTP 403.
+
 Use the checkout root. The artifact paths below are historical.
 
 | Check | Recorded result |
