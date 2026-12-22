@@ -1,9 +1,11 @@
 # Bangla app ("Cha Dokan" — The Tea Stall) — team contract
 
-One web app, published as a multi-file claude.ai artifact. All files live in `/tmp/work/app/`.
+One web app, published as a multi-file claude.ai artifact. Use the repository root for local work. `/tmp/work/app/` was the original artifact workspace.
 Plain browser JS (no build step, no modules/imports, no external libraries). Every file is a classic
 `<script>` that defines ONE global. Wrap your file in `(()=>{ ... })();` and assign your global inside.
-Never touch another agent's file. Test with `/usr/bin/google-chrome --headless=new --screenshot=... --window-size=420,900 file:///...`
+Never touch another agent's file. Follow [README setup](README.md#offline-browser-checks) for local tests.
+The Chrome and scratch paths below are historical examples for isolated component checks.
+Test with `/usr/bin/google-chrome --headless=new --screenshot=... --window-size=420,900 file:///...`
 (use your own scratch HTML harness under /tmp/work/scratch-<you>/ that stubs `window.App`).
 
 ## Audience and content rules
