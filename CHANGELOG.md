@@ -14,7 +14,7 @@ Final judge verdicts (all five approve): beginner learner 8/10, Bangla language 
 
 - New art style from momo's references (STYLE-GUIDE.md, "Dhaka golden hour"): uniform clean outlines, flat colour, subtle clothing details; all 10 characters, the Dhaka-lane tea stall, all 116 word scenes, 30 illustrated lesson title cards and thumbnails redrawn; calm animation (art-world.js, art-scenes-1..4.js, art-motion.js).
 - One palette for art and UI, rebuilt from colour research (DESIGN-RESEARCH.md); every token pair passes WCAG AA in light and dark.
-- Natural recorded voice: 1,460 Bangla lines recorded with Microsoft neural bn-BD voices (Nabanita, Pradeep for men), voice.js + audio/ (16.7 MB); device voice only as fallback.
+- Natural recorded voice: 1,460 Bangla lines recorded with Microsoft neural bn-BD voices (Nabanita, Pradeep for men), voice.js + audio/ (16.7 MB); device voice only as fallback. Clips ship as 16 packs (tools/pack_audio.py, run after make_voice.py).
 - Learn > Lessons redesigned as an illustrated, level-grouped progress view; a culture fact with sources in every lesson (CULTURE-SOURCES.md) and on step-done screens.
 - Offline Didi rebuilt as one conversation engine for the Conversation tab and the serve step (greetings, questions back, any name, repair phrases, negation, English nudges); a sweep checks every conversation step on all 30 days.
 - Accessibility: modal panels with focus management, announced right/wrong feedback, 44px targets, keyboard play end to end.
