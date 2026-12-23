@@ -8,6 +8,17 @@ Each version is a git tag (`v0.x.y`). Newest first.
   The offline suite now accepts `CHROMIUM_EXECUTABLE_PATH` to run on a selected system Chromium when the managed browser is unavailable.
   Set `OFFLINE_FONTS=1` to use CSS fallbacks and skip web typography coverage.
 
+## v0.4.0 — 2026-12-23 (review run 9)
+
+Ratings before: UX 8.5/10, learning 8/10, interface 8.5/10. After: UX 9/10, learning 8.5/10, interface 9/10.
+
+- Practice: wrong options are similar in length and shape, so answers can't be guessed; a wrong answer plays the right one aloud; time words may move in "Build the sentence".
+- Your turn: an extra "not" is no longer marked right; "Close" says which word was missing and invites another try.
+- Didi scenarios: Meeting the family and Restaurant are real conversations with the learner as the guest; "ami London theke eshechhi" is accepted for "Where are you from?".
+- Story: your own lines ask you to say them out loud.
+- Layout: scenario chips on one row, closing stats on one row, full lesson and story titles, price tags redrawn.
+- Culture cards: no repeats on day 1, no sombre history on the "Lesson done!" screen.
+
 ## v0.3.0 — 2026-12-23 (run 5: overhaul and five-judge review)
 
 Final judge verdicts (all five approve): beginner learner 8/10, Bangla language and teaching 8.5/10, visual design and colour 8/10, accessibility and mobile 9/10, bugs and robustness 9/10.

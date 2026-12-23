@@ -1,5 +1,8 @@
 # Cha Dokan app — progress checklist (shared)
 
+## Handoff — run 9 (v0.4.0, Dec 23)
+Review run 9 is done; see "Review run 9" in the review log for what changed and what is open. The branch is claude/project-thread-q7n09s, stacked on PR 5 (v0.3.0): merge PR 5 first. Test: `node tools/test-offline.js` 145 passed, 0 failed.
+
 ## Handoff — run 5 (v0.3.0, Dec 23)
 Run 5 ("Finish the Bangla app and pass five judges") is DONE; the lock is released. All five independent judges approved (learner 8, language 8.5, design 8, accessibility 9, QA 9). Shared style guide: STYLE-GUIDE.md (replaces ART-STYLE.md). Offline test: `node tools/test-offline.js` 138 passed, 0 failed.
 Open non-blocking ideas from the last judges: build-the-sentence should accept natural word-order variants (ami dupure bhat khai); Free chat swaps "apni?" into a later question (app.js ask_how substitution); "Meeting the family" scenario roles reversed; Restaurant scenario is a drill, not a dialogue; "50 taka" digits pass without nudging the number word; serve feedback below the fold at 420x900; same culture card repeats across day-1 step screens; avatars crop Didi's bun; remove unused legacy colour code from art.js.
@@ -254,6 +257,32 @@ Issues found:
 Ratings after fixes: UX 9/10 · Learning 8.5/10 · Interface 8.5/10. Version 1797454006-9dfc (app.js, art.js, episodes.js, games.js, index.html, styles.css).
 Next run: art props pass (word-scene objects + the remaining same-picture pairs), then request 2 (design and colour research), D, E, F.
 
+
+### Review run 9 — Dec 23, 10:35 UTC (scheduled; full run, v0.4.0)
+Lock check: run 5 is DONE. Its PR 5 (v0.3.0) is still open, waiting on momo to say who merges it, so v0.4.0 is built on that branch and its own PR is stacked on PR 5.
+Tested in headless Chrome (420x900 light and dark, plus 360 wide): days 1, 2, 9 and 20 end to end (lesson, practice, story, serve, lamps, close), every free game, Didi modes and scenarios, Learn, Settings. No console errors. Speech was stubbed, so live Didi and the mic were not tested.
+Ratings before fixes: UX 8.5/10 (clear daily flow; Didi's scenario chips pushed the chat box off screen) · Learning 8/10 (many answers could be guessed by length, wrong answers were never spoken, "not" could be marked right) · Interface 8.5/10 (price tag drawing broken, a few loose layouts).
+Issues found and fixed:
+- [x] BUG (learning): "Your turn" accepted the opposite meaning ("ami eTa nebo na" for "ami eTa nebo")
+- [x] BUG (learning): Meeting the family scenario: Khala, the host, ordered tea from her guest. Family and Restaurant now have their own scripts where the learner is the guest, using taught lines with recorded clips
+- [x] BUG (learning): "ami <place> theke eshechhi", the taught answer, was not accepted for "apnar baRi kothay?"
+- [x] LEARNING: wrong options now have a similar length and shape ("alu" next to "ma", not next to a whole sentence); the gap game no longer offers a word already in the sentence
+- [x] LEARNING: a wrong answer now plays the right answer aloud
+- [x] LEARNING: "Close" on Your turn says which word was missing and invites another try
+- [x] LEARNING: story lines marked "You" ask the learner to say them out loud
+- [x] LEARNING: build the sentence accepts a moved time word (ami dupure bhat khai)
+- [x] UX: scenario chips stay on one scrolling row; lesson and story titles no longer cut off
+- [x] UX: the same culture card no longer repeats across day-1 screens; no sombre history beside "Lesson done!"
+- [x] INTERFACE: Taka price tags redrawn inside the tag; closing stats on one row; lamp count on one line; example word cards fit the screen
+Still open:
+- [ ] Live test in claude.ai: live Didi and a real mic
+- [ ] Free chat swaps "apni?" into a later question (not reproduced this run)
+- [ ] "50 taka" in digits passes without nudging the number word
+- [ ] Serve feedback can land below the fold at 420x900
+- [ ] The bargaining picture shows 100/80 Taka while the day 9 dialogue says 30/25/20
+- [ ] Missed practice questions only come back if the learner taps "Practise these again"
+- [ ] Avatars crop Didi's bun; unused legacy colour code in art.js
+Ratings after fixes: UX 9/10 · Learning 8.5/10 · Interface 9/10. Offline suite: 145 passed, 0 failed.
 
 ## GitHub version control (set up Dec 16, 22:10 UTC)
 Repo: https://github.com/owaissambas-dev/cha-dokan-bangla (private; saved to the project, so new threads get it). It is now the source of truth for the code; this folder stays as a mirror that each run also writes, so nothing breaks if GitHub is unreachable.

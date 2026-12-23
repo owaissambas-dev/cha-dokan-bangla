@@ -23,7 +23,8 @@ function H(){
   // the taka sign drawn as a path (no font needed), centred on x, baseline-ish at y
   const taka=(x,y,s=1,c=I)=>g(ln('M-3.2,-7.6 Q-5.4,-8.2 -5,-6.2 Q-4.6,-4.8 -2.6,-5 V2.2 Q-2.6,5.6 1,5.6 Q4.6,5.6 4.8,2 Q5,-.6 2.6,-.8 M-5.4,-2.4 H1.6',c,1.7),'',`translate(${x},${y-3}) scale(${s})`);
   // price text with the drawn taka sign in front of the digits
-  const price=(x,y,val,size=12,c=I)=>{const w=String(val).length*size*.55;return taka(x-w/2-size*.32,y,size/13,c)+tx(x+size*.3,y+size*.36,val,size,c);};
+  // (x, y) = centre of the whole price, on the digits' baseline
+  const price=(x,y,val,size=12,c=I)=>{const k=size/13*.74,tw=10*k,w=String(val).length*size*.58,l=x-(tw+size*.12+w)/2;return taka(l+tw*.54,y,k,c)+tx(l+tw+size*.12+w/2,y,val,size,c);};
   const people=(id,x,y,s,op)=>K.sp(id,x,y,s,op||{}); // person() draws its own ground shadow
   // paper speech/thought cloud with two trailing dots toward (tx,ty)
   const think=(x,y,w,h,inner,tx2,ty2,cls='ar-float')=>{const r=Math.min(w,h)/2;

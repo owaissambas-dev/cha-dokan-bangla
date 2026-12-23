@@ -1164,6 +1164,13 @@ function recognise(text, up, seedOnly) {
       let j = i + 2; const pl = []; while (j < T.length && T[j].k !== '|' && pl.length < 3) { pl.push(capW(T[j].raw)); j++; }
       const v = pl.join(' '); out.push({ intent: 'home', value: v, ph: L('amar baRi ' + v, 'আমার বাড়ি ' + v, 'My home is in ' + v), raw: span(i, j) }); i = j; continue;
     }
+    // "ami X theke eshechhi": the other taught way to say where you are from, with the learner's own place
+    if (!seedOnly && t.k === 'ami') {
+      let j = i + 1; const pl = []; while (j < T.length && T[j].k !== '|' && pl.length < 3 && !/^th?eke$/.test(T[j].k)) { pl.push(capW(T[j].raw)); j++; }
+      if (pl.length && T[j] && /^th?eke$/.test(T[j].k) && T[j + 1] && /^es/.test(T[j + 1].k)) {
+        const v = pl.join(' '), raw = span(i, j + 2); out.push({ intent: 'home', value: v, from: true, ph: L('ami ' + v + ' theke eshechhi', '', 'I\'m from ' + v), raw }); i = j + 2; continue;
+      }
+    }
     let hit = null;
     for (let j = Math.min(T.length, i + 8); j > i && !hit; j--) {
       if (T.slice(i, j).some(x => x.k === '|')) continue;
@@ -1232,7 +1239,7 @@ function tidy(items, D) {
   return out;
 }
 const shortGloss = en => String(en || '').split(/[;(/]/)[0].replace(/[.!?]+$/, '').trim().toLowerCase();
-const meanOf = x => x.intent === 'name' ? 'My name is ' + x.value : x.intent === 'home' ? 'My home is in ' + x.value : x.intent === 'count' ? 'counting ' + x.value
+const meanOf = x => x.intent === 'name' ? 'My name is ' + x.value : x.intent === 'home' ? (x.from ? 'I\'m from ' : 'My home is in ') + x.value : x.intent === 'count' ? 'counting ' + x.value
   : x.intent === 'price' ? x.value : (x.ph && x.ph.en ? String(x.ph.en).replace(/[.!]+$/, '') : x.raw);
 
 /* ----- scripts: a list of steps, the other person's lines and the learner's turns ({ groups: what the turn needs }) ----- */
@@ -1288,8 +1295,23 @@ function freeSteps(up) {
 const SCEN_SRC = {
   rickshaw: { sit: ['Getting around'], days: [17], who: 'rahim' },
   market: { sit: ['Shopping'], days: [9, 23], who: 'babul' },
-  family: { sit: ['Family', 'Introductions'], days: [5, 13], who: 'khala' },
-  restaurant: { sit: ['Food'], days: [], who: 'didi', skip: ['p42', 'p43', 'p46', 'p48'] },
+  // family and restaurant have their own script: in the lesson dialogues the learner is the stall owner, here they are the guest.
+  // Each exchange opens on the day its phrases are taught (all lines have recorded clips).
+  family: { sit: ['Family', 'Introductions'], days: [], who: 'khala', script: [
+    { day: 2, c: [L('assalamu alaikum! kemon achhen?', 'আসসালামু আলাইকুম! কেমন আছেন?', 'Hello! How are you?')], y: L('walaikum assalam. bhalo achhi.', 'ওয়ালাইকুম আসসালাম। ভালো আছি।', 'Hello to you too. I\'m fine.') },
+    { day: 2, c: [L('apnar nam ki?', 'আপনার নাম কী?', 'What\'s your name?')], y: L('amar nam ...', 'আমার নাম ...', 'My name is ...') },
+    { day: 4, c: [L('apnar baRi kothay?', 'আপনার বাড়ি কোথায়?', 'Where are you from?')], y: L('amar baRi ...', 'আমার বাড়ি ...', 'My home is in ...') },
+    { day: 5, c: [L('apnar baRite ke ke achhe?', 'আপনার বাড়িতে কে কে আছে?', 'Who is in your family?')], y: L('amar aek bhai ar aek bon achhe', 'আমার এক ভাই আর এক বোন আছে', 'I have a brother and a sister'), task: 'Say who is in your family',
+      alt: ['say:bhai', 'say:bon', 'say:ma', 'say:baba', 'say:meye', 'say:chele', 'say:shami', 'say:stri'] },
+    { day: 2, c: [L('cha khaben?', 'চা খাবেন?', 'Will you have tea?')], y: L('hã, dhonnobad', 'হ্যাঁ, ধন্যবাদ', 'Yes, thank you'), task: 'Accept (or politely say no)', alt: ['yes', 'no', 'thanks', 'order'] }
+  ], end: { c: [], y: L('abar dekha hobe', 'আবার দেখা হবে', 'See you again') } },
+  restaurant: { sit: ['Food'], days: [], who: 'didi', skip: ['p42', 'p43', 'p46', 'p48', 'p53'], script: [
+    { day: 11, c: [L('assalamu alaikum! kemon achhen?', 'আসসালামু আলাইকুম! কেমন আছেন?', 'Hello! How are you?')], y: L('amar khide peyechhe', 'আমার খিদে পেয়েছে', 'I\'m hungry') },
+    { day: 12, c: [L('ki khaben?', 'কী খাবেন?', 'What will you have?')], y: L('bhat ar Dal din', 'ভাত আর ডাল দিন', 'Rice and lentils, please'), task: 'Order rice and lentils', alt: ['order'] },
+    { day: 12, c: [L('achchha.', 'আচ্ছা।', 'OK.')], y: L('kom jhal deben', 'কম ঝাল দেবেন', 'Less spicy, please') },
+    { day: 11, c: [L('ji.', 'জি।', 'Yes, of course.')], y: L('ekTu pani deben?', 'একটু পানি দেবেন?', 'Could I have some water?') },
+    { day: 12, c: [L('ji, ei je.', 'জি, এই যে।', 'Sure, here you go.'), L('kemon laglo?', 'কেমন লাগলো?', 'How did you like it?')], y: L('khub moja!', 'খুব মজা!', 'Delicious!'), alt: ['delicious', 'well'] }
+  ], end: { day: 12, c: [], y: L('bilTa din', 'বিলটা দিন', 'The bill, please') } },
   phone: { sit: ['Phone', 'Time and plans'], days: [25], who: 'nusrat' }
 };
 function scenFirst(key) {
@@ -1301,6 +1323,13 @@ function scenFirst(key) {
 function scenSteps(key, up) {
   const cfg = SCEN_SRC[key]; if (!cfg) return [];
   let st = [];
+  const scripted = x => {
+    const y = youStep(x.y);
+    if (x.alt) y.groups = [{ main: y.groups[0].main, ok: [...new Set(x.alt.concat(...y.groups.map(g => g.ok)))], hint: x.y }];
+    if (x.task) y.task = x.task;
+    return x.c.map(l => custStep(l, cfg.who)).concat(y);
+  };
+  (cfg.script || []).forEach(x => { if (x.day <= up) st = st.concat(scripted(x)); });
   cfg.days.forEach(d => { if (d <= up && st.length < 8) st = st.concat(stepsFrom(lessonDialogue(d), cfg.who)); });
   const have = new Set(); st.forEach(s => s.you && s.groups.forEach(g => have.add(g.main)));
   const tasks = [];
@@ -1315,6 +1344,13 @@ function scenSteps(key, up) {
     y.task = (/\?\s*$/.test(ro) ? 'Ask' : 'Say') + ' “' + String(w.en).replace(/\s*\(.*?\)\s*/g, ' ').replace(/[.!?]+\s*$/, '').trim() + '”';
     tasks.push(y);
   });
+  if (cfg.script) {
+    const end = cfg.end && (cfg.end.day || 1) <= up ? scripted(cfg.end) : [];
+    end.forEach(s => s.you && s.groups.forEach(g => have.add(g.main)));
+    // the conversation first; loose phrases only fill it up while few exchanges are open, and never after the goodbye
+    const extra = tasks.filter(t => !end.some(s => s.you && s.groups.some(g => t.groups.some(h => h.main === g.main))));
+    return st.concat(extra.slice(0, Math.max(0, 4 - st.filter(s => s.you).length)), end);
+  }
   return st.slice(0, 8).concat(tasks.slice(0, Math.max(3, 8 - Math.min(8, st.filter(s => s.you).length))));
 }
 /* what each kind of turn asks of the learner, in plain words (the mission is written from the script itself) */
