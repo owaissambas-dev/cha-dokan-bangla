@@ -351,6 +351,34 @@ async function sweep(b) {
 }
 
 /* ---- the smaller fixes: serve transcript, repair in serve, culture card, scenario order, boss, practice count, free play, mark as said */
+async function v04(b) {
+  // answer checking and distractors (v0.4.0)
+  let p = await page(b, 12, { hash: '#game' });
+  const r = await p.evaluate(() => {
+    const T = Games._t, A = ro => ({ ro, bn: '' });
+    App.introduce(EPISODES.filter(e => e.day < 12).flatMap(e => (e.items || []).map(i => i.id)).filter(Boolean));
+    const c = T.clean(EPISODES[8].items.find(i => i.ro === 'alu'));
+    const words = Array.from({ length: 20 }, () => T.distractors(c, 3, 'bn').map(x => x.ro)).flat();
+    return {
+      neg: T.fuzzyOk('ami eTa nebo na', A('ami eTa nebo')), pos: T.fuzzyOk('ami eta nebo', A('ami eTa nebo')), negOk: T.fuzzyOk('lagbe na', A('lagbe na')),
+      multi: words.filter(w => / /.test(w)), kinds: new Set(words).size,
+      moved: T.timeMoved(['ami', 'dupure', 'bhat', 'khai'], ['dupure', 'ami', 'bhat', 'khai']), wrong: T.timeMoved(['dupure', 'bhat', 'ami', 'khai'], ['dupure', 'ami', 'bhat', 'khai']),
+      last: T.timeMoved(['ami', 'bhat', 'khai', 'dupure'], ['dupure', 'ami', 'bhat', 'khai']),
+      day1: T.cultureFact(EPISODES[0], 'lesson'), day5: T.cultureFact(EPISODES[4], 'lesson') + T.cultureFact(EPISODES[4], 'practice'),
+      from: (() => { const s = App.offline.session({ mode: 'scenario', scenario: 'family', up: 6 }); s.start(); return ['walaikum assalam. bhalo achhi', 'amar nam Sam', 'ami London theke eshechhi', 'amar ma ar baba achhe', 'na, dhonnobad', 'abar dekha hobe'].map(t => s.reply(t).st).join() + ' ' + s.done; })(),
+      fam: [2, 5, 13].map(up => { const s = App.offline.session({ mode: 'scenario', scenario: 'family', up }); return s.start().lines.map(l => l.ro).join(' '); })
+    };
+  });
+  ok(!r.neg && r.pos && r.negOk, 'your turn: an extra "na" (the opposite meaning) is not accepted');
+  ok(!r.multi.length && r.kinds > 3, 'find the Bangla: "alu" sits among single words (' + r.multi.join(', ') + ')');
+  ok(r.moved && !r.wrong && !r.last, 'build: a time word may move, other words may not');
+  ok(!r.day1 && !/killed/.test(r.day5), 'step-done culture fact: no repeat on day 1, no sombre history');
+  ok(r.fam.every(x => /kemon achhen/.test(x) && !/cha din/.test(x)), 'family scenario: Khala greets her guest, she does not order tea ' + JSON.stringify(r.fam));
+  ok(r.from === 'ok,ok,ok,ok,ok,ok true', 'family scenario: the learner\'s own place and family are accepted to the end (' + r.from + ')');
+  ok(!p.errs.length, 'v04 console errors ' + p.errs.join(' | '));
+  await p.context().close();
+}
+
 async function polish(b) {
   let t;
   // day 1 serve: a part answer ("bhalo") stays in the transcript; "abar bolben?" replays without counting wrong
@@ -450,6 +478,7 @@ async function polish(b) {
   const b = await chromium.launch(executablePath ? { executablePath } : undefined);
   try {
     await sweep(b);
+    await v04(b);
     await polish(b);
     await didiChat(b);
     await serveStep(b, false);

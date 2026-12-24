@@ -123,9 +123,13 @@ function distractors(c, n, field, pool) {
   const same = knownFirst(shuffle(cands.filter(x => x.cat === c.cat && Math.abs((x.lv || 0) - (c.lv || 0)) <= 1)));
   const near = knownFirst(shuffle(cands.filter(x => Math.abs((x.lv || 0) - (c.lv || 0)) <= 1)));
   const rest = knownFirst(shuffle(cands));
-  const kn = knownIds(); const met = kn.size ? same.concat(near, rest).filter(x => kn.has(x.id)) : [];
+  // options that look alike (same length, question with question) make the learner read them all: "alu" next to "ma" and "cha", not next to a whole sentence
+  const txt = x => String(field === 'en' ? shortEn(x.en) : x.ro || ''), nw = x => tokens(txt(x)).length, isQ = x => /\?\s*$/.test(txt(x));
+  const shape = x => Math.min(3, Math.abs(nw(x) - nw(c))) + (isQ(x) !== isQ(c) ? 1 : 0);
+  const alike = arr => arr.map((x, i) => [shape(x), i, x]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(t => t[2]);
+  const kn = knownIds(); const met = kn.size ? alike(shuffle(cands.filter(x => kn.has(x.id)))) : [];
   const out = [], seen = new Set([field === 'en' ? key : c[field]]);
-  for (const x of met.concat(same, near, rest)) {
+  for (const x of met.concat(alike(same), alike(near), rest)) {
     const k = field === 'en' ? enKey(x.en) : x[field];
     if (seen.has(k)) continue; seen.add(k); out.push(x);
     if (out.length >= n) break;
@@ -304,10 +308,11 @@ const CSS = `
 .g-won{background:color-mix(in srgb,var(--ok) 16%,var(--card));border:2px solid var(--g-okt);border-radius:var(--radius);padding:14px;text-align:center}
 .g-won b{color:var(--g-okt)}
 /* close */
-.g-sum{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));margin:12px 0}
-.g-stat{background:var(--card);border:1.5px solid var(--line);border-radius:var(--radius);padding:12px;text-align:center}
+.g-sum{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));margin:12px 0}
+.g-stat{background:var(--card);border:1.5px solid var(--line);border-radius:var(--radius);padding:12px 8px;text-align:center}
 .g-stat b{display:block;font-family:var(--head);font-size:34px;line-height:1;color:var(--g-ro)}
-.g-stat span{font-size:14px;color:var(--muted)}
+.g-stat span{display:block;font-size:14px;line-height:1.3;margin-top:4px;color:var(--muted)}
+.g-meet.has-ex .g-sceneq{max-width:290px;margin-inline:auto}
 .g-cliff{background:var(--green);color:var(--g-ong);border-radius:var(--radius);padding:16px;font-size:18px;border-inline-start:6px solid var(--gold)}
 .g-cliff b{font-family:var(--head);display:block;font-size:14px;color:var(--g-ong);font-weight:700;letter-spacing:.04em;margin-top:8px}
 .g-done{display:grid;justify-items:center;gap:6px;text-align:center}
@@ -440,7 +445,7 @@ const PRAISE = ['Correct!', 'Nice!', 'Yes, that\'s it!', 'Spot on!'];
 const PRAISE_K = { listen_pick: ['Well heard!', 'Correct!', 'Nice ear!'], scene_pick: ['That fits the picture!', 'Yes, that\'s the one!', 'Spot on!'], meaning_pick: ['Correct!', 'Yes, that\'s it!', 'Spot on!'], complete: ['Correct!', 'Nice!'], build: ['Nicely built!', 'Correct!'] };
 const praise = kind => pick(PRAISE_K[kind] || PRAISE);
 async function feedback(ok, c, extra, kind) {
-  if (ok) say(c.bn);
+  say(c.bn); // after a miss, hearing the right answer matters most
   await setFoot(ok ? 'ok' : 'bad', answerLine(c, ok ? (extra || praise(kind)) : 'Not quite. The answer:'), 'Continue');
 }
 
@@ -517,10 +522,11 @@ Q.complete = async (stage, c) => {
   if (bi < 0) { let idx = s.bt.map((t, i) => i); const nn = idx.filter(i => !isProperName(s.rt[i])); if (nn.length) idx = nn; idx = idx.sort((a, b) => bareTok(s.bt[b]).length - bareTok(s.bt[a]).length); bi = pick(idx.slice(0, Math.max(1, Math.ceil(idx.length / 2)))); }
   const ans = bareTok(s.bt[bi]); const ansRo = s.rt ? bareTok(s.rt[bi]) : '';
   // distractor tokens from other sentences
+  const inSent = new Set(s.bt.map(bareTok)); // a word already in the sentence is never a real choice
   const seen = new Set([ans]); const dt = [];
   for (const x of knownFirst(shuffle(POOL()))) {
     const xs = sentenceOf(x); const src = xs ? xs.bt.map((t, i) => [bareTok(t), xs.rt ? bareTok(xs.rt[i]) : '']) : (!isBlanky(x) && tokens(x.bn).length === 1 ? [[bareTok(x.bn), x.ro]] : []);
-    for (const [t, r] of shuffle(src)) { if (t && r && !seen.has(t) && t.length > 1) { seen.add(t); dt.push({ bn: t, ro: r }); break; } }
+    for (const [t, r] of shuffle(src)) { if (t && r && !seen.has(t) && !inSent.has(t) && t.length > 1 && isProperName(r) === isProperName(ansRo)) { seen.add(t); dt.push({ bn: t, ro: r }); break; } }
     if (dt.length >= 3) break;
   }
   const opts = shuffle([{ bn: ans, ro: ansRo, ok: 1 }, ...dt]); const ci = opts.findIndex(o => o.ok);
@@ -530,11 +536,18 @@ Q.complete = async (stage, c) => {
   const ok = await mc(stage.firstChild, '', opts, ci, romOpt, true);
   const bl = stage.querySelector('.g-blank'); if (bl) { bl.textContent = s.rt[bi]; bl.classList.add('filled'); }
   const full = { bn: s.bn, ro: s.ro, en: s.en };
-  if (ok) say(s.bn);
+  say(s.bn);
   await setFoot(ok ? 'ok' : 'bad', answerLine(full, ok ? pick(PRAISE) : 'Not quite. The full sentence:'));
   return [{ id: c.id, ok }];
 };
 
+/* "ami dupure bhat khai" is as good as "dupure ami bhat khai": a time word may sit elsewhere before the verb */
+const TIME_W = /^(aj|kal|gotokal|agamikal|shokale|dupure|bikele|shondhay|rate|protidin)$/i;
+function timeMoved(got, want) {
+  if (got.length !== want.length || !want.some(w => TIME_W.test(w)) || want.some(w => /^ki$/i.test(w)) || TIME_W.test(got[got.length - 1])) return false;
+  const part = (a, t) => a.filter(w => TIME_W.test(w) === t).join(' ').toLowerCase();
+  return part(got, true) === part(want, true) && part(got, false) === part(want, false);
+}
 Q.build = async (stage, c) => {
   const s = sentenceOf(c);
   if (!s || !s.rt || s.bt.length < 2 || s.bt.length > 9) return Q.listen_pick(stage, c);
@@ -578,10 +591,11 @@ Q.build = async (stage, c) => {
   line.addEventListener('click', e => { const b = e.target.closest('.g-tile'); if (!b || q.dataset.done) return; const ci = +b.dataset.ci; chosen.splice(ci, 1); redraw(); if (e.detail === 0 || !document.activeElement || document.activeElement === document.body) { const t = line.querySelectorAll('.g-tile'); (t[ci] || t[ci - 1] || q.querySelector('.g-bank .g-tile:not(.used)') || chk).focus(); } });
   await new Promise(r => chk.addEventListener('click', r, { once: true }));
   q.dataset.done = 1; chk.disabled = true;
-  const ok = chosen.map(p => p.t).join(' ') === target.join(' ') || chosen.map(p => p.r.toLowerCase()).join(' ') === parts.map(p => p.r.toLowerCase()).join(' ');
-  if (ok) say(s.bn);
+  const exact = chosen.map(p => p.t).join(' ') === target.join(' ') || chosen.map(p => p.r.toLowerCase()).join(' ') === parts.map(p => p.r.toLowerCase()).join(' ');
+  const ok = exact || timeMoved(chosen.map(p => p.r), parts.map(p => p.r));
+  say(s.bn);
   const yours = ok ? '' : `<div class="g-en g-yours">Your order: ${esc(chosen.map(p => p.r || p.t).join(' '))}</div>`;
-  await setFoot(ok ? 'ok' : 'bad', answerLine({ bn: s.bn, ro: s.ro, en: s.en }, ok ? 'Perfect word order!' : nearWord(chosen.filter((p, i) => p.t === target[i]).length / Math.max(1, target.length)) + '. The right order:').replace(/<\/div>$/, yours + '</div>'));
+  await setFoot(ok ? 'ok' : 'bad', answerLine({ bn: s.bn, ro: s.ro, en: s.en }, ok ? (exact ? 'Perfect word order!' : 'That works too! Time words can move. The usual order:') : nearWord(chosen.filter((p, i) => p.t === target[i]).length / Math.max(1, target.length)) + '. The right order:').replace(/<\/div>$/, yours + '</div>'));
   return [{ id: c.id, ok }];
 };
 
@@ -1186,7 +1200,7 @@ function render() {
         <h3 class="g-h3">${esc(ep.title)}</h3>
         <p class="g-intro">${esc(ep.intro || '')}</p>
         ${weekHtml()}
-        <p class="g-sub" style="margin-top:8px"><span>${lampSvg(true).replace('<svg ', '<svg style="width:16px;height:20px;vertical-align:-4px" ')} ${lamps.lit} lamps lit</span> · each lamp is a phrase you remember.</p>
+        <p class="g-sub" style="margin-top:8px"><span>${lampSvg(true).replace('<svg ', '<svg style="display:inline-block;width:16px;height:20px;vertical-align:-4px" ')} ${lamps.lit} lamps lit</span> · each lamp is a phrase you remember.</p>
       </div></div>
       ${freeHtml()}</div></div>`;
   el.querySelectorAll('.g-step').forEach((b, i) => b.onclick = () => { if (!unlocked(i)) { try { App().toast && App().toast(`Finish “${STEPS[i - 1][1]}” first.`); } catch (e) {} return; } openRun(b.dataset.step, ep); });
@@ -1357,10 +1371,14 @@ function cultureFact(ep, k) {
   (window.LESSONS || []).filter(l => l.day <= ep.day).forEach(l => (l.cards || []).forEach(c => { if (c.type === 'culture' && c.text) pool.push({ day: l.day, title: c.title || 'Did you know?', text: c.text }); }));
   if (!pool.length) return '';
   const si = Math.max(0, STEPS.findIndex(s => s[0] === k));
-  // the lesson itself just showed today's card, so its completion screen picks another one when there is one
+  // the lesson itself just showed today's card, so the lesson and practice screens pick an earlier one
   // serving today's customer shows today's own culture card (or the newest one before it)
+  // on day 1 the only card is the one just read in the lesson: show it once more after the story, not on every screen
+  if (k !== 'story' && !pool.some(x => x.day !== ep.day)) return '';
   const top = Math.max(...pool.map(x => x.day)), today = pool.filter(x => x.day === top);
-  const list = k === 'story' && today.length ? today : k === 'lesson' && pool.some(x => x.day !== ep.day) ? pool.filter(x => x.day !== ep.day) : pool;
+  const cheery = pool.filter(x => x.day !== ep.day && !/\b(killed|fired|surrendered)\b/.test(x.text)); // no sombre history beside a cheering Didi
+  const list = k === 'story' && today.length ? today : cheery;
+  if (!list.length) return '';
   const f = list[(ep.day * 3 + si) % list.length];
   const short = (String(f.text).match(/^.*?[.!?](\s|$)/) || [f.text])[0].trim();
   return `<div class="g-cfact"><span class="g-cultm" aria-hidden="true">${CULT_MOTIF}</span><div><b>${esc(f.title)}</b><span>${esc(short)}</span></div></div>`;
@@ -1402,7 +1420,10 @@ function normRo(s) {
 }
 function fuzzyOk(said, answer, accept) {
   const a = normRo(said); if (!a) return false;
-  const list = [answer && answer.ro, answer && answer.bn].concat(accept || []).filter(Boolean).map(normRo).filter(Boolean);
+  // "ami eTa nebo na" is one short word away from "ami eTa nebo" but means the opposite: "not" must match exactly
+  const neg = x => (' ' + String(x || '').toLowerCase().replace(/[^a-z\u0980-\u09ff]+/g, ' ') + ' ').split(' ').filter(w => /^(na|nai|nei|ni|noi|না|নাই|নেই|নি|নই|নয়)$/.test(w)).length;
+  const n = neg(said);
+  const list = [answer && answer.ro, answer && answer.bn].concat(accept || []).filter(x => x && neg(x) === n).map(normRo).filter(Boolean);
   return list.some(t => t === a || 1 - lev(a, t) / Math.max(a.length, t.length) >= .8);
 }
 
@@ -1426,7 +1447,7 @@ function lessonPages(lesson) {
 }
 async function runLesson(ep) {
   const lesson = lessonFor(ep);
-  const rt = openPanel('Lesson: ' + (lesson.title || ep.title));
+  const rt = openPanel('Lesson');
   const st = dayState(ep);
   const pages = lessonPages(lesson);
   // a lesson closed part way opens again at the card where the learner left it
@@ -1458,12 +1479,12 @@ async function lessonPage(rt, pg, i, n, ep, st) {
   } else if (pg.type === 'word') {
     const c = clean(pg.it);
     const canL = !!App().canListen && typeof App().listen === 'function';
-    S.innerHTML = `<div class="g-q g-meet">${head}<h2 class="g-sub g-center" style="margin:-4px 0 0;font:inherit;color:var(--muted)">Word ${pg.k + 1} of ${pg.n}${vh(': ' + (c.ro || '') + ', ' + shortEn(c.en || ''))}</h2>
+    S.innerHTML = `<div class="g-q g-meet${c.ex && tokens(c.bn).length < 2 ? ' has-ex' : ''}">${head}<h2 class="g-sub g-center" style="margin:-4px 0 0;font:inherit;color:var(--muted)">Word ${pg.k + 1} of ${pg.n}${vh(': ' + (c.ro || '') + ', ' + shortEn(c.en || ''))}</h2>
       <div class="g-sceneq">${sceneSvg(c)}</div>
       <div class="g-center">${lineHtml(c, true)}</div>
       ${c.note ? `<p class="g-note">${esc(c.note)}</p>` : ''}
-      ${c.ex && tokens(c.bn).length < 2 ? `<div class="g-ex">${spk(c.ex.bn, { ro: c.ex.ro })}<div><div class="g-lro">${esc(c.ex.ro || '')}</div>${scriptSub(c.ex.bn)}<div class="g-en">${esc(c.ex.en || '')}</div></div></div>` : ''}
       <div class="g-row">${spk(c.bn, { slow: true, label: 'Slowly', ro: c.ro })}${spk(c.bn, { label: 'Normal speed', ro: c.ro })}</div>
+      ${c.ex && tokens(c.bn).length < 2 ? `<div class="g-ex">${spk(c.ex.bn, { ro: c.ex.ro })}<div><div class="g-lro">${esc(c.ex.ro || '')}</div>${scriptSub(c.ex.bn)}<div class="g-en">${esc(c.ex.en || '')}</div></div></div>` : ''}
       <div class="g-card g-center"><b style="font-family:var(--head);font-size:18px">Say it</b><p class="g-sub" style="margin:2px 0 8px">Copy the sound out loud, twice.</p>
         <div class="g-shadow">${canL ? `<button type="button" class="a-btn pink g-shmic">${I.mic.replace('<svg ', '<svg style="width:20px;height:20px" ')} Say it</button>` : ''}<button type="button" class="a-btn ghost g-sh2">I said it</button></div>
         <p class="g-heard g-shout"></p></div></div>`;
@@ -1520,7 +1541,15 @@ async function lessonPage(rt, pg, i, n, ep, st) {
       // accepted, but the lesson's point was missed (valo for bhalo, bil for bilTa): one gentle note
       let gentle = '';
       if (ok === 'yes' && typed && String(typed).toLowerCase().replace(/[^a-z]/g, '') !== String(ans.ro || '').toLowerCase().replace(/[^a-z]/g, '')) { try { gentle = (App().lenientNote && App().lenientNote(ans.ro, typed, false)) || (typedSpoken && App().soundHint ? App().soundHint(ans.ro, typed) : ''); } catch (e) {} }
-      box.innerHTML = `<b>${lead}</b><div class="g-ex" style="justify-content:center">${spk(ans.bn || ans.ro, spkO(ans))}<div>${lineHtml(ans)}</div></div>${gentle ? `<p class="g-note g-gentle" style="margin:6px 0 0">${esc(gentle)}</p>` : ''}`;
+      // say what was missing ("ami bhalo" is fine, but it didn't ask back: apni?)
+      let left = '';
+      if (ok === 'close' && typed) {
+        const has = String(typed).split(/\s+/).map(soundKey).filter(Boolean);
+        const miss = tokens(ans.ro).filter(w => { const k = soundKey(w); return k && !has.some(h => h === k || 1 - lev(h, k) / Math.max(h.length, k.length) >= .6); });
+        if (miss.length && miss.length < tokens(ans.ro).length) left = `Listen for what was missing: ${miss.map(w => w.replace(/[.,!]+$/, '')).join(' … ')}`;
+      }
+      if (ok && ok !== 'yes') { inp.value = ''; inp.placeholder = 'Now you: once more'; }
+      box.innerHTML = `<b>${lead}</b><div class="g-ex" style="justify-content:center">${spk(ans.bn || ans.ro, spkO(ans))}<div>${lineHtml(ans)}</div></div>${left ? `<p class="g-note g-left" style="margin:6px 0 0">${esc(left)}</p>` : ''}${gentle ? `<p class="g-note g-gentle" style="margin:6px 0 0">${esc(gentle)}</p>` : ''}`;
       const lv = S.querySelector('.g-trylive'); if (lv) lv.textContent = `${lead} ${ans.ro || ''}${ans.en ? ', ' + ans.en : ''}`;
       say(ans.bn || ans.ro, spkO(ans)); if (ok === 'yes') said = true;
     };
@@ -1667,7 +1696,7 @@ function lineCast(lines, who, ep) {
   return [as(who), as(other)];
 }
 async function runStory(ep) {
-  const rt = openPanel('Story: today’s customer');
+  const rt = openPanel('Story');
   const st = dayState(ep);
   const lamps = lampCount();
   // 1. arrival
@@ -1690,7 +1719,7 @@ async function runStory(ep) {
           ${sc.c && normRo(sc.c.ro) !== normRo(l.ro) ? `<p class="g-note" style="text-align:left;margin-top:6px">Key words: <b>${esc(sc.c.ro)}</b> = ${esc(shortEn(sc.c.en))}</p>` : ''}</div></div>
       <div class="g-dots">${lines.map((_, j) => `<i class="${j <= k ? 'on' : ''}"></i>`).join('')}</div></div>`;
     say(l.bn || l.ro, spkO(l, ep.customer));
-    await setFoot('', `<div><b style="color:var(--ink)">Line ${k + 1} of ${lines.length}</b><span class="g-en">Tap the speaker to hear it again.</span></div>`, k + 1 < lines.length ? 'Next line' : 'Now you serve');
+    await setFoot('', `<div><b style="color:var(--ink)">${who === 'you' ? 'Your line: say it out loud' : `Line ${k + 1} of ${lines.length}`}</b><span class="g-en">${who === 'you' ? 'Listen, then copy it. You’ll need it in a moment.' : 'Tap the speaker to hear it again.'}</span></div>`, k + 1 < lines.length ? 'Next line' : 'Now you serve');
   }
   if (!alive(rt)) return;
   // 3. serve
@@ -1947,7 +1976,7 @@ async function runClose(ep) {
     <div class="g-chr" style="max-width:110px;margin:0 auto">${charSvg('didi', 'happy')}</div>
     <h2 class="g-prompt g-center">Stall closed. Well done today!</h2>
     <div class="g-sum">
-      <div class="g-stat"><b>${ep.boss ? '—' : (st.heard || nItems)}</b><span>${ep.boss ? 'boss day: no new words' : lc.lit ? 'new words learned' : 'new words learned and saved: some come back for review tomorrow'}</span></div>
+      <div class="g-stat"><b>${ep.boss ? '—' : (st.heard || nItems)}</b><span>${ep.boss ? 'boss day: no new words' : lc.lit ? 'new words learned' : 'new words saved for review'}</span></div>
       <div class="g-stat"><b>${st.practiceOk != null ? st.practiceOk : '—'}</b><span>practice answers right</span></div>
       ${lc.lit ? `<div class="g-stat"><b>${lc.lit}</b><span>lamps lit (of ${lc.total} met)</span></div>` : ''}
       <div class="g-stat"><b>${w.shown}/5</b><span>${w.n > 5 ? `days this week (you played ${w.n})` : 'days this week'}</span></div>
@@ -2094,5 +2123,5 @@ Games.resetDays = () => {
 };
 Games.saveDay = saveDay;
 /* internals exposed for testing */
-Games._t = { ownPic, soundKey, pronTip, clean, graphemes, sentenceOf, sayScore, plan, Q, reviewItems, syllables, lessonFor, fuzzyOk, normRo, lineScene, weekHtml, sceneShowsWord, sceneKey, fits, dayState, saveDay, scriptedMission, nearWord, NEAR, PRAISE_K, cultureFact };
+Games._t = { ownPic, soundKey, pronTip, clean, graphemes, sentenceOf, sayScore, plan, Q, reviewItems, syllables, lessonFor, fuzzyOk, normRo, lineScene, weekHtml, sceneShowsWord, sceneKey, fits, dayState, saveDay, scriptedMission, nearWord, NEAR, PRAISE_K, cultureFact, distractors, timeMoved };
 })();

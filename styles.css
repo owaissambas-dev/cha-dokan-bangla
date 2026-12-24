@@ -291,9 +291,9 @@ header.a-head .a-daychip{white-space:normal;text-align:center;line-height:1.15;m
   .a-didi-top h2{font-size:22px}
   .a-didi-top p{font-size:14px;line-height:1.35}
   .a-didi-top .a-more{display:none}
-  .a-modes{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:2px}
-  .a-modes::-webkit-scrollbar{display:none}
-  .a-modes .a-chip{flex:none}
+  .a-modes,.a-sub{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:2px}
+  .a-modes::-webkit-scrollbar,.a-sub::-webkit-scrollbar{display:none}
+  .a-modes .a-chip,.a-sub .a-chip{flex:none}
   .a-log{min-height:170px;max-height:46vh}
   .a-didi{gap:10px}
   /* chat controls stay short so the log keeps the room: one scrolling row of short chips, a smaller mic */
