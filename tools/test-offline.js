@@ -379,6 +379,52 @@ async function v04(b) {
   await p.context().close();
 }
 
+async function v05(b) {
+  // quick checks in the lesson, second round in practice, honest spacing, three customers on day 14 (v0.5.0)
+  let p = await page(b, 1, { hash: '#game', state: { lesson: false } });
+  const sp = await p.evaluate(() => {
+    const id = EPISODES[0].items[0].id, it = () => App.progress().items[id];
+    App.introduce([id]); App.grade(id, true); const a = it().due; App.grade(id, true); App.grade(id, true); const b2 = it().due;
+    App.grade(id, false); App.grade(id, true); const c = it().due;
+    return { same: a === b2, back: c === a, weak: it().weak };
+  });
+  ok(sp.same && sp.back && sp.weak, 'spacing: repeats on one day never push a word past tomorrow; a missed word stays marked weak ' + JSON.stringify(sp));
+  const m = await p.evaluate(() => EPISODES.map(e => App.offline.mission(e)));
+  ok(!m.some(x => /\((?!“here)|Day \d|undefined|say how you are, say “Thank God/.test(x)), 'missions: no notes or brackets ' + m.filter(x => /\((?!“here)|Day \d/.test(x)).join(' | '));
+  ok(/Babul, Tuhin and Nusrat/.test(m[13]), 'day 14 mission names three customers (' + m[13] + ')');
+  const q14 = await p.evaluate(() => { const s = App.offline.session({ mode: 'serve', episode: EPISODES[13], up: 14, noHints: true }); s.start(); const who = new Set(); let n = 0, last; while (s.current() && n < 12) { last = s.reply(s.current().line.ro); last.lines.forEach(l => who.add(l.who)); n++; } return { n, done: s.done, who: [...who], end: last.lines.slice(-1)[0].who, clips: s.steps.every(x => Voice.has(x.line.bn)) }; });
+  ok(q14.done && q14.n === 6 && q14.who.includes('tuhin') && q14.who.includes('nusrat') && q14.end === 'nusrat' && q14.clips, 'day 14: three customers, six turns, every line recorded ' + JSON.stringify(q14));
+  // (v0.5.0) the quick check: a miss lets the learner try again, then says yes
+  await p.click('#view-game .g-big');
+  for (let i = 0; i < 20 && !(await p.$('.g-ckout')); i++) { await p.click('.g-foot .g-cont'); await p.waitForTimeout(320); }
+  for (let j = 0; j < 3 && !(await p.$('.g-opt.ok')); j++) await p.locator('.g-opt').nth(j).click();
+  ok(/^Yes! /.test(await p.innerText('.g-ckout')) && await p.$$eval('.g-opt', x => x.length === 3), 'lesson quick check: three choices, ends on the right one');
+  ok(!p.errs.length, 'v05 lesson console errors ' + p.errs.join(' | '));
+  await p.context().close();
+  // practice: miss everything that can be missed, and the second round comes by itself
+  p = await page(b, 1, { hash: '#game', state: { lesson: true } });
+  await p.click('#view-game .g-big');
+  let second = false;
+  for (let i = 0; i < 90; i++) {
+    const s = await p.evaluate(() => {
+      if (/One more go/.test(document.querySelector('.g-stage, .g-panel').innerText)) return 'second';
+      if (/Step 2 of 4 done/.test(document.querySelector('.g-foot').innerText)) return 'end';
+      const c = document.querySelector('.g-foot:not([hidden]) .g-cont'); if (c) { c.click(); return ''; }
+      const b2 = [...document.querySelectorAll('.g-opt:not([disabled])')]; if (b2.length) { b2[0].click(); return ''; }
+      const l = document.querySelector('.g-mt[data-side=l]:not(.ok)'); if (l) { l.click(); document.querySelector('.g-mt[data-side=r][data-id="' + l.dataset.id + '"]').click(); return ''; }
+      const y = document.querySelector('.g-yes, .g-self'); if (y && y.offsetParent) { y.click(); return ''; }
+      const ck = document.querySelector('.g-check'); if (ck && !ck.disabled) { ck.click(); return ''; }
+      const t = document.querySelector('.g-bank .g-tile:not(.used)'); if (t) t.click(); return '';
+    });
+    if (s === 'second') { second = true; await p.click('.g-foot .g-cont').catch(() => {}); }
+    if (s === 'end') break;
+    await p.waitForTimeout(340);
+  }
+  ok(second && /right first time/.test(await p.innerText('.g-panel')), 'practice: missed words come round once more, score says "first time"');
+  ok(!p.errs.length, 'v05 practice console errors ' + p.errs.join(' | '));
+  await p.context().close();
+}
+
 async function polish(b) {
   let t;
   // day 1 serve: a part answer ("bhalo") stays in the transcript; "abar bolben?" replays without counting wrong
@@ -477,15 +523,10 @@ async function polish(b) {
   const executablePath = process.env.CHROMIUM_EXECUTABLE_PATH;
   const b = await chromium.launch(executablePath ? { executablePath } : undefined);
   try {
-    await sweep(b);
-    await v04(b);
-    await polish(b);
-    await didiChat(b);
-    await serveStep(b, false);
-    await serveStep(b, true);
-    await misc(b);
-    await contrast(b, false);
-    await contrast(b, true);
+    // all groups by default; ONLY=sweep,v04 runs some of them, so they can run side by side
+    const groups = { sweep, v04, v05, polish, didiChat, serveLight: x => serveStep(x, false), serveDark: x => serveStep(x, true), misc, contrastLight: x => contrast(x, false), contrastDark: x => contrast(x, true) };
+    const only = process.env.ONLY ? process.env.ONLY.split(',') : Object.keys(groups);
+    for (const k of only) { if (!groups[k]) throw new Error('unknown test group ' + k); await groups[k](b); }
   } catch (e) { fails++; console.log('ERROR', e.stack || e); }
   await b.close();
   console.log(`${passes} passed, ${fails} failed`);

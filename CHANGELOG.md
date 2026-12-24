@@ -8,6 +8,19 @@ Each version is a git tag (`v0.x.y`). Newest first.
   The offline suite now accepts `CHROMIUM_EXECUTABLE_PATH` to run on a selected system Chromium when the managed browser is unavailable.
   Set `OFFLINE_FONTS=1` to use CSS fallbacks and skip web typography coverage.
 
+## v0.5.0 — 2026-12-24 (review run 10)
+
+Ratings before: UX 8/10, learning 7.5/10, interface 9/10. After: UX 9/10, learning 8.5/10, interface 9/10.
+
+- Review spacing: right answers repeated on one day no longer push a word past tomorrow's review.
+- Lesson: two quick checks, by ear and from English, while the words are fresh.
+- Practice: missed words come round once more automatically; the score counts first tries.
+- Missions and turn tasks rewritten as plain sentences on 26 days.
+- Day 14 boss: three customers in a row, as promised.
+- Serve step: more room, no second greeting with live Didi. Word cards: "Say it" fits the screen.
+- Price pictures match the dialogue; card counter on every lesson; cleaner game prompts.
+- Tests: new v0.5.0 checks; `ONLY=` runs selected groups.
+
 ## v0.4.0 — 2026-12-23 (review run 9)
 
 Ratings before: UX 8.5/10, learning 8/10, interface 8.5/10. After: UX 9/10, learning 8.5/10, interface 9/10.

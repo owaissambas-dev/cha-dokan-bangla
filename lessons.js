@@ -72,7 +72,7 @@ window.LESSONS = [
     l('rina', 'আসসালামু আলাইকুম। আমি রিনা। আপনার বাড়ি কোথায়?', 'assalamu alaikum. ami Rina. apnar baRi kothay?', "Hello. I'm Rina. Where are you from?"),
     l('you', 'আমি আমেরিকা থেকে এসেছি। আমি বাংলা শিখছি।', 'ami Amerika theke eshechhi. ami Bangla shikhchhi.', "I'm from America. I'm learning Bangla."),
     l('rina', 'বাহ! আমি ছাত্রী। আপনি কী করেন?', 'bah! ami chhatri. apni ki koren?', "Wow! I'm a student. What do you do?"),
-    l('you', 'আমি চাকরি করি। আপনার সাথে পরিচয় হয়ে ভালো লাগলো।', 'ami chakri kori. apnar shathe porichoy hoye bhalo laglo.', 'I have a job (chakri = job, kori = I do: you practise it on Day 6). Nice to meet you.') ] },
+    l('you', 'আমি চাকরি করি। আপনার সাথে পরিচয় হয়ে ভালো লাগলো।', 'ami chakri kori. apnar shathe porichoy hoye bhalo laglo.', 'I have a job. Nice to meet you.') ] },
   { type: 'tip', text: 'Swap in your own country: "ami KanaDa theke eshechhi", "ami InglanD theke eshechhi". A man says "ami chhatro" (student), a woman "ami chhatri".' },
   { type: 'try', prompt: 'Tell someone you are learning Bangla.', answer: x('আমি বাংলা শিখছি', 'ami Bangla shikhchhi', "I'm learning Bangla"), accept: ['ami bangla shikhchhi', 'ami bangla shikhchi', 'ami bangla sikhchi', 'ami bangla shikhci'] },
   { type: 'try', prompt: 'Ask someone politely what they do.', answer: x('আপনি কী করেন?', 'apni ki koren?', 'What do you do?'), accept: ['apni ki koren', 'apni ki koren apni', 'apni ki kaj koren'] } ] },
