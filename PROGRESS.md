@@ -1,5 +1,9 @@
 # Cha Dokan app — progress checklist (shared)
 
+## Handoff — run 5 (v0.3.0, Dec 23)
+Run 5 ("Finish the Bangla app and pass five judges") is DONE; the lock is released. All five independent judges approved (learner 8, language 8.5, design 8, accessibility 9, QA 9). Shared style guide: STYLE-GUIDE.md (replaces ART-STYLE.md). Offline test: `node tools/test-offline.js` 138 passed, 0 failed.
+Open non-blocking ideas from the last judges: build-the-sentence should accept natural word-order variants (ami dupure bhat khai); Free chat swaps "apni?" into a later question (app.js ask_how substitution); "Meeting the family" scenario roles reversed; Restaurant scenario is a drill, not a dialogue; "50 taka" digits pass without nudging the number word; serve feedback below the fold at 420x900; same culture card repeats across day-1 step screens; avatars crop Didi's bun; remove unused legacy colour code from art.js.
+
 ## Handoff — issue #2
 
 Local draft on `issue-2-dev-setup` pins Playwright and documents setup.

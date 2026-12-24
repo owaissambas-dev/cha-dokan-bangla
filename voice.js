@@ -60,6 +60,39 @@
     if (cs) base = cs.replace(/[^/]*([?#].*)?$/, '');
   } catch (e) {}
 
+  // Packed clips (tools/pack_audio.py): audio-packs/index.js maps 'audio/x.mp3' -> [pack, offset, length].
+  const PACK = Object.create(null), URLS = Object.create(null), BUF = Object.create(null);
+  function loadPackIndex() {
+    if (W.VOICE_PACKS || typeof document === 'undefined') return;
+    try {
+      const s = document.createElement('script');
+      s.src = base + 'audio-packs/index.js'; s.async = true;
+      (document.head || document.documentElement).appendChild(s);
+    } catch (e) {}
+  }
+  loadPackIndex();
+  // after the first tap, fetch the packs quietly one by one so later clips start instantly
+  let warmed = false;
+  function warm() {
+    if (warmed || !W.VOICE_PACKS) return; warmed = true;
+    const ids = [...new Set(Object.values(W.VOICE_PACKS).map(r => r[0]))];
+    const next = () => { const g = ids.shift(); if (g != null) pack(g).then(next, next); };
+    next();
+  }
+  try { W.addEventListener('pointerdown', warm, { once: true, passive: true }); W.addEventListener('keydown', warm, { once: true }); } catch (e) {}
+  function pack(g) {
+    if (!PACK[g]) PACK[g] = fetch(base + 'audio-packs/pack-' + g + '.bin').then(r => { if (!r.ok) throw new Error('pack ' + r.status); return r.arrayBuffer(); }).then(b => (BUF[g] = b));
+    PACK[g].catch(() => { delete PACK[g]; });
+    return PACK[g];
+  }
+  // -> Promise<url>; a packed clip becomes a blob: URL (cached), anything else the plain file path
+  function resolveSrc(src) {
+    const P = W.VOICE_PACKS, ref = P && P[src];
+    if (!ref) return Promise.resolve(/^(https?:|data:|blob:|\/)/.test(src) ? src : base + src);
+    if (URLS[src]) return Promise.resolve(URLS[src]);
+    return pack(ref[0]).then(buf => (URLS[src] = URL.createObjectURL(new Blob([buf.slice(ref[1], ref[1] + ref[2])], { type: 'audio/mpeg' }))));
+  }
+
   const ready = new Promise(res => {
     if (W.VOICE_MANIFEST) { res(true); return; }
     if (typeof document === 'undefined') { res(false); return; }
@@ -119,11 +152,18 @@
           timer = setTimeout(() => fin(true), (d / rate) * 1000 + 2500);
         };
         timer = setTimeout(() => fin(false), 8000); // nothing loaded in 8 s
-        a.src = /^(https?:|data:|blob:|\/)/.test(src) ? src : base + src;
-        a.playbackRate = rate;
-        try { a.preservesPitch = true; a.webkitPreservesPitch = true; } catch (er) {}
-        const p = a.play();
-        if (p && p.catch) p.catch(() => fin(my !== token)); // autoplay block or decode error -> false
+        const go = url => {
+          if (done) return;
+          a.src = url;
+          a.playbackRate = rate;
+          try { a.preservesPitch = true; a.webkitPreservesPitch = true; } catch (er) {}
+          const p = a.play();
+          if (p && p.catch) p.catch(() => fin(my !== token)); // autoplay block or decode error -> false
+        };
+        const P = W.VOICE_PACKS, ref = P && P[src];
+        if (ref && !URLS[src] && BUF[ref[0]]) URLS[src] = URL.createObjectURL(new Blob([BUF[ref[0]].slice(ref[1], ref[1] + ref[2])], { type: 'audio/mpeg' }));
+        if (!ref || URLS[src]) go(URLS[src] || (/^(https?:|data:|blob:|\/)/.test(src) ? src : base + src)); // sync: keeps the tap's permission to play
+        else resolveSrc(src).then(go, () => fin(false));
       } catch (er) { fin(false); }
     });
   }

@@ -8,6 +8,19 @@ Each version is a git tag (`v0.x.y`). Newest first.
   The offline suite now accepts `CHROMIUM_EXECUTABLE_PATH` to run on a selected system Chromium when the managed browser is unavailable.
   Set `OFFLINE_FONTS=1` to use CSS fallbacks and skip web typography coverage.
 
+## v0.3.0 — 2026-12-23 (run 5: overhaul and five-judge review)
+
+Final judge verdicts (all five approve): beginner learner 8/10, Bangla language and teaching 8.5/10, visual design and colour 8/10, accessibility and mobile 9/10, bugs and robustness 9/10.
+
+- New art style from momo's references (STYLE-GUIDE.md, "Dhaka golden hour"): uniform clean outlines, flat colour, subtle clothing details; all 10 characters, the Dhaka-lane tea stall, all 116 word scenes, 30 illustrated lesson title cards and thumbnails redrawn; calm animation (art-world.js, art-scenes-1..4.js, art-motion.js).
+- One palette for art and UI, rebuilt from colour research (DESIGN-RESEARCH.md); every token pair passes WCAG AA in light and dark.
+- Natural recorded voice: 1,460 Bangla lines recorded with Microsoft neural bn-BD voices (Nabanita, Pradeep for men), voice.js + audio/ (16.7 MB); device voice only as fallback. Clips ship as 16 packs (tools/pack_audio.py, run after make_voice.py).
+- Learn > Lessons redesigned as an illustrated, level-grouped progress view; a culture fact with sources in every lesson (CULTURE-SOURCES.md) and on step-done screens.
+- Offline Didi rebuilt as one conversation engine for the Conversation tab and the serve step (greetings, questions back, any name, repair phrases, negation, English nudges); a sweep checks every conversation step on all 30 days.
+- Accessibility: modal panels with focus management, announced right/wrong feedback, 44px targets, keyboard play end to end.
+- Robustness: steps advance without storage, reset works, overnight refresh, no overlapping audio, Claude call timeouts.
+- Content: proper-name capitals, Bangladesh usage notes, romanization fixes, realistic prices.
+
 ## v0.2.0 — 2026-12-16 (review run 4)
 
 Ratings after fixes: UX 9/10, learning 8.5/10, interface 8.5/10.
