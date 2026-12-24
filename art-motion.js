@@ -123,11 +123,11 @@ ${K}.ar-fall{animation:ar-m-fall 2.6s linear infinite}
 ${K}.ar-nl{animation:ar-m-nl 2.4s ${io} infinite}${K}.ar-nr{animation:ar-m-nr 2.4s ${io} infinite}${K}.ar-nu{animation:ar-m-nu 2.4s ${io} infinite}
 ${K}.ar-ball{animation:ar-m-ball 2.2s cubic-bezier(.45,0,.55,1) infinite}
 /* slow story loops: play forward then ease back (alternate) instead of snapping */
-${K}.ar-rise{animation:ar-m-rise 5s ${io} infinite alternate}
-${K}.ar-set{animation:ar-m-set 5s ${io} infinite alternate}
-${K}.ar-skyM{animation:ar-m-skyM 5s ${io} infinite alternate}
-${K}.ar-skyE{animation:ar-m-skyE 5s ${io} infinite alternate}
-${K}.ar-lighton{animation:ar-m-lighton 5s ${io} infinite alternate}
+${K}.ar-rise{animation:ar-m-rise 36s ${io} infinite alternate}
+${K}.ar-set{animation:ar-m-set 36s ${io} infinite alternate}
+${K}.ar-skyM{animation:ar-m-skyM 36s ${io} infinite alternate}
+${K}.ar-skyE{animation:ar-m-skyE 36s ${io} infinite alternate}
+${K}.ar-lighton{animation:ar-m-lighton 36s ${io} infinite alternate}
 ${K}.ar-lite{animation:ar-m-lite 4s ${io} infinite alternate}
 ${K}.ar-fillup{animation:ar-m-fillup 4s ${io} infinite alternate;transform-box:fill-box;transform-origin:50% 100%}
 ${K}.ar-grow{animation:ar-m-grow 4s ${io} infinite alternate;transform-box:fill-box;transform-origin:50% 0}

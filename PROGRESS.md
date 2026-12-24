@@ -1,5 +1,8 @@
 # Cha Dokan app — progress checklist (shared)
 
+## Handoff — v0.6.0 (Dec 24)
+PRs 5, 6 and 7 (v0.3.0 to v0.5.0) are merged. v0.6.0 is on claude/project-thread-vs9mwo with a PR to main. Test: `node tools/test-offline.js` 175 passed, 0 failed.
+
 ## Handoff — run 10 (v0.5.0, Dec 24)
 See "Review run 10" in the review log. Branch claude/project-thread-vs9mwo, stacked on PR 6 (v0.4.0), which is stacked on PR 5 (v0.3.0): merge 5, then 6, then this one. Test: `node tools/test-offline.js` 153 passed, 0 failed; `ONLY=sweep,v04` runs some groups, so they can run side by side.
 
@@ -286,6 +289,14 @@ Still open:
 - [ ] Missed practice questions only come back if the learner taps "Practise these again"
 - [ ] Avatars crop Didi's bun; unused legacy colour code in art.js
 Ratings after fixes: UX 9/10 · Learning 8.5/10 · Interface 9/10. Offline suite: 145 passed, 0 failed.
+
+### Five-judge review fixes — Dec 24, 11:42 UTC (v0.6.0)
+momo sent eight fixes from the five-judge review of build 1798109155-4b03 (v0.5.0); all line references matched. PRs 5, 6 and 7 were merged to main first, on momo's word; v0.6.0 is a separate PR.
+- [x] All eight done; see CHANGELOG v0.6.0
+- Choices: day 9 still ends at 20 Taka, the number that day teaches (Babul 25, you 15, he 20, agreed). Boss test opens on day 7, the first boss day. Settings shows the app version, plus the reviewed build ID, because a build's own ID exists only after it is published
+- Voice: the speech service was not reachable from this session, so the six changed lines were joined from existing recordings of the same voices (words cut at silent points, joins not listened to). To replace them with fresh takes, delete these clips and run tools/make_voice.py, then tools/pack_audio.py: files dated with this commit in audio/
+- Tests: 175 passed, 0 failed (new `v06` group: 19). Settings, Didi tab, header and day 9 lesson checked at 360 px, light and dark
+- [ ] Still open: live Didi and the mic in claude.ai itself; GitHub has no releases yet, so the Settings link opens an empty page
 
 ### Review run 10 — Dec 24, 10:35 UTC (scheduled; full run, v0.5.0)
 Lock check: free. PRs 5 (v0.3.0) and 6 (v0.4.0) are still open, waiting on momo's answer about who merges, so v0.5.0 is stacked on PR 6.

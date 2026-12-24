@@ -10,7 +10,6 @@ window.LESSONS = [
   { type: 'intro', text: 'For the next 30 days you will learn Bangla by ear, written in English letters (romanized). That way you can start speaking today. The Bangla alphabet comes after day 30.' },
   { type: 'tip', title: 'Reading our spelling: vowels', text: '"o" is the o in British "hot". "a" is the long a in "father". Tap to hear.', examples: [x('কেমন', 'kemon', 'how'), x('ভালো', 'bhalo', 'good, fine'), x('আমি', 'ami', 'I'), x('নাম', 'nam', 'name')] },
   { type: 'tip', title: 'An "h" means a puff of air', text: 'bh, kh, chh, th, dh: say the first letter with a little breath after it. bhalo is b + breath, never "valo".', examples: [x('ভালো', 'bhalo', 'good, fine'), x('খান', 'khan', 'eat (polite)'), x('আছি', 'achhi', 'I am (doing)')] },
-  { type: 'tip', title: 'Capital T and D, and the tilde', text: 'A capital T or D: curl the tongue back (Taka). Small t and d touch the teeth (tumi, din). A tilde (ã) means say the vowel through your nose. Names start with a capital letter (Rahim, Dhaka); inside words, capitals mean curled sounds.', examples: [x('টাকা', 'Taka', 'money (taka)'), x('তুমি', 'tumi', 'you (friendly)'), x('হ্যাঁ', 'hã', 'yes')] },
   { type: 'vocab', items: ids(1, 6) },
   { type: 'culture', title: 'Many faiths, one neighbourhood', text: 'About nine in ten people in Bangladesh are Muslim, and Hindu, Buddhist, Christian and indigenous communities live here too. So greetings, festivals and food customs vary from family to family, and these culture cards point out the differences as you go.', sources: [{ name: 'Wikipedia: Religion in Bangladesh (2022 census, Bangladesh Bureau of Statistics)', url: 'https://en.wikipedia.org/wiki/Religion_in_Bangladesh' }, { name: 'Banglapedia: Customs and Traditions', url: 'https://en.banglapedia.org/index.php/Customs_and_Traditions' }] },
   { type: 'grammar', title: 'No word for "am" or "is"', text: 'In Bangla you simply drop "am / is / are" in short sentences: "ami bhalo" is literally "I fine", and it is a perfect sentence. To say how you are doing, Bangla adds achhi ("I am, I\'m doing"): bhalo achhi = I\'m doing well. Asking someone else uses achhen: kemon achhen?', pattern: 'ami + bhalo  =  I (am) fine', examples: [x('আমি ভালো।', 'ami bhalo.', 'I am fine.'), x('চা ভালো।', 'cha bhalo.', 'The tea is good.'), x('ভালো আছি।', 'bhalo achhi.', "I'm doing well.")] },
@@ -27,6 +26,7 @@ window.LESSONS = [
 
 { day: 2, title: 'Names, yes and no, and a cup of tea', goal: 'By the end you can ask a name, give yours, and serve one cup of tea.', minutes: 5, cards: [
   { type: 'intro', text: 'Today Rahim, a rickshaw driver, wants tea. You need two things: names and a polite way to ask for something.' },
+  { type: 'tip', title: 'Capital T and D, and the tilde', text: 'A capital T or D: curl the tongue back (Taka). Small t and d touch the teeth (tumi, din). A tilde (ã) means say the vowel through your nose. Names start with a capital letter (Rahim, Dhaka); inside words, capitals mean curled sounds.', examples: [x('টাকা', 'Taka', 'money (taka)'), x('তুমি', 'tumi', 'you (friendly)'), x('হ্যাঁ', 'hã', 'yes')] },
   { type: 'vocab', items: ids(2, 8) },
   { type: 'culture', title: 'The tea stall', text: 'A 2021 national survey counted about 344,000 roadside tea stalls (Tong) in Bangladesh. Office workers, students and rickshaw drivers stop for a cup and a long, wandering chat, called aDDa.', sources: [{ name: 'The Daily Star: Seven unique facts about tea culture in Bangladesh', url: 'https://www.thedailystar.net/news/bangladesh/news/seven-unique-facts-about-tea-culture-bangladesh-3626521' }, { name: 'Prothom Alo: A cup of tea and a thousand conversations', url: 'https://en.prothomalo.com/lifestyle/izzwdh2cv2' }] },
   { type: 'grammar', title: '"ki" asks "what"', text: 'Put "ki" where the answer goes, usually near the end. "amar" means my, "apnar" means your (polite). Again no "is".', pattern: 'apnar nam ki?  →  amar nam ___', examples: [x('আপনার নাম কী?', 'apnar nam ki?', "What's your name?"), x('আমার নাম রাহিম।', 'amar nam Rahim.', 'My name is Rahim.'), x('এটা কী?', 'eTa ki?', 'What is this?')] },
@@ -152,12 +152,10 @@ window.LESSONS = [
     { a: x('কম করুন', 'kom korun', 'lower it (polite)'), b: x('একটু কম করুন', 'ekTu kom korun', 'lower it a little'), note: '"ekTu" (a little) softens any request.' },
     { a: x('আলু আছে?', 'alu achhe?', 'do you have potatoes?'), b: x('পেঁয়াজ আছে?', 'pẽyaj achhe?', 'do you have onions?'), note: '[thing] + achhe? asks if they have it.' } ] },
   { type: 'dialogue', title: 'Haggling with Babul', lines: [
-    l('babul', 'আলু লাগবে? এক কেজি ত্রিশ টাকা।', 'alu lagbe? aek keji trish Taka.', 'Need potatoes? Thirty Taka a kilo.'),
-    l('you', 'অনেক দাম! একটু কম করুন।', 'onek dam! ekTu kom korun.', 'Too expensive! Lower it a bit.'),
-    l('babul', 'আচ্ছা, পঁচিশ।', 'achchha, põchish.', 'OK, twenty-five.'),
-    l('you', 'বিশ টাকা?', 'bish Taka?', 'Twenty Taka?'),
-    l('babul', 'ঠিক আছে, বিশ।', 'Thik achhe, bish.', 'All right, twenty.'),
-    l('you', 'আমি এটা নেবো।', 'ami eTa nebo.', "I'll take it.") ] },
+    l('babul', 'আলু লাগবে? এক কেজি পঁচিশ টাকা।', 'alu lagbe? aek keji põchish Taka.', 'Need potatoes? Twenty-five Taka a kilo.'),
+    l('you', 'অনেক দাম! একটু কম করুন। পনেরো টাকা?', 'onek dam! ekTu kom korun. ponero Taka?', 'Too expensive! Lower it a bit. Fifteen Taka?'),
+    l('babul', 'আচ্ছা, বিশ।', 'achchha, bish.', 'OK, twenty.'),
+    l('you', 'ঠিক আছে, বিশ। আমি এটা নেবো।', 'Thik achhe, bish. ami eTa nebo.', "All right, twenty. I'll take it.") ] },
   { type: 'tip', text: '"lagbe na" is the polite way to wave off a seller. Say it with a smile and keep walking.' },
   { type: 'try', prompt: 'The price is too high. Say so and ask for a lower price.', answer: x('অনেক দাম! একটু কম করুন।', 'onek dam! ekTu kom korun.', 'Too expensive! Lower it a bit.'), accept: ['onek dam ekTu kom korun', 'onek dam ektu kom korun', 'onek daam ektu kom koren', 'onek dam ektu kom koren'] },
   { type: 'try', prompt: 'Say: I’ll take this.', answer: x('আমি এটা নেবো', 'ami eTa nebo', "I'll take this"), accept: ['ami eta nebo', 'ami eTa nebo', 'ami eta nibo', 'eta nebo'] } ] },
@@ -202,7 +200,7 @@ window.LESSONS = [
   { type: 'culture', title: 'Fish and rice', text: 'An old saying, "machhe bhate Bangali", means a Bengali is made of fish and rice. Great rivers like the Padma (Ganges), Jamuna and Meghna made fish such as ilish and rui an everyday food.', sources: [{ name: 'Dhaka Tribune: The story behind "maache bhathe Bengali"', url: 'https://www.dhakatribune.com/business/330560/flavours-of-bengal-the-story-behind-maache' }] },
   { type: 'grammar', title: 'The "the" ending: -Ta', text: 'Add -Ta to a noun to mean "the" (that specific one): bil → bilTa (the bill), cha → chaTa (the tea).', pattern: '[thing]-Ta + din', examples: [x('বিলটা দিন।', 'bilTa din.', 'The bill, please.'), x('চাটা খুব মজা।', 'chaTa khub moja.', 'The tea is really tasty.'), x('ভাত আর ডাল দিন।', 'bhat ar Dal din.', 'Rice and lentils, please.')] },
   { type: 'compare', title: 'Bigger numbers', rows: [
-    { a: x('বিশ', 'bish', '20'), b: x('ত্রিশ', 'trish', '30'), note: 'Learn the tens first. trish (30) is also often said tirish.' },
+    { a: x('বিশ', 'bish', '20'), b: x('ত্রিশ', 'trish', '30'), note: 'Learn the tens first. trish (30) is sometimes heard as tirish in casual speech.' },
     { a: x('চল্লিশ', 'chollish', '40'), b: x('পঞ্চাশ', 'ponchash', '50'), note: 'ponchash Taka = 50 Taka.' } ] },
   { type: 'dialogue', title: 'Nusrat’s lunch', lines: [
     l('nusrat', 'দুপুরের খাবার আছে? ভাত আর ডাল দিন। কম ঝাল দেবেন।', 'dupurer khabar achhe? bhat ar Dal din. kom jhal deben.', 'Do you have lunch? Rice and lentils, please. Less spicy.'),
@@ -245,8 +243,8 @@ window.LESSONS = [
   { type: 'dialogue', title: 'Preview: rush hour', lines: [
     l('babul', 'ভাই, তাড়াতাড়ি! দুইটা দুধ চা আর একটা রং চা!', 'bhai, taRataRi! duiTa dudh cha ar ekTa rong cha!', 'Quick, brother! Two milk teas and one black tea!'),
     l('you', 'আচ্ছা। মোট চল্লিশ টাকা।', 'achchha. moT chollish Taka.', 'OK. Forty Taka in total.'),
-    l('babul', 'অনেক দাম! পঁয়ত্রিশ?', 'onek dam! põytrish?', 'Too much! Thirty-five?'),
-    l('you', 'ঠিক আছে, পঁয়ত্রিশ।', 'Thik achhe, põytrish.', 'All right, thirty-five.') ] },
+    l('babul', 'অনেক দাম! ত্রিশ?', 'onek dam! trish?', 'Too much! Thirty?'),
+    l('you', 'ঠিক আছে, ত্রিশ।', 'Thik achhe, trish.', 'All right, thirty.') ] },
   { type: 'try', prompt: 'Order two milk teas.', answer: x('দুইটা দুধ চা দিন', 'duiTa dudh cha din', 'Two milk teas, please'), accept: ['duita dudh cha din', 'duiTa dudh cha din', 'duita dudh cha dao', 'dui kap dudh cha din'] } ] },
 
 /* ---------------- L3 ---------------- */

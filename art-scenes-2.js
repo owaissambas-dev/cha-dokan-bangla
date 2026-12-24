@@ -235,10 +235,10 @@ bargain:[BGC.gold,()=>{const h=H(),{A,I,IS,o,f,ln,S,g}=h,K=h.K;
   s+=h.ground(120);
   s+=h.flowersBucket(98,118,A.rose,A.roseDeep);
   s+=h.people('tourist',40,134,.74,{mood:'talk'})+h.people('babul',162,134,.74,{mood:'think',flip:true});
-  // 30 is struck out, 25 appears below (the day 9 bargain): the price comes down
-  s+=g(h.tagP(0,0,h.price(-4,4,'30',11)),'','translate(100,42)');
+  // 25 is struck out, 20 appears below (the day 9 bargain): the price comes down
+  s+=g(h.tagP(0,0,h.price(-4,4,'25',11)),'','translate(100,42)');
   s+=g(ln('M-20,0 H16',A.roseDeep,3),'ar-cross','translate(98,43)');
-  s+=g(h.tagP(0,0,h.price(-4,4,'25',11)),'ar-later','translate(100,76)');
+  s+=g(h.tagP(0,0,h.price(-4,4,'20',11)),'ar-later','translate(100,76)');
   s+=g(o('M0,0 l-5,-6 h10 Z',A.green,1.4),'ar-nu','translate(128,64)');
   return s;}],
 buy:[BGC.rose,()=>{const h=H(),{A,I,IS,o,f,ln,S,g}=h,K=h.K;

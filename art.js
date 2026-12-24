@@ -685,7 +685,7 @@ function stall(o={}){
     s+=En(168,236,26,4,'rgba(42,31,26,.18)')+G(person(o.customer,{x:0,y:0,s:1.28,mood,cls:stt==='happy'?'ar-bounce':(stt==='idle'?'ar-breathe':'ar-bob')}),cls,'translate(168,236)');
   }
   if(dark) s+=Rn(0,0,400,250,'#1a1640','opacity=".12"');
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 250" class="ar-svg ar-stall" role="img" aria-label="Tea stall in a Dhaka lane">${s}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 250" preserveAspectRatio="xMidYMid slice" class="ar-svg ar-stall" role="img" aria-label="Tea stall in a Dhaka lane">${s}</svg>`;
 }
 
 /* ---------- Character / avatar ---------- */
