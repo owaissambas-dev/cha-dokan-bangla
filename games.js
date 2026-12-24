@@ -73,7 +73,8 @@ function clean(it) {
   if (!it) return null;
   const bnA = splitAlt(it.bn), roA = splitAlt(it.ro), enA = splitAlt(it.en);
   let bn = bnA[0].replace(/^[০-৯]+\s+/, '').trim();
-  let ro = (roA.length === bnA.length ? roA[0] : it.ro || '').trim();
+  // "pani (BD) / jol (Kolkata)": the region label is for reading, not part of the word
+  let ro = (roA.length === bnA.length ? roA[0] : it.ro || '').replace(/\s*\((?:BD|Kolkata)\)/g, '').trim();
   let en = (enA.length === bnA.length && bnA.length > 1 ? enA[0] : it.en || '').trim();
   bn = bn.replace(/\s*\(.*?\)\s*/g, ' ').trim();
   const digits = (String(it.bn).match(/^[০-৯]+/) || [''])[0];
@@ -148,7 +149,7 @@ const CSS = `
 .g-root{max-width:1100px;margin:0 auto;padding:0 0 40px}
 .g-hero{position:relative;background:var(--green);overflow:hidden;border-radius:0 0 var(--radius) var(--radius)}
 .g-hero>svg{width:100%;height:auto;display:block;max-height:52vh}
-.g-ph{aspect-ratio:400/250;display:grid;place-items:center;color:var(--g-ong);font-family:var(--head);font-size:28px;background:linear-gradient(var(--tea),var(--gold) 60%,var(--green) 60%)}
+.g-ph{aspect-ratio:400/250;display:grid;place-items:center;color:var(--ink);font-family:var(--head);font-size:28px;background:var(--tea)}
 .g-wrap{padding:16px clamp(14px,4vw,28px)}
 .g-top{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
 @media(min-width:860px){.g-top{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:start}}
@@ -662,7 +663,7 @@ Q.say = async (stage, c) => {
   const ok = await new Promise(res => {
     if (!canL) { const fin = v => { const r = q.querySelector('.g-yes').parentNode; if (r) r.hidden = true; res(v); }; q.querySelector('.g-yes').onclick = () => { self = true; fin(true); }; q.querySelector('.g-no').onclick = () => { later = true; fin(false); }; return; }
     const mic = q.querySelector('.g-mic'), out = q.querySelector('.g-heard');
-    let h = null, best = 0, tries = 0, finalTxt = '';
+    const rt = RT; let h = null, best = 0, tries = 0, finalTxt = '';
     q.querySelector('.g-self').onclick = () => { self = true; try { h && h.stop(); } catch (e) {} res(true); };
     mic.onclick = () => {
       if (h) { try { h.stop(); } catch (e) {} return; }
@@ -671,8 +672,11 @@ Q.say = async (stage, c) => {
         h = App().listen({
           onPartial: t => { out.textContent = '… ' + (finalTxt + ' ' + (t && t.text || t || '')).trim(); },
           onFinal: t => { finalTxt = (finalTxt + ' ' + (t && t.text || t || '')).trim(); out.textContent = finalTxt; },
-          onEnd: () => {
-            h = null; mic.classList.remove('on'); tries++;
+          onEnd: why => {
+            h = null; mic.classList.remove('on');
+            if (rt && rt.closed) return;
+            if (why === 'cancelled') { out.textContent = 'Tap the mic and say it.'; return; }
+            tries++;
             const sc = sayScore(finalTxt, c); best = Math.max(best, sc);
             if (sc >= SAY_OK) { out.textContent = `Heard “${finalTxt}”. Got it!`; setTimeout(() => res(true), 500); }
             else { out.textContent = finalTxt ? `Heard “${finalTxt}”. ${nearWord(sc)}: ${pronTip(finalTxt, c)} Try once more${tries >= 2 ? ', or mark it as said' : ''}.` : 'I didn’t catch that. Tap and try again.'; }
@@ -1308,6 +1312,7 @@ function closePanel(silent) {
   if (!silent && RT && typeof RT.onClose === 'function') { try { RT.onClose(); } catch (e) { console.error(e); } }
   PAGE_TOK++;
   if (RT && RT.panel) { RT.closed = true; RT.panel.remove(); }
+  if (App().stopListen) App().stopListen();
   const had = !!RT;
   RT = null; document.body.style.overflow = '';
   if (silent) return;
@@ -1615,7 +1620,7 @@ async function lessonPage(rt, pg, i, n, ep, st) {
 }
 function bindMic(mic, out, onText) {
   if (!mic) return;
-  let h = null, txt = '';
+  const rt = RT; let h = null, txt = '';
   mic.onclick = () => {
     if (h) { try { h.stop(); } catch (e) {} return; }
     txt = '';
@@ -1623,7 +1628,7 @@ function bindMic(mic, out, onText) {
       h = App().listen({
         onPartial: t => { out.textContent = '… ' + ((t && t.text) || t || ''); },
         onFinal: t => { txt = (txt + ' ' + ((t && t.text) || t || '')).trim(); },
-        onEnd: () => { h = null; mic.classList.remove('on'); if (!txt) { out.textContent = 'I didn’t catch that. Tap and try again.'; return; } const m = onText(txt); if (m !== '') out.textContent = `Heard “${txt}”. ${m || ''}`; }
+        onEnd: why => { h = null; mic.classList.remove('on'); if (rt && rt.closed) return; if (why === 'cancelled') { out.textContent = ''; return; } if (!txt) { out.textContent = 'I didn’t catch that. Tap and try again.'; return; } const m = onText(txt); if (m !== '') out.textContent = `Heard “${txt}”. ${m || ''}`; }
       });
     } catch (e) { h = null; }
     if (h) mic.classList.add('on'); else out.textContent = 'The mic isn’t available here. Say it aloud instead.';
@@ -2165,5 +2170,5 @@ Games.resetDays = () => {
 };
 Games.saveDay = saveDay;
 /* internals exposed for testing */
-Games._t = { ownPic, soundKey, pronTip, clean, graphemes, sentenceOf, sayScore, plan, Q, reviewItems, syllables, lessonFor, fuzzyOk, normRo, lineScene, weekHtml, sceneShowsWord, sceneKey, fits, dayState, saveDay, scriptedMission, nearWord, NEAR, PRAISE_K, cultureFact, distractors, timeMoved };
+Games._t = { STEPS, ownPic, soundKey, pronTip, clean, graphemes, sentenceOf, sayScore, plan, Q, reviewItems, syllables, lessonFor, fuzzyOk, normRo, lineScene, weekHtml, sceneShowsWord, sceneKey, fits, dayState, saveDay, scriptedMission, nearWord, NEAR, PRAISE_K, cultureFact, distractors, timeMoved };
 })();

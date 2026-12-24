@@ -8,6 +8,17 @@ Each version is a git tag (`v0.x.y`). Newest first.
   The offline suite now accepts `CHROMIUM_EXECUTABLE_PATH` to run on a selected system Chromium when the managed browser is unavailable.
   Set `OFFLINE_FONTS=1` to use CSS fallbacks and skip web typography coverage.
 
+## v0.6.0 — 2026-12-24 (five-judge review fixes)
+
+- Mic: one recognizer at a time; it stops when the app speaks, a screen closes or the tab changes; every mic button hides when the microphone is blocked.
+- Prices: day 9 bargains from 25 with offers of 15 and 20; day 14 uses 30. The day 12 note on "tirish" is reworded.
+- Spelling: duiTa, tinTa; hou (you become); gæn (knowledge). Bangladesh and Kolkata word pairs are labelled.
+- Day 1: the Taka/tilde tip moves to day 2; the Didi tab opens on Today's customer until the first lesson is done.
+- Didi tab: "Shadowing" is now "Repeat after Didi"; Boss test opens on day 7; the day chip uses the Today screen's step names.
+- Settings: version, releases link and "Copy Didi prompt"; plainer note on how to reach live Didi.
+- Art: stall pictures fill their frame; the sky cycle takes 36 s, not 5 s; one stray calendar outline removed; readable picture fallback.
+- Tests: new `v06` group.
+
 ## v0.5.0 — 2026-12-24 (review run 10)
 
 Ratings before: UX 8/10, learning 7.5/10, interface 9/10. After: UX 9/10, learning 8.5/10, interface 9/10.

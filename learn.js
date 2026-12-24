@@ -20,7 +20,7 @@ function speak(bn, opts = {}) {
   return `<button type="button" class="lm-say${opts.slow ? ' lm-say-slow' : ''}" data-lm-say="${esc(bn)}"${opts.slow ? ' data-lm-slow="1"' : ''} aria-label="${esc(label)}" title="${esc(label)}">${opts.slow ? ICON.slow : ICON.speaker}</button>`;
 }
 /* curated romanization for the speaker button (shown when the device has no Bangla voice): first alternate, no blanks */
-const roC = ro => String(ro || '').split(' / ')[0].replace(/\.\.\./g, '').trim();
+const roC = ro => String(ro || '').split(' / ')[0].replace(/\s*\((?:BD|Kolkata)\)/g, '').replace(/\.\.\./g, '').trim();
 const pair = (bn, ro) => `<span class="lm-sp">${speak(bn, {ro: roC(ro)})}${speak(bn, {slow: true, ro: roC(ro)})}</span>`;
 /* text to speak: take the first alternate, drop "..." blanks and digit prefixes */
 const clean = bn => String(bn || '').split(' / ')[0].replace(/\(.*?\)/g, '').replace(/\.\.\./g, '').replace(/^[০-৯\s]+/, '').trim();
@@ -83,7 +83,7 @@ const SCRIPT = [
       ['ন্দ', 'nd', '', 'পছন্দ', 'pochhondo', 'liking'], ['ম্প', 'mp', '', 'সম্পর্ক', 'shomporko', 'relationship'],
       ['চ্ছ', 'chchh', '', 'আচ্ছা', 'achchha', 'OK, I see'], ['ন্ন', 'nn', '', 'রান্না', 'ranna', 'cooking'], ['ল্ল', 'll', '', 'চল্লিশ', 'chollish', 'forty'],
       ['ব্য', 'bae (ya-phola)', '', 'ব্যস্ত', 'baesto', 'busy'], ['প্র', 'pr (ro-phola)', '', 'প্রতিদিন', 'protidin', 'every day'],
-      ['র্য', 'rj (ref on top)', '', 'সূর্য', 'shurjo', 'sun'], ['ক্ষ', 'kkh', '', 'শিক্ষক', 'shikkhok', 'teacher'], ['জ্ঞ', 'gg', '', 'জ্ঞান', 'gan', 'knowledge']]}
+      ['র্য', 'rj (ref on top)', '', 'সূর্য', 'shurjo', 'sun'], ['ক্ষ', 'kkh', '', 'শিক্ষক', 'shikkhok', 'teacher'], ['জ্ঞ', 'gg', '', 'জ্ঞান', 'gæn', 'knowledge']]}
 ];
 
 const ROMAN = [
@@ -643,7 +643,7 @@ R.verbs = (el, st) => {
 
 R.numbers = (el, st) => {
   st.n = st.n || 50;
-  el.innerHTML = `<div class="lm-head"><h2>Numbers 1 to 100</h2><p>Every number up to 100 has its own word, and many are irregular. Learn 1 to 20 and the tens first (shaded), then pick up the rest from prices and times. Counting things adds -Ta: ekTa, duiTo, tinTe.</p></div>
+  el.innerHTML = `<div class="lm-head"><h2>Numbers 1 to 100</h2><p>Every number up to 100 has its own word, and many are irregular. Learn 1 to 20 and the tens first (shaded), then pick up the rest from prices and times. Counting things adds -Ta: ekTa, duiTa, tinTa.</p></div>
   <div class="lm-card lm-price"><div><h3>Price builder</h3><p>Pick a price and hear how the tea-stall owner says it.</p>
     <input type="range" min="1" max="100" value="${st.n}" id="lm-pr" aria-label="Price in taka">
     <div class="lm-steps"><button type="button" data-d="-10">−10</button><button type="button" data-d="-1">−1</button><button type="button" data-d="1">+1</button><button type="button" data-d="10">+10</button></div></div>

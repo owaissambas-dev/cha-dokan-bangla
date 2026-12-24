@@ -260,6 +260,7 @@ function stopAll() {
   try { const V = clips(); if (V && V.stop) V.stop(); } catch (e) {}
   try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch (e) {}
   try { if (ttsCap && ttsCap.stop) ttsCap.stop(); } catch (e) {}
+  stopListen(); // the mic never hears the app's own voice, and never outlives its screen
 }
 /* stop every sound now (tab change, games.js leaving a screen): cancels a clip that hasn't started yet as well */
 function stopAudio() { sayToken++; stopAll(); }
@@ -380,21 +381,53 @@ document.addEventListener('click', e => {
 });
 
 /* ---------- dictation ---------- */
-let D = null, curListen = null;
+let D = null;
+/* the one recognizer that is running now, whichever engine it uses: a new one always stops the old one first */
+let activeMic = null;
+/* one listening session: words and the end reach the caller's handlers until it ends, and nothing reaches them after */
+function micSession(handlers) {
+  const s = {
+    over: false, stop() {}, cancel() {},
+    send(kind, text) { if (!s.over && handlers[kind]) handlers[kind](text); },
+    end(why) {
+      if (s.over) return;
+      s.over = true; if (activeMic === s) activeMic = null;
+      if (handlers.onEnd) handlers.onEnd(why);
+    }
+  };
+  return s;
+}
+/* drop the running recognizer at once; its handlers get onEnd('cancelled'), which means "reset the button, use nothing" */
+function stopListen() {
+  const s = activeMic; if (!s) return;
+  activeMic = null;
+  try { s.end('cancelled'); } catch (e) { console.error(e); }
+  s.cancel();
+}
+/* every mic button in the app follows App.canListen */
+function micButtons(on) {
+  App.canListen = on;
+  $$('.a-mic,.g-mic,.g-shmic').forEach(b => { b.hidden = !on; });
+  document.dispatchEvent(new CustomEvent('app:listen'));
+}
 let bnDictation = (() => { try { return localStorage.getItem('cd-bndict') === '0' ? false : null; } catch (e) { return null; } })();
 const App = window.App = window.App || {};
 App.canListen = false;
 use('dictation').then(d => {
   if (!d) { enableWebSpeech(); return; }
   D = d; clearTimeout(srTimer);
-  App.canListen = true;
   try {
-    d.onPartial(x => { if (curListen && curListen.onPartial) curListen.onPartial(x.text || ''); });
-    d.onFinal(x => { if (curListen && curListen.onFinal) curListen.onFinal(x.text || ''); });
-    d.onState(x => { if (x && x.state === 'idle' && curListen) { const c = curListen; curListen = null; c.onEnd && c.onEnd(x.reason); } });
+    // the platform has one stream for the whole page: late words of a session that was replaced must not reach the new one
+    const cur = () => (activeMic && activeMic.dictation && activeMic.live ? activeMic : null);
+    d.onPartial(x => { const s = cur(); if (s) s.send('onPartial', x.text || ''); });
+    d.onFinal(x => { const s = cur(); if (s) s.send('onFinal', x.text || ''); });
+    d.onState(x => {
+      if (!x) return;
+      if ((x.state === 'starting' || x.state === 'listening') && activeMic && activeMic.dictation) activeMic.live = true;
+      else if (x.state === 'idle') { const s = cur(); if (s) s.end(x.reason); }
+    });
   } catch (e) {}
-  $$('.a-round.mic').forEach(b => b.hidden = false);
-  document.dispatchEvent(new CustomEvent('app:listen'));
+  micButtons(true);
 });
 /* Web Speech recognition fallback (Chrome, Edge, Safari) when Claude dictation isn't offered: bn-BD first, then bn-IN */
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
@@ -402,53 +435,58 @@ let srLang = (() => { try { return localStorage.getItem('cd-srlang') || 'bn-BD';
 let srTimer = null;
 function enableWebSpeech() {
   if (D || !SR || App.canListen) return;
-  App.canListen = true;
-  $$('.a-round.mic').forEach(b => b.hidden = false);
-  document.dispatchEvent(new CustomEvent('app:listen'));
+  micButtons(true);
 }
 // wait a moment for Claude dictation; outside claude.ai fall back to the browser's own recognition
 srTimer = setTimeout(enableWebSpeech, 1200);
-function listenWeb(handlers) {
+function listenWeb(s) {
   let rec;
-  try { rec = new SR(); } catch (e) { return null; }
+  try { rec = new SR(); } catch (e) { return false; }
   rec.lang = srLang; rec.interimResults = true; rec.continuous = true; rec.maxAlternatives = 1;
-  let ended = false, errCode = '';
-  const end = why => { if (ended) return; ended = true; if (curListen === handlers) curListen = null; handlers.onEnd && handlers.onEnd(why); };
+  let errCode = '';
   rec.onresult = ev => {
     let interim = '';
     for (let i = ev.resultIndex; i < ev.results.length; i++) {
       const r = ev.results[i], txt = (r[0] && r[0].transcript) || '';
-      if (r.isFinal) handlers.onFinal && handlers.onFinal(txt); else interim += txt;
+      if (r.isFinal) s.send('onFinal', txt); else interim += txt;
     }
-    if (interim && handlers.onPartial) handlers.onPartial(interim);
+    if (interim) s.send('onPartial', interim);
   };
   rec.onerror = ev => {
+    if (s.over) return;
     errCode = ev && ev.error || 'error';
-    if (errCode === 'language-not-supported' && srLang !== 'bn-IN') { srLang = 'bn-IN'; try { localStorage.setItem('cd-srlang', srLang); } catch (e) {} toast('Bangla (Bangladesh) listening isn\u2019t offered here; switched to Bangla (India). Tap the mic again.'); }
-    else if (errCode === 'not-allowed' || errCode === 'service-not-allowed') { App.canListen = false; $$('.a-round.mic').forEach(b => b.hidden = true); document.dispatchEvent(new CustomEvent('app:listen')); toast('Microphone is blocked here. You can keep typing.'); }
+    if (errCode === 'language-not-supported' && srLang !== 'bn-IN') { srLang = 'bn-IN'; try { localStorage.setItem('cd-srlang', srLang); } catch (e) {} toast('Bangla (Bangladesh) listening isn\u2019t offered here; switched to Bangla (India). Tap the activeMic again.'); }
+    else if (errCode === 'not-allowed' || errCode === 'service-not-allowed') { micButtons(false); toast('Microphone is blocked here. You can keep typing.'); }
     else if (errCode === 'network') toast('Listening needs an internet connection. You can type instead.');
   };
-  rec.onend = () => end(errCode || 'done');
-  try { rec.start(); } catch (e) { curListen = null; return null; }
-  return { stop() { try { rec.stop(); } catch (e) {} } };
+  rec.onend = () => s.end(errCode || 'done');
+  s.stop = () => { try { rec.stop(); } catch (e) {} };
+  s.cancel = () => { try { rec.abort(); } catch (e) { s.stop(); } };
+  try { rec.start(); } catch (e) { return false; }
+  return true;
+}
+function listenDictation(s) {
+  s.dictation = true;
+  s.stop = s.cancel = () => { try { return Promise.resolve(D && D.stop()).catch(() => {}); } catch (e) {} };
+  // ask for Bangla speech-to-text first, so "bhalo achhi" comes back as Bangla rather than English look-alikes
+  const useBn = bnDictation !== false;
+  let p;
+  try { p = useBn ? D.start({ language: 'bn' }) : D.start(); } catch (e) { return false; }
+  Promise.resolve(p).then(() => { s.live = true; }, err => {
+    const code = err && err.code;
+    if (useBn && (code === 'unavailable' || code === 'invalid_argument')) { bnDictation = false; try { localStorage.setItem('cd-bndict', '0'); } catch (e) {} toast('Bangla listening isn’t offered here yet. Tap the activeMic again: I’ll match the sounds of what you say.'); s.end('retry'); return; }
+    if (code === 'not_granted') { D = null; micButtons(false); toast('Microphone turned off. You can keep typing.'); }
+    else if (code === 'busy' && !s.over) toast('Wait for the audio to finish, then try again.');
+    s.end(code || 'error');
+  });
+  return true;
 }
 function listen(handlers = {}) {
   if (!D && !(SR && App.canListen)) return null;
-  if (curListen && curListen.onEnd) { try { curListen.onEnd('replaced'); } catch (e) {} }
-  curListen = handlers;
-  if (!D) return listenWeb(handlers);
-  let p;
-  // ask for Bangla speech-to-text first, so "bhalo achhi" comes back as Bangla rather than English look-alikes
-  const useBn = bnDictation !== false;
-  try { p = useBn ? D.start({ language: 'bn' }) : D.start(); } catch (e) { curListen = null; return null; }
-  Promise.resolve(p).catch(err => {
-    const c = curListen; curListen = null;
-    if (useBn && err && (err.code === 'unavailable' || err.code === 'invalid_argument')) { bnDictation = false; try { localStorage.setItem('cd-bndict', '0'); } catch (e) {} toast('Bangla listening isn’t offered here yet. Tap the mic again: I’ll match the sounds of what you say.'); c && c.onEnd && c.onEnd('retry'); return; }
-    if (err && err.code === 'not_granted') { App.canListen = false; D = null; $$('.a-round.mic').forEach(b => b.hidden = true); toast('Microphone turned off. You can keep typing.'); }
-    else if (err && err.code === 'busy') toast('Wait for the audio to finish, then try again.');
-    c && c.onEnd && c.onEnd(err && err.code || 'error');
-  });
-  return { stop() { try { return D && D.stop(); } catch (e) {} } };
+  stopListen();
+  const s = activeMic = micSession(handlers);
+  if (!(D ? listenDictation(s) : listenWeb(s))) { s.over = true; if (activeMic === s) activeMic = null; return null; }
+  return { stop: () => s.stop() };
 }
 
 /* ---------- toast / celebrate / dialog ---------- */
@@ -528,7 +566,8 @@ async function copyText(text) {
 
 /* ---------- header ---------- */
 let stepLabel = '';
-const STEP_ORDER = [['lesson', 'Lesson'], ['practice', 'Practice'], ['akkhor', 'Warm-up'], ['story', 'Story'], ['meet', 'Story'], ['serve', 'Story'], ['lamps', 'Review'], ['review', 'Review'], ['close', 'Close the stall']];
+// the day's steps, named as on the Today screen (STEPS in games.js)
+const STEP_ORDER = [['lesson', 'Lesson'], ['practice', 'Practice'], ['story', 'Meet today’s customer'], ['lamps', 'Light the lamps & close']];
 function nextStepName() {
   if (stepLabel) return stepLabel;
   if (P.episodesDone.length >= 30) return 'challenge complete';
@@ -1844,10 +1883,9 @@ function createChat(host, opts) {
   /* ---- offline Didi: the shared engine (App.offline) plays the conversation; this part only draws and speaks it ---- */
   function offNote() {
     // one compact line that opens for details, so the conversation keeps the room on small phones
-    const n = note('<details><summary><b>Offline practice</b><span class="a-muted"> · how it works</span></summary><p>' + (S.offWhy ? esc(S.offWhy) : 'Live chat needs Claude (open the app in claude.ai).') + ' Here, ' + esc(speakerId === 'didi' ? 'Didi' : NAMES[speakerId] || 'your partner') + ' understands the phrases you have learned so far and answers the questions you have learned to ask.</p><button type="button" class="a-btn small ghost">' + ICON.copy + '<span>Copy Didi prompt</span></button></details>');
+    const n = note('<details><summary><b>Offline practice</b><span class="a-muted"> · how it works</span></summary><p>' + (S.offWhy ? esc(S.offWhy) : 'This is a practice Didi built into the app. To chat with the live Didi, who can answer anything you say, open Cha Dokan on claude.ai while signed in.') + ' Here, ' + esc(speakerId === 'didi' ? 'Didi' : NAMES[speakerId] || 'your partner') + ' understands the phrases you have learned so far and answers the questions you have learned to ask.</p></details>');
     n.classList.add('a-offnote');
     if (S.offWhy) n.querySelector('details').open = true;
-    n.querySelector('button').onclick = () => copyText(buildPrompt(Object.assign({}, opts, { level: lvl() })));
   }
   /* speak every line of a reply in order, in the speaker's own voice (the fix in Didi's); a tap elsewhere stops the rest */
   async function speakAll(r, slow) {
@@ -1898,7 +1936,7 @@ function createChat(host, opts) {
     log.textContent = '';
     offlineTurn(null, false, null);
   }
-  /* say-after-me lines (Shadowing, and "Practise saying lines" after a conversation): today's phrases */
+  /* say-after-me lines (Repeat after Didi, and "Practise saying lines" after a conversation): today's phrases */
   function repLine(i) {
     const ep = opts.episode || (window.EPISODES || [])[reachedDay() - 1];
     let pool = ((ep && ep.items) || []).filter(it => it.bn && it.ro && !blankRo(it.ro));
@@ -2047,7 +2085,7 @@ function createChat(host, opts) {
     listening = listen({
       onPartial: t => { partial = t; heard.textContent = (said + ' ' + t).trim() || '…'; armSilence(); },
       onFinal: t => { said = (said + ' ' + t).trim(); partial = ''; heard.textContent = said; armSilence(); },
-      onEnd: () => { if (listening) finishTalk(); }
+      onEnd: why => { if (!listening) return; if (why === 'cancelled') cancelSend = true; finishTalk(); }
     });
     if (listening) {
       setTalk(true); heard.textContent = 'Listening…';
@@ -2124,12 +2162,21 @@ async function finishSession(chat, out) {
 }
 
 /* ---------- Didi tab ---------- */
-let didiChat = null, didiMode = 'free', didiScen = 'rickshaw';
+let didiChat = null, didiMode = '', didiPicked = false, didiScen = 'rickshaw';
+/* until the learner picks one: today's customer while the first lesson is still open, then free chat */
+function firstLessonDone() {
+  if (P.episodesDone.length) return true;
+  try { return !!Games.dayState((window.EPISODES || [])[0]).lesson; } catch (e) { return false; }
+}
+/* the Boss test opens with the first boss day (the end of week 1) */
+const bossDay = () => ((window.EPISODES || []).find(e => e.boss) || { day: 7 }).day;
+const bossOpen = () => reachedDay() >= bossDay();
 function mountDidi(el) {
+  if (!didiPicked) didiMode = firstLessonDone() ? 'free' : 'stall';
   el.innerHTML = `<div class="a-didi">
     <div class="a-didi-top"><div class="av">${avatarSvg('didi')}</div><div><h2>Didi</h2><p>Your neighbour and Bangla partner. Talk to her in Bangla: she says if she understood and fixes one thing at a time.<span class="a-more"> She keeps the conversation going. Tap any line to hear it.</span></p></div></div>
     <div class="a-modes" role="group" aria-label="Conversation type">
-      ${[['free', 'Free chat'], ['stall', 'Today\'s customer'], ['scenario', 'Scenarios'], ['boss', 'Boss test'], ['shadow', 'Shadowing']].map(([k, l]) => `<button type="button" class="a-chip" data-m="${k}" aria-pressed="${k === didiMode}">${l}</button>`).join('')}
+      ${[['free', 'Free chat'], ['stall', 'Today\'s customer'], ['scenario', 'Scenarios'], ['shadow', 'Repeat after Didi'], ['boss', 'Boss test']].map(([k, l]) => `<button type="button" class="a-chip" data-m="${k}">${l}</button>`).join('')}
     </div>
     <div class="a-sub" id="a-scen" hidden></div>
     <div class="a-goal" id="a-goal" hidden></div>
@@ -2137,7 +2184,7 @@ function mountDidi(el) {
     <div class="a-chatbar"><span class="a-muted" id="a-voicestat"></span><span style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="a-btn ghost small" id="a-restart">Start over</button><button type="button" class="a-btn small" id="a-finish">Finish &amp; save words</button><span class="a-muted a-finwhy" id="a-finwhy" hidden>Saving words needs live Didi.</span></span></div>
     <div id="a-sessout"></div>
   </div>`;
-  el.querySelector('.a-modes').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return; didiMode = b.dataset.m; openMode(el); });
+  el.querySelector('.a-modes').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b || b.getAttribute('aria-disabled') === 'true') return; didiMode = b.dataset.m; didiPicked = true; openMode(el); });
   el.querySelector('#a-scen').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (!b || b.getAttribute('aria-disabled') === 'true') return; didiScen = b.dataset.s; openMode(el); });
   el.querySelector('#a-finish').onclick = () => didiChat && finishSession(didiChat, el.querySelector('#a-sessout'));
   el.querySelector('#a-restart').onclick = () => {
@@ -2166,8 +2213,22 @@ function scenChips(el) {
   return Object.keys(SCEN).some(k => scenOpenDay(k) <= up);
 }
 const liveDidi = () => !didiOffline && !!(window.claude && typeof window.claude.use === 'function');
-function openMode(el) {
+function modeChips(el) {
+  const boss = el.querySelector('[data-m="boss"]'), shut = !bossOpen();
+  if (shut && didiMode === 'boss') didiMode = 'free'; // progress was reset
+  boss.classList.toggle('a-lock', shut);
+  boss.innerHTML = 'Boss test' + (shut ? `<span class="a-opens"> · Opens day ${bossDay()}</span>` : '');
+  if (shut) boss.setAttribute('aria-disabled', 'true'); else boss.removeAttribute('aria-disabled');
   $$('[data-m]', el).forEach(b => b.setAttribute('aria-pressed', b.dataset.m === didiMode));
+}
+/* coming back to the tab: open what the days since then have unlocked, and move the untouched default along */
+function refreshDidi(el) {
+  const talked = didiChat && didiChat.session.shown.some(x => x.role === 'user');
+  const want = firstLessonDone() ? 'free' : 'stall';
+  if (!didiPicked && !talked && want !== didiMode) { didiMode = want; openMode(el); } else modeChips(el);
+}
+function openMode(el) {
+  modeChips(el);
   el.querySelector('#a-scen').hidden = didiMode !== 'scenario';
   const anyScen = scenChips(el);
   const o = didiOpts();
@@ -2182,7 +2243,7 @@ function openMode(el) {
   if (o.mode === 'stall' && o.episode) gt = '<b>' + esc(NAMES[o.episode.customer] || 'Customer') + ' is at your stall.</b> Mission: ' + esc(liveDidi() ? o.episode.mission || '' : OFFLINE.mission(o.episode));
   else if (o.mode === 'scenario') gt = '<b>' + esc(SCEN[didiScen].label) + '.</b> Goal: ' + esc(SCEN[didiScen].goal);
   else if (o.mode === 'boss') gt = '<b>Boss test, Level ' + (currentLevel() + 1) + '.</b> ' + esc(liveDidi() ? bossGoal(currentLevel()) : 'Answer every question Didi has taught you so far, from hello to goodbye') + '. No English hints.';
-  else if (o.mode === 'shadow') gt = '<b>Shadowing.</b> Didi says a line; listen, then say it out loud' + (App.canListen ? ' with the mic' : ' (or type what you said)') + '. She tells you which word or sound to fix.';
+  else if (o.mode === 'shadow') gt = '<b>Repeat after Didi.</b> She says a line; listen, then say it out loud' + (App.canListen ? ' with the mic' : ' (or type what you said)') + '. She tells you which word or sound to fix.';
   g.innerHTML = gt; g.hidden = !gt; g.classList.remove('open');
   if (!g.dataset.tog) { g.dataset.tog = '1'; g.addEventListener('click', () => { if (g.closest('.a-talking')) g.classList.toggle('open'); }); }
   el.querySelector('#a-sessout').innerHTML = '';
@@ -2240,6 +2301,8 @@ function fillVoice(el) {
   if (cn) cn.textContent = (clipsOn() ? 'Recorded lines: men in the story speak with Pradeep, Didi and the women with Nabanita. Live replies: ' : '') + (genders.size > 1 ? 'Men in the story use a male voice (e.g. Pradeep), women a female one (e.g. Nabanita).' : 'Each character gets their own pitch and speed. With both a male and a female Bangla voice (Edge has Pradeep and Nabanita), men and women also sound different.');
   el.querySelector('#s-claude').textContent = ttsCap ? 'Claude\'s voice is available as a backup when the device has no Bangla voice.' : '';
 }
+/* keep APP_VERSION in step with the VERSION file (tools/test-offline.js checks it) */
+const APP_VERSION = '0.6.0', REVIEWED_BUILD = '1798109155-4b03', RELEASES_URL = 'https://github.com/owaissambas-dev/cha-dokan-bangla/releases';
 function renderSettings(el) {
   el.innerHTML = `<div class="a-set">
   <div class="a-card"><h3>Voice</h3>
@@ -2271,6 +2334,12 @@ function renderSettings(el) {
     <p class="a-muted" style="font-size:14px">Progress saves to your Claude account when available, and to this browser. Copy it to move it by hand.</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="a-btn small ghost" id="s-export">${ICON.copy} Copy progress</button><button type="button" class="a-btn small ghost" id="s-importbtn">Paste progress</button><button type="button" class="a-btn small pink" id="s-reset">Reset progress</button></div>
     <div id="s-imp" hidden><textarea id="s-imptext" placeholder="Paste copied progress here"></textarea><button type="button" class="a-btn small" id="s-import" style="margin-top:8px">Import</button></div>
+  </div>
+  <div class="a-card"><h3>About this app</h3>
+    <p id="s-version"><b>Cha Dokan, version ${APP_VERSION}</b><br><small class="a-muted">Includes the fixes from the review of build ${REVIEWED_BUILD}.</small></p>
+    <p><a href="${RELEASES_URL}" target="_blank" rel="noopener">See what changed in each release on GitHub</a> (opens in a new tab)</p>
+    <p class="a-muted" style="font-size:14px">You can also practise with Didi in any Claude chat: copy her instructions and paste them as your first message.</p>
+    <button type="button" class="a-btn small ghost" id="s-prompt">${ICON.copy} Copy Didi prompt</button>
   </div></div>`;
   settingsEls.push(el);
   fillVoice(el);
@@ -2297,6 +2366,7 @@ function renderSettings(el) {
   q('#s-auto').onchange = e => { P.settings.autoplay = e.target.checked; save(); };
   q('#s-script').onchange = e => { P.settings.script = e.target.checked; save(); settingsChanged(); };
   q('#s-multi').onchange = e => { P.settings.multi = e.target.checked; save(); document.dispatchEvent(new CustomEvent('app:progress')); };
+  q('#s-prompt').onclick = () => copyText(buildPrompt(didiMode ? didiOpts() : { mode: 'free' }));
   q('#s-export').onclick = () => copyText('CHADOKAN1:' + btoa(unescape(encodeURIComponent(JSON.stringify(P)))));
   q('#s-importbtn').onclick = () => { q('#s-imp').hidden = !q('#s-imp').hidden; };
   q('#s-import').onclick = () => {
@@ -2328,7 +2398,7 @@ function openSettings() {
 const mounted = {};
 function mountTab(tab) {
   const el = $('#view-' + tab); if (!el) return;
-  if (mounted[tab]) return;
+  if (mounted[tab]) { if (tab === 'didi' && el.querySelector('.a-modes')) refreshDidi(el); return; }
   mounted[tab] = true;
   try {
     if (tab === 'game') {
@@ -2369,7 +2439,7 @@ function refreshAll() {
 
 /* ---------- public API ---------- */
 Object.assign(App, {
-  esc, say, stopAll: stopAudio, speakerBtn, listen, soundHint, soundScore, lenientNote, toast, clearToasts, celebrate, go, dialog, confirm: confirmBox, copyText,
+  esc, say, stopAll: stopAudio, speakerBtn, listen, stopListen, soundHint, soundScore, lenientNote, toast, clearToasts, celebrate, go, dialog, confirm: confirmBox, copyText,
   names: NAMES, roles: ROLES, levels: LEVELS, icon: ICON,
   today: todayStr,
   items: () => ITEMS,

@@ -145,7 +145,7 @@ const E=[
 
 {day:9,brief:"say it's too expensive, offer a lower price, then agree to buy",level:2,boss:false,title:'Haggling with Babul',customer:'babul',time:'noon',theme:'shopping and bargaining',
  intro:'Babul is back at noon, this time selling. You need potatoes for your snacks, and he names a price that makes Shafiq laugh from next door.',
- mission:'Babul asks 30 Taka for a kilo of potatoes. Say it is too expensive, bargain him down to 20, and buy it.',
+ mission:'Babul asks 25 Taka for a kilo of potatoes. Say it is too expensive, bargain him down to 20, and buy it.',
  greeting:L('আলু লাগবে? একদম তাজা!','alu lagbe? ekdom taja!','Need potatoes? Totally fresh!'),
  items:[
   it('পেঁয়াজ আছে?','pẽyaj achhe?','Do you have onions?','shop',{ref:'p56'}),

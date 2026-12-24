@@ -425,6 +425,113 @@ async function v05(b) {
   await p.context().close();
 }
 
+/* a stand-in for the browser's speech recognition that records every start and stop */
+const fakeMic = () => {
+  window.__rec = [];
+  window.SpeechRecognition = window.webkitSpeechRecognition = class {
+    constructor() { this.on = false; window.__rec.push(this); }
+    start() { this.on = true; }
+    stop() { if (this.on) { this.on = false; setTimeout(() => this.onend && this.onend(), 20); } }
+    abort() { this.stop(); }
+    hear(t) { this.onresult && this.onresult({ resultIndex: 0, results: [Object.assign([{ transcript: t }], { isFinal: true })] }); }
+    fail(e) { this.onerror && this.onerror({ error: e }); this.stop(); }
+  };
+};
+async function v06(b) {
+  // the five-judge fixes (v0.6.0): one recognizer at a time, mic buttons, names, locks, settings, prices, labels
+  let p = await page(b, 1);
+  await p.context().addInitScript(fakeMic);
+  await p.reload(); await p.waitForFunction(() => window.App && App.offline && App.canListen);
+  const m = await p.evaluate(async () => {
+    const log = [], h = n => ({ onFinal: t => log.push(n + ':' + t), onEnd: w => log.push(n + ' end ' + w) });
+    const on = () => __rec.filter(r => r.on).length;
+    App.listen(h('a')); const first = __rec[__rec.length - 1];
+    App.listen(h('b')); const one = on(), second = __rec[__rec.length - 1];
+    first.hear('late'); second.hear('ami');
+    App.stopAll(); const none = on();
+    second.hear('late too'); await new Promise(r => setTimeout(r, 60));
+    App.listen(h('c')); App.say('চা'); const quiet = on();
+    return { one, none, quiet, log };
+  });
+  ok(m.one === 1 && m.none === 0 && m.quiet === 0, 'mic: a new recognizer stops the old one; stopping sound or speaking stops it too ' + JSON.stringify(m));
+  ok(m.log.join('|') === 'a end cancelled|b:ami|b end cancelled|c end cancelled', 'mic: late words go nowhere, each caller ends once (' + m.log.join('|') + ')');
+  // the Didi mic: what was heard so far is not sent when the mic is cut off by sound
+  await p.click('.a-mic'); await p.evaluate(() => { __rec[__rec.length - 1].hear('bhalo'); App.stopAll(); });
+  ok(!(await p.$('.a-mic.on')) && !/bhalo\n/.test(await chatText(p)), 'Didi mic: cut off by sound, button resets and nothing is sent');
+  await p.click('.a-mic'); await p.evaluate(() => __rec[__rec.length - 1].fail('not-allowed')); await p.waitForTimeout(60);
+  ok(await p.isHidden('.a-mic') && !(await p.evaluate(() => App.canListen)), 'mic blocked: the Didi mic button hides');
+  ok(!p.errs.length, 'v06 mic console errors ' + p.errs.join(' | '));
+  await p.context().close();
+  // a step's mic stops when the step closes, and its buttons hide when the mic is blocked
+  p = await page(b, 3, { hash: '#game' });
+  await p.context().addInitScript(fakeMic);
+  await p.evaluate(() => { const pr = JSON.parse(localStorage.getItem('chadokan.progress.v1')); EPISODES[0].items.forEach(it => { if (it.id) pr.items[it.id] = { n: 1, ok: 1, due: 0 }; }); localStorage.setItem('chadokan.progress.v1', JSON.stringify(pr)); });
+  await p.reload(); await p.waitForFunction(() => window.App && App.offline && App.canListen);
+  const openSay = async () => {
+    await p.click('[data-free="say"]');
+    for (let i = 0; i < 10 && !(await p.$('.g-panel .g-mic')); i++) { const c = await p.$('.g-foot:not([hidden]) .g-cont'); if (c) await c.click(); await p.waitForTimeout(300); }
+  };
+  await p.evaluate(() => { App.say = () => Promise.resolve(); });
+  await openSay(); await p.click('.g-panel .g-mic');
+  const during = await p.evaluate(() => { const r = __rec[__rec.length - 1]; r.hear('bhalo'); return r.on; });
+  await p.keyboard.press('Escape'); await p.waitForTimeout(100);
+  if (await p.$('.a-dlg')) { await p.waitForTimeout(350); await p.click('.a-dlg button:has-text("Leave")'); }
+  await p.waitForTimeout(700);
+  ok(during && !(await p.$('.g-panel')) && await p.evaluate(() => !__rec.some(r => r.on)), 'closing a step stops its mic');
+  await openSay(); await p.click('.g-panel .g-mic');
+  await p.evaluate(() => __rec[__rec.length - 1].fail('not-allowed')); await p.waitForTimeout(60);
+  ok(await p.isHidden('.g-panel .g-mic') && await p.isVisible('.g-panel .g-self'), 'mic blocked: the game mic hides, "Mark as said" stays');
+  ok(!p.errs.length, 'v06 step mic console errors ' + p.errs.join(' | '));
+  await p.context().close();
+  // Claude dictation: late words and the late "idle" of a replaced session never reach the new one
+  p = await page(b, 1);
+  await p.context().addInitScript(() => {
+    const L = {}; window.__d = { L, active: 0, starts: 0 };
+    const d = { onPartial: f => { L.p = f; }, onFinal: f => { L.f = f; }, onState: f => { L.s = f; },
+      start: () => { __d.starts++; return Promise.resolve(__d.closing).then(() => { __d.active++; L.s({ state: 'starting' }); L.s({ state: 'listening' }); }); },
+      stop: () => { __d.closing = new Promise(r => setTimeout(() => { L.f({ text: 'old words' }); __d.active--; L.s({ state: 'idle', reason: 'stopped' }); r(); }, 30)); return __d.closing; } };
+    window.claude = { use: async n => n === 'dictation' ? d : null };
+  });
+  await p.reload(); await p.waitForFunction(() => window.App && App.offline && App.canListen);
+  const dl = await p.evaluate(async () => {
+    const log = [], h = n => ({ onFinal: t => log.push(n + ':' + t), onEnd: w => log.push(n + ' end ' + w) }), nap = ms => new Promise(r => setTimeout(r, ms));
+    App.listen(h('a')); await nap(20); const s = App.listen(h('b')); await nap(80); __d.L.f({ text: 'cha' }); await s.stop(); await nap(20);
+    return { log: log.join('|'), active: __d.active };
+  });
+  ok(dl.log === 'a end cancelled|b:cha|b:old words|b end stopped' && dl.active === 0, 'Claude dictation: sessions never mix ' + JSON.stringify(dl));
+  ok(!p.errs.length, 'v06 dictation console errors ' + p.errs.join(' | '));
+  await p.context().close();
+  // the Didi tab before and after the first lesson; the day chip uses the Today screen's step names
+  p = await page(b, 1, { state: { lesson: false } });
+  const mode = () => p.$eval('[data-m][aria-pressed="true"]', x => x.dataset.m);
+  ok(await mode() === 'stall', 'Didi tab opens on Today\'s customer before the first lesson is done');
+  await p.click('#tab-game');
+  await p.evaluate(() => { const st = Games.dayState(EPISODES[0]); st.lesson = true; Games.saveDay(EPISODES[0], st); });
+  await p.click('#tab-didi');
+  ok(await mode() === 'free', 'Didi tab moves on to Free chat after it');
+  ok(!/Shadowing|Copy Didi prompt|Live chat needs/.test(await p.innerText('#view-didi')) && /Repeat after Didi/.test(await p.innerText('.a-modes')), 'Didi tab: plain names, no prompt button');
+  const chip = [];
+  for (const st of [{}, { lesson: true }, { lesson: true, practice: true }, { lesson: true, practice: true, story: true, served: true }]) chip.push(await p.evaluate(st => { Games.saveDay(EPISODES[0], st); document.dispatchEvent(new CustomEvent('app:progress')); return document.querySelector('#a-daychip').textContent.replace(/^Day 1 · /, ''); }, st));
+  const steps = await p.evaluate(() => Games._t.STEPS.map(s => s[1]));
+  ok(chip.join('|') === steps.join('|'), 'day chip = step names (' + chip.join(' | ') + ')');
+  ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the long step names fit the header');
+  // Settings
+  await p.evaluate(() => App.openSettings());
+  const set = await p.innerText('#a-setbody'), ver = require('fs').readFileSync(require('path').join(__dirname, '..', 'VERSION'), 'utf8').trim();
+  ok(set.includes('version ' + ver) && set.includes('Copy Didi prompt') && await p.$('#a-setbody a[href$="/releases"]'), 'Settings: version ' + ver + ', releases link, Copy Didi prompt');
+  // content: prices, labels, spellings
+  const c = await p.evaluate(() => {
+    const lines = d => LESSONS.find(l => l.day === d).cards.find(x => x.type === 'dialogue').lines, w = id => WORDS.find(x => x.id === id);
+    return { d9: lines(9).map(x => x.ro).join(' '), d14: lines(14).map(x => x.ro).join(' '), clips: [...lines(9), ...lines(14)].filter(x => !Voice.has(x.bn)).map(x => x.ro),
+      tip: LESSONS.filter(l => l.cards.some(x => /Capital T and D/.test(x.title || ''))).map(l => l.day).join(),
+      ro: ['food11', 'food14', 'food15', 'people14', 'people15'].map(i => w(i).ro), game: Games._t.clean(w('food11')).ro, v2: w('v2').tumi };
+  });
+  ok(/põchish Taka.*ponero Taka.*bish/.test(c.d9) && /trish\?.*trish\./.test(c.d14) && !/põytrish/.test(c.d14) && !c.clips.length, 'day 9 and 14 prices, every line recorded ' + JSON.stringify(c));
+  ok(c.tip === '2' && c.ro.every(r => /\(BD\) \/ .+ \(Kolkata\)$/.test(r)) && c.game === 'pani' && c.v2 === 'hou', 'tip on day 2; dialect labels shown in lists, not in games');
+  ok(!p.errs.length, 'v06 console errors ' + p.errs.join(' | '));
+  await p.context().close();
+}
+
 async function polish(b) {
   let t;
   // day 1 serve: a part answer ("bhalo") stays in the transcript; "abar bolben?" replays without counting wrong
@@ -500,10 +607,16 @@ async function polish(b) {
   const ord = await p.$$eval('#a-scen [data-s]', bs => bs.map(x => +((x.textContent.match(/Opens day (\d+)/) || [])[1] || 0)));
   ok(ord.every((d, i) => !i || d >= ord[i - 1]), 'scenarios listed in day order ' + ord.join(','));
   ok(await p.isHidden('#a-finwhy') && await p.isHidden('#a-voicestat'), 'offline: no "needs live Didi" / voice notes in the footer');
+  ok(await p.getAttribute('[data-m="boss"]', 'aria-disabled') === 'true' && /Opens day 7/.test(await p.innerText('[data-m="boss"]')), 'day1 boss: locked, says when it opens');
+  await p.click('[data-m="boss"]', { force: true });
+  ok(await p.getAttribute('[data-m="boss"]', 'aria-pressed') === 'false', 'day1 boss: tapping the locked chip does nothing');
+  ok(!p.errs.length, 'scenario console errors ' + p.errs.join(' | '));
+  await p.context().close();
+  p = await page(b, 8);
   await p.click('[data-m="boss"]');
   t = await p.innerText('#a-goal');
   const bt = await chatText(p);
-  ok(!/name/i.test(t) && !/Tap Hint/.test(bt), 'day1 boss: nothing untaught, no "Tap Hint" (' + t + ')');
+  ok(/Boss test/.test(t) && bt.length > 20 && !/Tap Hint/.test(bt), 'day8 boss: open, no "Tap Hint" (' + t + ')');
   ok(!p.errs.length, 'scenario/boss console errors ' + p.errs.join(' | '));
   await p.context().close();
 
@@ -524,7 +637,7 @@ async function polish(b) {
   const b = await chromium.launch(executablePath ? { executablePath } : undefined);
   try {
     // all groups by default; ONLY=sweep,v04 runs some of them, so they can run side by side
-    const groups = { sweep, v04, v05, polish, didiChat, serveLight: x => serveStep(x, false), serveDark: x => serveStep(x, true), misc, contrastLight: x => contrast(x, false), contrastDark: x => contrast(x, true) };
+    const groups = { sweep, v04, v05, v06, polish, didiChat, serveLight: x => serveStep(x, false), serveDark: x => serveStep(x, true), misc, contrastLight: x => contrast(x, false), contrastDark: x => contrast(x, true) };
     const only = process.env.ONLY ? process.env.ONLY.split(',') : Object.keys(groups);
     for (const k of only) { if (!groups[k]) throw new Error('unknown test group ' + k); await groups[k](b); }
   } catch (e) { fails++; console.log('ERROR', e.stack || e); }

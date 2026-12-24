@@ -386,7 +386,7 @@ function stall(o){
     const fig=shadow(0,0,24,4)+personSafe(cust,{x:0,y:0,s:sc,mood,cls:stt==='happy'?'ar-breathe':(stt==='idle'?'ar-breathe':'ar-bob')});
     s+=g(fig,'translate(166,238)',wrapCls);
   }
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 250" class="ar-svg ar-stall" role="img" aria-label="Tea stall in a Dhaka lane">${s}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 250" preserveAspectRatio="xMidYMid slice" class="ar-svg ar-stall" role="img" aria-label="Tea stall in a Dhaka lane">${s}</svg>`;
 }
 
 /* =====================================================================
@@ -405,7 +405,7 @@ const tagT=(x,y,val,w,col=Q.marigoldLight)=>g(p('M-28,-11 H8 L18,0 L8,11 H-28 Z'
 const plateT=(x,y,k,w,food=true)=>g(e(0,0,30,8,Q.paperLight,w)+e(0,-1,22,5,'none',1.2,`stroke="${Q.whiteDeep}"`)+(food?p('M-18,-3 Q-14,-16 0,-17 Q14,-16 18,-3 Q0,1 -18,-3 Z',Q.white,w)+ps('M-8,-9 l2,-1 M2,-12 l2,1 M7,-7 l2,-1 M-3,-6 l2,0',Q.creamDeep,1.2):''),`translate(${x},${y}) scale(${k})`);
 const bowlT=(x,y,k,w,f=Q.marigold)=>g(p('M-15,-6 Q-14,8 0,9 Q14,8 15,-6 Z',Q.paperLight,w)+e(0,-6,15,4,f,w*.9)+ps('M-11,2 Q0,6 11,2',Q.denim,1.2),`translate(${x},${y}) scale(${k})`);
 const houseT=(x,y,k,w,lit)=>g(r(-26,-34,52,34,Q.brickLight,1,w)+p('M-32,-32 L0,-56 L32,-32 Z',Q.brick,w)+pn('M0,-56 L32,-32 L14,-32 Z',Q.brickDeep)+p('M-32,-32 L0,-56 L32,-32 Z','none',w)+r(-18,-26,12,12,lit?Q.marigoldLight:Q.skyLight,1,w*.8)+r(6,-24,12,24,Q.green,1,w*.8)+cn(9,-12,1.4,INK),`translate(${x},${y}) scale(${k})`);
-const calT=(x,y,k,w,mark,col=Q.green)=>{let s=r(-26,-24,52,48,Q.paperLight,4,w)+rn(-26,-24,52,12,col,4)+rn(-26,-16,52,4,col)+r(-26,-24,52,48,'none',4,w)+ps('M-14,-28 v8 M14,-28 v8',INK,w);
+const calT=(x,y,k,w,mark,col=Q.green)=>{let s=rn(-26,-24,52,48,Q.paperLight,4)+rn(-26,-24,52,12,col,4)+rn(-26,-16,52,4,col)+r(-26,-24,52,48,'none',4,w)+ps('M-14,-28 v8 M14,-28 v8',INK,w);
   for(let i=0;i<12;i++){const cx=-18+(i%4)*12,cy=-3+Math.floor(i/4)*9;s+=rn(cx-3,cy-2.5,6,5,i===mark?Q.rose:Q.paperDeep,1);}
   if(mark!=null&&mark>=0){const cx=-18+(mark%4)*12,cy=-3+Math.floor(mark/4)*9;s+=c(cx,cy,6,'none',w*.7,`stroke="${Q.rose}"`);}
   return g(s,`translate(${x},${y}) scale(${k})`);};
@@ -450,7 +450,7 @@ const TOPIC={
   like:w=>heartT(-40,-70,2.2,w)+mangoT(20,-26,1.6,w)+cupT(66,-4,1.2,w/1.2),
   review:w=>listT(-30,-46,1.05,w)+checkT(40,-84,1.2,w)+marigoldT(54,-26,12,w),
   price:w=>cupT(-50,-4,1.3,w/1.3)+cupT(-8,-4,1.3,w/1.3)+noteT(54,-18,'10 Tk',w)+g(tagT(0,0,'dam?',w/1.2),'translate(40,-72) scale(1.2)'),
-  bargain:w=>basketT(-30,-14,1.4,w)+g(tagT(0,0,'30',w/1.2)+ps('M-22,-1 L2,1',Q.rose,3),'translate(40,-88) scale(1.2)')+g(tagT(0,0,'25',w/1.2,Q.leafLight),'translate(46,-52) scale(1.2)'),
+  bargain:w=>basketT(-30,-14,1.4,w)+g(tagT(0,0,'25',w/1.2)+ps('M-22,-1 L2,1',Q.rose,3),'translate(40,-88) scale(1.2)')+g(tagT(0,0,'20',w/1.2,Q.leafLight),'translate(46,-52) scale(1.2)'),
   count10:w=>[6,7,8,9,10].map((n,i)=>plaque(-64+i*32,-70+(i%2)*6,String(n),[Q.green,Q.marigold,Q.rose,Q.skyDeep,Q.leaf][i],w)).join('')+jar(-20,0,1.3,Q.rose,Q.marigold)+jar(20,0,1.3,Q.green,Q.brickLight),
   hungry:w=>plateT(-36,-8,1.2,w/1.2,false)+g(p('M-14,-30 L-11,20 L11,20 L14,-30',Q.skyLight,w,'fill-opacity=".8"')+pn('M-12.6,-10 L-10.6,19 L10.6,19 L12.6,-10 Z',Q.sky)+p('M-14,-30 L-11,20 L11,20 L14,-30','none',w),'translate(34,-22) scale(.9)')+g(tx(0,0,'z',22,Q.denim)+tx(14,-16,'z',16,Q.denim),'translate(70,-70)'),
   lunch:w=>plateT(-30,-8,1.5,w/1.5)+bowlT(36,-10,1.2,w/1.2)+g(r(-12,0,24,34,Q.paperLight,2,w*.9)+ps('M-7,8 H7 M-7,15 H5 M-7,22 H7',Q.creamDeep,1.8),'translate(66,-84)'),
@@ -544,7 +544,7 @@ const THUMB_FIT={rickshaw:[.56,-2,0],market:[.6,0,0],around:[.6,0,0],lunch:[.58,
 const THUMB_OVR={hello:w=>bubbleT(0,-56,64,30,tx(0,5,'salam',15,INK),w)+cupT(0,-2,1.3,w/1.3),tea:w=>cupT(0,-6,2,w/2)+steamT(0,-48,1.3,w),
   price:w=>cupT(-28,-4,1.4,w/1.4)+noteT(28,-16,'10 Tk',w),phone:w=>phoneT(0,-44,1.7,w/1.7)+[1].map(i=>ps(`M${26},-58 Q${36},-44 ${26},-30 M${-26},-58 Q${-36},-44 ${-26},-30`,Q.green,2.6)).join(''),
   encourage:w=>harmT(0,-12,1.5,w)+noteMus(-30,-66,1.2,Q.rose)+noteMus(18,-80,1.2,Q.green),count5:w=>[1,2,3].map((n,i)=>plaque(-36+i*36,-30+(i%2)*6,String(n),[Q.green,Q.marigold,Q.rose][i],w)).join(''),
-  count10:w=>[8,9,10].map((n,i)=>plaque(-36+i*36,-30+(i%2)*6,String(n),[Q.green,Q.marigold,Q.rose][i],w)).join(''),bargain:w=>basketT(-20,-14,1.4,w)+g(tagT(0,0,'25',w/1.2,Q.leafLight),'translate(30,-62) scale(1.2)'),
+  count10:w=>[8,9,10].map((n,i)=>plaque(-36+i*36,-30+(i%2)*6,String(n),[Q.green,Q.marigold,Q.rose][i],w)).join(''),bargain:w=>basketT(-20,-14,1.4,w)+g(tagT(0,0,'20',w/1.2,Q.leafLight),'translate(30,-62) scale(1.2)'),
   why:w=>bulbT(-18,-40,2,w/2)+qmarkT(34,-36,46,Q.rose),convo:w=>bubbleT(-22,-70,56,30,tx(0,5,'. . .',14,INK),w)+bubbleT(22,-26,56,30,tx(0,5,'. . .',14,Q.green),w,Q.greenLight,'r'),
   around:w=>mapT(0,-42,1.4,w/1.4),story:w=>bubbleT(0,-60,70,46,g(skyBody('night',0,0,9),'translate(-14,0)')+g(cn(0,0,7,Q.marigold),'translate(16,0)'),w),hungry:w=>plateT(-26,-8,1.2,w/1.2,false)+g(p('M-14,-30 L-11,20 L11,20 L14,-30',Q.skyLight,w,'fill-opacity=".8"')+pn('M-12.6,-10 L-10.6,19 L10.6,19 L12.6,-10 Z',Q.sky)+p('M-14,-30 L-11,20 L11,20 L14,-30','none',w),'translate(30,-22) scale(.9)'),
   time:w=>clockT(0,-44,36,w),unwell:w=>crossBoxT(0,0,1.7,w/1.7),ownstory:w=>bookT(0,-20,1.6,w/1.6,Q.rose),need:w=>leafT(0,-12,1.1,w)+fishT(0,-20,1.4,w),festival:w=>lanternT(-36,-44,1.4,w)+lanternT(36,-44,1.4,w)+garlandSwag(-50,-80,50,-80,8,12)+sweetboxT(0,-14,1.4,w),
@@ -583,7 +583,7 @@ function lessonThumb(day){
 function lane(time,opts){try{SW=2;return laneLayer(200,140,time,Object.assign({ground:112},opts||{}));}catch(e){return '';}}
 function flowerStallSafe(x,y,s,o){try{SW=2;return flowerStall(x,y,s,o);}catch(e){return '';}}
 
-A.stall=function(o){try{return stall(o);}catch(err){try{if(typeof console!=='undefined')console.warn('Art.stall (world) failed',err);}catch(e){}return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 250" class="ar-svg ar-stall" role="img" aria-label="Tea stall in a Dhaka lane"><rect width="400" height="250" fill="${Q.cream}"/></svg>`;}};
+A.stall=function(o){try{return stall(o);}catch(err){try{if(typeof console!=='undefined')console.warn('Art.stall (world) failed',err);}catch(e){}return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 250" preserveAspectRatio="xMidYMid slice" class="ar-svg ar-stall" role="img" aria-label="Tea stall in a Dhaka lane"><rect width="400" height="250" fill="${Q.cream}"/></svg>`;}};
 A.lessonCard=lessonCard;
 A.lessonThumb=lessonThumb;
 if(A.kit){A.kit.lane=lane;A.kit.flowerStall=flowerStallSafe;A.kit.mixColor=mix;A.kit.skyTimes=SKYT;}
