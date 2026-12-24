@@ -532,7 +532,7 @@ Q.complete = async (stage, c) => {
   const opts = shuffle([{ bn: ans, ro: ansRo, ok: 1 }, ...dt]); const ci = opts.findIndex(o => o.ok);
   const tk = (t, i) => i === bi ? `<span class="g-tk"><span class="g-blank">____</span>${SCR() ? '<small>&nbsp;</small>' : ''}</span>` : `<span class="g-tk"><span>${esc(s.rt[i])}</span>${SCR() ? `<small class="g-bns">${esc(t)}</small>` : ''}</span>`;
   stage.innerHTML = `<div class="g-q"><p class="g-kind">${KIND.complete}</p><h2 class="g-prompt">Fill the gap</h2>
-    <div class="g-sent">${s.bt.map(tk).join('')}</div><p class="g-entr">${esc(s.en)}</p></div>`;
+    <div class="g-sent">${s.bt.map(tk).join('')}</div><p class="g-entr">${esc(shortEn(s.en))}</p></div>`;
   const ok = await mc(stage.firstChild, '', opts, ci, romOpt, true);
   const bl = stage.querySelector('.g-blank'); if (bl) { bl.textContent = s.rt[bi]; bl.classList.add('filled'); }
   const full = { bn: s.bn, ro: s.ro, en: s.en };
@@ -565,7 +565,7 @@ Q.build = async (stage, c) => {
   const bank = shuffle(parts.concat(extra));
   const fromAudio = Math.random() < .35;
   stage.innerHTML = `<div class="g-q"><p class="g-kind">${KIND.build}</p><h2 class="g-prompt">${fromAudio ? 'Build what you hear' : 'Build this in Bangla (romanized)'}</h2>
-    ${fromAudio ? `<div class="g-listen"><button type="button" class="g-bigsay" aria-label="Play again">${SPK}</button><button type="button" class="g-slowsay" aria-label="Play slowly">${SNAIL}</button></div>` : `<p class="g-entr" style="font-size:20px;color:var(--ink)">“${esc(s.en)}”</p>`}
+    ${fromAudio ? `<div class="g-listen"><button type="button" class="g-bigsay" aria-label="Play again">${SPK}</button><button type="button" class="g-slowsay" aria-label="Play slowly">${SNAIL}</button></div>` : `<p class="g-entr" style="font-size:20px;color:var(--ink)">“${esc(shortEn(s.en))}”</p>`}
     <div class="g-build" role="group" aria-label="Your sentence (tap a word to remove it)"></div>
     <div class="g-bank" role="group" aria-label="Word tiles">${bank.map(p => `<button type="button" class="g-tile" data-k="${p.k}">${esc(p.r || p.t)}${SCR() ? `<small class="g-bns">${esc(p.t)}</small>` : ''}</button>`).join('')}</div>
     <div class="g-row"><button type="button" class="a-btn g-check" disabled>Tap the words in order</button></div></div>`;
@@ -1393,7 +1393,7 @@ async function stepDone(rt, ep, k, html) {
 function navFoot(i, n, nextLabel) {
   return new Promise(res => {
     const f = RT.foot; f.className = 'g-foot'; f.hidden = false;
-    f.innerHTML = `<div class="g-fin"><button type="button" class="a-btn ghost g-back"${i === 0 ? ' disabled' : ''}>Back</button>${n > 8 ? `<div class="g-ldots g-lcount" aria-label="Card ${i + 1} of ${n}">${i + 1} / ${n}</div>` : `<div class="g-dots g-ldots" aria-label="Card ${i + 1} of ${n}">${Array.from({ length: n }, (_, k) => `<i class="${k <= i ? 'on' : ''}"></i>`).join('')}</div>`}<button type="button" class="a-btn g-cont">${esc(nextLabel || 'Next')}</button></div>`;
+    f.innerHTML = `<div class="g-fin"><button type="button" class="a-btn ghost g-back"${i === 0 ? ' disabled' : ''}>Back</button><div class="g-ldots g-lcount" aria-label="Card ${i + 1} of ${n}">${i + 1} / ${n}</div><button type="button" class="a-btn g-cont">${esc(nextLabel || 'Next')}</button></div>`;
     /* one move per footer: a double tap (or a held Enter) must not skip a card; the page's audio stops on the move */
     const born = Date.now(); let done = false;
     let last = born;
@@ -1440,7 +1440,13 @@ function lessonPages(lesson) {
     if (c.type === 'vocab') {
       const ids = (c.items || []).map(x => typeof x === 'string' ? x : x && x.id).filter(Boolean);
       const its = ids.map(itemById).filter(Boolean);
-      its.forEach((it, k) => pages.push({ type: 'word', it, k, n: its.length, last: k === its.length - 1, ids }));
+      // recall while it is fresh: a quick check half way (by ear) and after the last word (from English)
+      const mid = its.length >= 5 ? Math.ceil(its.length / 2) : 0;
+      its.forEach((it, k) => {
+        pages.push({ type: 'word', it, k, n: its.length, last: k === its.length - 1, ids });
+        if (k + 1 === mid) pages.push({ type: 'check', ask: 'ear', from: its.slice(0, mid), pool: its.slice(0, mid) });
+        if (k === its.length - 1 && its.length >= 3) pages.push({ type: 'check', ask: 'en', from: its.slice(mid), pool: its });
+      });
     } else pages.push(c);
   });
   return pages;
@@ -1471,7 +1477,7 @@ async function runLesson(ep) {
 }
 async function lessonPage(rt, pg, i, n, ep, st) {
   const S = rt.stage; let said = false;
-  const kind = { intro: 'Today', word: 'New words', grammar: 'Pattern', compare: 'Compare', dialogue: 'Conversation', tip: 'Didi’s tip', try: 'Your turn', culture: 'Culture break' }[pg.type] || 'Lesson';
+  const kind = { intro: 'Today', word: 'New words', check: 'Quick check', grammar: 'Pattern', compare: 'Compare', dialogue: 'Conversation', tip: 'Didi’s tip', try: 'Your turn', culture: 'Culture break' }[pg.type] || 'Lesson';
   const head = `<p class="g-kind">${kind}</p>`;
   if (pg.type === 'intro') {
     S.innerHTML = `<div class="g-q g-lcard">${head}<div class="g-lintro"><div class="g-chr">${charSvg('didi', 'talk')}</div><div class="g-bubble g-big1">${esc(pg.text)}</div></div>
@@ -1485,7 +1491,7 @@ async function lessonPage(rt, pg, i, n, ep, st) {
       ${c.note ? `<p class="g-note">${esc(c.note)}</p>` : ''}
       <div class="g-row">${spk(c.bn, { slow: true, label: 'Slowly', ro: c.ro })}${spk(c.bn, { label: 'Normal speed', ro: c.ro })}</div>
       ${c.ex && tokens(c.bn).length < 2 ? `<div class="g-ex">${spk(c.ex.bn, { ro: c.ex.ro })}<div><div class="g-lro">${esc(c.ex.ro || '')}</div>${scriptSub(c.ex.bn)}<div class="g-en">${esc(c.ex.en || '')}</div></div></div>` : ''}
-      <div class="g-card g-center"><b style="font-family:var(--head);font-size:18px">Say it</b><p class="g-sub" style="margin:2px 0 8px">Copy the sound out loud, twice.</p>
+      <div class="g-card g-center g-sayit"><p class="g-sub" style="margin:0 0 8px">Copy the sound out loud, twice.</p>
         <div class="g-shadow">${canL ? `<button type="button" class="a-btn pink g-shmic">${I.mic.replace('<svg ', '<svg style="width:20px;height:20px" ')} Say it</button>` : ''}<button type="button" class="a-btn ghost g-sh2">I said it</button></div>
         <p class="g-heard g-shout"></p></div></div>`;
     // slow, then normal speed; the follow-up is dropped if the learner has moved to another card meanwhile
@@ -1494,6 +1500,24 @@ async function lessonPage(rt, pg, i, n, ep, st) {
     const out = S.querySelector('.g-shout');
     S.querySelector('.g-sh2').onclick = () => { said = true; out.textContent = 'Great. Saying it out loud makes it stick.'; };
     bindMic(S.querySelector('.g-shmic'), out, txt => { const sc = sayScore(txt, c); if (sc >= NEAR) said = true; return sc >= SAY_OK ? 'Got it!' : nearWord(sc) + '. ' + pronTip(txt, c) + ' Once more?'; });
+  } else if (pg.type === 'check') {
+    const pool = pg.pool.map(clean).filter(c => c && c.ro && !isBlanky(c)), from = pg.from.map(clean).filter(c => c && c.ro && !isBlanky(c));
+    const c = pick(from.length ? from : pool), ear = pg.ask === 'ear';
+    const same = (a, b) => ear ? enKey(a.en) === enKey(b.en) : a.ro === b.ro;
+    const opts = shuffle([c].concat(shuffle(pool.filter(x => x.id !== c.id && !same(x, c))).filter((x, j, a) => a.findIndex(y => same(x, y)) === j).slice(0, 2)));
+    S.innerHTML = `<div class="g-q g-lcard">${head}<h2 class="g-prompt">${ear ? 'Which one do you hear?' : `How do you say “${esc(shortEn(c.en))}”${/[?!]$/.test(shortEn(c.en)) ? '' : '?'}`}</h2>
+      ${ear ? `<div class="g-listen"><button type="button" class="g-bigsay" aria-label="Play again">${SPK}</button><button type="button" class="g-slowsay" aria-label="Play slowly">${SNAIL}</button></div>` : ''}
+      <div class="g-opts two">${opts.map((o, j) => `<button type="button" class="g-opt" data-j="${j}"><span class="g-k">${j + 1}</span><span>${ear ? esc(shortEn(o.en)) : romOpt(o)}</span></button>`).join('')}</div>
+      <p class="g-heard g-ckout" role="status" aria-live="polite">You just met ${pool.length > 3 ? 'these words' : 'these'}. Try to remember.</p></div>`;
+    if (ear) { S.querySelector('.g-bigsay').onclick = () => say(c.bn); S.querySelector('.g-slowsay').onclick = () => say(c.bn, { slow: true }); say(c.bn); }
+    const out = S.querySelector('.g-ckout'), btns = [...S.querySelectorAll('.g-opt')];
+    // a miss is not the end: it says what was picked, plays the word again and the learner tries once more
+    btns.forEach(b => b.onclick = () => {
+      const o = opts[+b.dataset.j];
+      if (o === c) { btns.forEach(x => { x.disabled = true; }); b.classList.add('ok'); out.innerHTML = `<b>Yes!</b> ${esc(c.ro)} = ${esc(shortEn(c.en))}`; say(c.bn); return; }
+      b.disabled = true; b.classList.add('bad'); const nx = btns.find(x => !x.disabled); if (nx && document.activeElement === b) nx.focus();
+      out.textContent = `Not that one: ${o.ro} = ${shortEn(o.en)}. Try again.`; if (ear) say(c.bn);
+    });
   } else if (pg.type === 'grammar') {
     // "ami + bhalo = I (am) fine": chips for the parts, the meaning on its own line under them
     const pm = String(pg.pattern || '').split(/\s+=\s+/); const gloss = pm.length === 2 && !/→/.test(pg.pattern) ? pm[1] : '';
@@ -1642,6 +1666,20 @@ async function runPractice(ep) {
   const byId = {}; qs.forEach(q => (q.items || []).forEach(c => { if (c && c.id) byId[c.id] = c; }));
   const missOf = r => [...new Set(r.filter(x => !x.ok).map(x => x.id))].map(id => byId[id]).filter(c => c && c.ro);
   let missed = missOf(res), round = 0;
+  // missed words come round once more straight away, in another game: nobody has to ask for it
+  if (missed.length) {
+    const back = missed.slice(0, 5);
+    rt.stage.innerHTML = `<div class="g-q g-prep"><h2 class="g-prompt">One more go</h2><p class="g-sub">${back.length === 1 ? 'This word' : `These ${back.length} words`} slipped. Listen, then try again.</p>${wordList(back)}</div>`;
+    await setFoot('', `<div><b style="color:var(--ink)">${ok} of ${res.length} right so far</b><span class="g-en">A short second round.</span></div>`, 'Try again');
+    if (!alive(rt)) return;
+    const was = {}; qs.forEach(q => (q.items || []).forEach(c => { if (q.type !== 'match') was[c.id] = q.type; }));
+    const types = shuffle(['listen_pick', 'meaning_pick', 'build', 'scene_pick']);
+    const rq = back.map((c, k) => ({ type: types.slice(k % 4).concat(types).find(t => t !== was[c.id] && fits(t, c)) || 'listen_pick', items: [c] }));
+    const r2 = await runQs(rt.stage, rq, (k, n) => setProg(k / Math.max(1, n)));
+    if (!alive(rt)) return;
+    const still = new Set(r2.filter(x => !x.ok).map(x => x.id));
+    missed = missed.filter(c => still.has(c.id) || !back.includes(c)); round = 1;
+  }
   for (;;) {
     // the burst would draw over the missed-words list: only a clean sweep (or all fixed) gets it
     if (!missed.length) { try { App().celebrate && App().celebrate(); } catch (e) {} }
@@ -1649,7 +1687,7 @@ async function runPractice(ep) {
       ? `<h3 class="g-wlh">${round ? 'Still tricky' : 'Words to look at again'}</h3>${wordList(missed)}<button type="button" class="a-btn ghost g-again">Practise these again</button><p class="g-sub">They also come back in review. Next, ${esc(custName(ep.customer))} is at the stall.</p>`
       : `<p class="g-sub">${round ? 'All fixed. ' : 'Clean sweep: every word right. '}Now ${esc(custName(ep.customer))} is at the stall.</p>`;
     const again = await new Promise(done => {
-      stepDone(rt, ep, 'practice', `<h2 class="g-prompt">${ok} of ${res.length} answers right</h2>${body}`).then(() => done(false));
+      stepDone(rt, ep, 'practice', `<h2 class="g-prompt">${ok} of ${res.length} right${round ? ' first time' : ''}</h2>${body}`).then(() => done(false));
       const ab = rt.stage.querySelector('.g-again'); if (ab) ab.onclick = () => done(true);
     });
     if (!alive(rt)) return;
@@ -1723,7 +1761,7 @@ async function runStory(ep) {
   }
   if (!alive(rt)) return;
   // 3. serve
-  setProg(.7); setTitle(ep.boss ? 'Boss challenge' : 'Serve the customer');
+  setProg(.7); setTitle(ep.boss ? 'Boss' : 'Serve');
   const g = ep.greeting || {};
   rt.stage.innerHTML = `<div class="g-q g-serve">
     <p class="g-kind">${ep.boss ? 'Boss challenge' : 'Serve the customer'}</p>
@@ -1743,10 +1781,11 @@ async function runStory(ep) {
       { const cf = cultureFact(ep, 'story'); const sv = rt.stage.querySelector('.g-serve'); if (cf && sv) sv.insertAdjacentHTML('beforeend', cf); }
       try { App().celebrate && App().celebrate(); } catch (e) {}
       // one "Mission complete!" (in the footer), not a second banner above it
-      setFoot('ok', `<div><b>Mission complete!</b><span class="g-en">You served ${esc(custName(ep.customer))} in Bangla.${typeof sum === 'string' && sum ? ' ' + esc(sum) : ''} Next: light the lamps.</span></div>`, 'Next: Light the lamps').then(res);
+      setFoot('ok', `<div><b>Mission complete!</b><span class="g-en">You served ${ep.queue ? `${ep.queue.length + 1} customers in a row` : esc(custName(ep.customer))} in Bangla.${typeof sum === 'string' && sum ? ' ' + esc(sum) : ''} Next: light the lamps.</span></div>`, 'Next: Light the lamps').then(res);
     };
     const live = !!(window.claude && typeof window.claude.use === 'function');
-    if (live && (g.bn || g.ro)) say(g.bn || g.ro, spkO(g, ep.customer));
+    // live or offline, the conversation below opens with the customer's own greeting: don't greet twice
+    rt.stage.querySelector('.g-serve').classList.add('g-solo');
     if (!live && scriptedServe(box, ep, rt, goal)) {
       // offline: the dialogue log below carries the conversation, so drop the duplicate greeting bubble and the "Didi will help" line
       const tb = rt.stage.querySelector('.g-cust .g-bubble'); if (tb) tb.hidden = true;
@@ -1844,7 +1883,7 @@ function scriptedServe(box, ep, rt, goal) {
     busy = false;
     if (btn) { btn.classList.add('bad'); btn.insertAdjacentHTML('beforeend', vh(' (your answer, not right)')); if (document.activeElement === btn) { const nx = [...q.querySelectorAll('.g-opt:not([disabled])')].find(x => x !== btn); if (nx) nx.focus(); } btn.disabled = true; }
     if (r.lines && r.lines.length) await playLines(r.lines); // she answered a question the learner asked
-    const msg = r.st === 'no' ? `${custName(ep.customer)} didn’t understand “${text}”. ` + (r.tip || '') : (r.tip || '');
+    const msg = r.st === 'no' ? `${E.state.prompt.length ? custName(E.state.prompt[E.state.prompt.length - 1].who || ep.customer) : custName(ep.customer)} didn’t understand “${text}”. ` + (r.tip || '') : (r.tip || '');
     why(msg.trim());
   }
   function end() {
@@ -1862,7 +1901,7 @@ function scriptedServe(box, ep, rt, goal) {
     const wrong = shuffle(other).concat(shuffle(pool)).filter((x, j, a) => normRo(x.ro) !== normRo(right.ro) && a.findIndex(y => normRo(y.ro) === normRo(x.ro)) === j && !intentsOf(x.ro).some(i => okSet.has(i))).slice(0, 2);
     const opts = shuffle([Object.assign({ ok: true }, right)].concat(wrong));
     const task = E.task();
-    const hintTxt = ep.boss ? '' : hard ? ` <button type="button" class="g-hintb" aria-expanded="false">Hint</button><span class="g-hintt" hidden>“${esc(right.en || '')}”</span>` : ` Hint: “${esc(right.en || '')}”`;
+    const hintTxt = ep.boss ? '' : hard ? ` <button type="button" class="g-hintb" aria-expanded="false">Hint</button><span class="g-hintt" hidden>“${esc(right.en || '')}”</span>` : (/“/.test(task || '') ? '' : ` Hint: “${esc(right.en || '')}”`);
     q.innerHTML = `<p class="g-kind" style="margin-top:12px">Your turn ${Math.min(ti, total)} of ${total}</p>
       <p class="g-sub" style="margin:0 0 8px">${task && !ep.boss ? esc(task) + '.' : 'What do you say?'}${hintTxt}</p>
       <div class="g-styped">${canL ? `<button type="button" class="g-mic g-smic" aria-label="Tap and say your reply">${I.mic}</button>` : ''}<input class="g-in" type="text" aria-label="Your reply, in romanized Bangla" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type your reply"><button type="button" class="a-btn g-scheck">Check</button></div><p class="g-heard g-sheard"></p><p class="g-sub" style="margin:0 0 6px">Or pick one:</p>
@@ -2043,6 +2082,9 @@ const CSS2 = `
 .g-styped .g-mic{flex:none;width:52px;height:52px;margin:0}.g-styped .g-mic svg{width:24px;height:24px}.g-styped .a-btn{flex:none;min-height:52px;padding:0 16px}
 .g-fg.locked{border-style:dashed;background:var(--bg)}.g-fg.locked b{color:var(--muted)}.g-fg.locked .g-ic{background:var(--g-raise);color:var(--muted)}
 .g-step.locked .g-num{background:transparent;border-style:dashed;border-color:var(--g-fline)}
+.g-solo .g-cust{display:none}
+.g-sayit{padding:12px}.g-sayit .g-shout:empty{display:none}.g-sayit .g-shout{margin:8px 0 0}
+.g-ckout{font-size:17px}.g-ckout b{color:var(--g-okt)}
 .g-lcard{display:grid;gap:12px}
 .g-lintro{display:grid;grid-template-columns:110px minmax(0,1fr);gap:12px;align-items:end}
 .g-lintro .g-chr svg{width:110px;height:auto}

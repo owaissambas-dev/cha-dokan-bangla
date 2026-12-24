@@ -156,7 +156,12 @@ function grade(id, ok, hard) {
   if (!id) return;
   const t = today();
   const r = P.items[id] || { due: t, ivl: 0, reps: 0, lapses: 0, okDays: [], lit: false, weak: false };
-  if (ok) {
+  if (ok && r.last === t) {
+    // a second right answer on the same day is practice, not memory over time: the word still comes back tomorrow
+    if (r.due <= t) { r.ivl = 1; r.due = t + 1; }
+    r.okDays = Array.from(new Set([...(r.okDays || []), t])).slice(-6);
+    if (r.okDays.length >= 2) r.lit = true;
+  } else if (ok) {
     r.reps = (r.reps || 0) + 1;
     r.ivl = r.reps === 1 ? 1 : r.reps === 2 ? 3 : r.reps === 3 ? 7 : Math.max(1, Math.round((r.ivl || 7) * (hard ? 1.3 : 2.3)));
     r.due = t + r.ivl;
@@ -1354,12 +1359,17 @@ function scenSteps(key, up) {
   return st.slice(0, 8).concat(tasks.slice(0, Math.max(3, 8 - Math.min(8, st.filter(s => s.you).length))));
 }
 /* what each kind of turn asks of the learner, in plain words (the mission is written from the script itself) */
+const plainEn = en => String(en || '').replace(/\s*\([^)]*\)/g, '').replace(/[.!]+$/, '').trim();
+const quoteEn = en => { const t = plainEn(en).replace(/^[a-z]/, c => c.toUpperCase()); return t ? (/\?$/.test(t) ? 'ask “' : 'say “') + t + '”' : 'answer'; };
 function taskWords(s, prev, she) {
   const her = she === 'he' ? 'him' : she === 'they' ? 'them' : 'her', his = she === 'he' ? 'his' : she === 'they' ? 'their' : 'her';
-  const W = { greet: 'greet ' + her, greet_reply: 'return the salam', ask_how: 'ask how ' + she + (she === 'they' ? ' are' : ' is'), well: 'say how you are', ask_name: 'ask ' + his + ' name', name: 'tell ' + her + ' your name',
+  const W = { greet: 'greet ' + her, greet_reply: 'return the salam', ask_how: 'ask how ' + she + (she === 'they' ? ' are' : ' is'), well: prev && !prev.ints.includes('ask_how') ? '' : 'say how you are', ask_name: 'ask ' + his + ' name', name: 'tell ' + her + ' your name',
     thanks: prev && prev.ints.includes('delicious') ? 'thank ' + her + ' when ' + she + ' says it is delicious' : 'thank ' + her, yes: 'say yes', no: 'say no', ask_price: 'ask the price', price: 'tell ' + her + ' the price',
     bye: 'say goodbye', serve: 'serve ' + her + ' (“here you go”)', repair: 'ask ' + her + ' to slow down or say it again', order: 'ask for what you need', count: 'count', home: 'say where you are from', delicious: 'say it is delicious' };
-  const parts = s.groups.filter(g => !g.soft).map(g => W[g.main] || (s.line.en ? '“' + String(s.line.en).replace(/[.!]+$/, '') + '”' : 'answer'));
+  const need = s.groups.filter(g => !g.soft);
+  // a turn with its own sentence is asked for whole: one clear line, not a list of fragments
+  if (!s.partial && s.line.en && need.some(g => !W[g.main])) return [quoteEn(s.line.en)];
+  const parts = need.map(g => W[g.main] || quoteEn(s.groups.length > 1 && g.hint && g.hint.en ? g.hint.en : s.line.en));
   return parts.filter((x, i) => parts.indexOf(x) === i);
 }
 const joinAnd = a => a.length <= 1 ? (a[0] || '') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
@@ -1367,6 +1377,8 @@ function scriptFor(o) {
   const up = o.up || reachedDay();
   if ((o.mode === 'stall' || o.mode === 'serve') && o.episode) {
     const ep = o.episode; let lines = lessonDialogue(ep.day);
+    // a boss day can bring back customers from earlier in the week ("three customers in a row"): their lines, in their own voices
+    (ep.queue || []).forEach(q => { const d = lessonDialogue(q.day); lines = lines.concat(q.lines.map(i => d[i]).filter(Boolean)); });
     if (!lines.length && ep.greeting) lines = [Object.assign({ who: ep.customer }, cleanLine(ep.greeting))];
     return { who: ep.customer, steps: stepsFrom(lines, ep.customer), up: Math.max(up, ep.day), title: 'Mission complete', goal: true, ep };
   }
@@ -1378,6 +1390,8 @@ function mission(ep) {
   if (!ep) return '';
   const sc = scriptFor({ mode: 'stall', episode: ep, up: ep.day });
   const name = NAMES[ep.customer] || 'the customer', she = MALE.has(ep.customer) ? 'he' : 'she';
+  if (ep.queue) return 'Serve ' + joinAnd([ep.customer].concat(ep.queue.map(q => q.who)).map(w => NAMES[w] || w)) + ', one after the other: take each order and give each price. No English hints.';
+  if (ep.brief) return 'Talk with ' + name + ' in Bangla: ' + ep.brief + '.' + (ep.boss ? ' No English hints.' : '');
   const all = []; let prev = null;
   sc.steps.forEach(s => { if (s.cust) prev = s; else taskWords(s, prev, she).forEach(w => { if (!all.includes(w)) all.push(w); }); });
   if (!all.length) return ep.mission || 'Talk with ' + name + ' in Bangla.';
@@ -1480,6 +1494,7 @@ function session(o) {
     }
     if (S.pos >= steps.length && !S.done) {
       S.done = true;
+      const last = steps.slice().reverse().find(x => x.cust), who = (last && last.who) || sc.who; // whoever was served last says goodbye
       if (!out.length || S.lastIntent === 'bye') out.push(Object.assign({ who }, withName(S.lastIntent === 'bye' ? L('abar dekha hobe!', 'আবার দেখা হবে!', 'See you again!') : sc.up >= 2 ? L('dhonnobad!', 'ধন্যবাদ!', 'Thank you!') : L('abar dekha hobe!', 'আবার দেখা হবে!', 'See you again!'))));
       else if (S.name) { const l = out[out.length - 1]; Object.assign(l, withName(l)); }
     }
@@ -1502,7 +1517,7 @@ function session(o) {
   }
   function need(s) { const i = open(s)[0]; return i == null ? null : s.groups[i]; }
   function askedLine() { const q = S.prompt.slice().reverse().find(x => /\?\s*$/.test(x.ro)); return q || (S.prompt.length ? S.prompt[S.prompt.length - 1] : null); }
-  function taskText(s) { if (s.task) return s.task; const prev = steps.slice(0, steps.indexOf(s)).reverse().find(x => x.cust) || null; const w = taskWords(Object.assign({}, s, { groups: s.groups.filter((g, i) => open(s).includes(i)) }), prev, she); return w.length ? capW(joinAnd(w)) : ''; }
+  function taskText(s) { if (s.task) return s.task; const prev = steps.slice(0, steps.indexOf(s)).reverse().find(x => x.cust) || null; const left = s.groups.filter((g, i) => open(s).includes(i)); const w = taskWords(Object.assign({}, s, { groups: left, partial: left.length < s.groups.filter(g => !g.soft).length }), prev, prev && prev.who && prev.who !== who ? (MALE.has(prev.who) ? 'he' : 'she') : she); return w.length ? capW(joinAnd(w)) : ''; }
   function promptTip(s) {
     if (!s) return '';
     let g = need(s); if (!g) return '';
@@ -2166,7 +2181,7 @@ function openMode(el) {
   }
   if (o.mode === 'stall' && o.episode) gt = '<b>' + esc(NAMES[o.episode.customer] || 'Customer') + ' is at your stall.</b> Mission: ' + esc(liveDidi() ? o.episode.mission || '' : OFFLINE.mission(o.episode));
   else if (o.mode === 'scenario') gt = '<b>' + esc(SCEN[didiScen].label) + '.</b> Goal: ' + esc(SCEN[didiScen].goal);
-  else if (o.mode === 'boss') gt = '<b>Boss test, Level ' + (currentLevel() + 1) + '.</b> ' + esc(bossGoal(currentLevel())) + '. No English hints.';
+  else if (o.mode === 'boss') gt = '<b>Boss test, Level ' + (currentLevel() + 1) + '.</b> ' + esc(liveDidi() ? bossGoal(currentLevel()) : 'Answer every question Didi has taught you so far, from hello to goodbye') + '. No English hints.';
   else if (o.mode === 'shadow') gt = '<b>Shadowing.</b> Didi says a line; listen, then say it out loud' + (App.canListen ? ' with the mic' : ' (or type what you said)') + '. She tells you which word or sound to fix.';
   g.innerHTML = gt; g.hidden = !gt; g.classList.remove('open');
   if (!g.dataset.tog) { g.dataset.tog = '1'; g.addEventListener('click', () => { if (g.closest('.a-talking')) g.classList.toggle('open'); }); }

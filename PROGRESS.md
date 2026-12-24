@@ -1,5 +1,8 @@
 # Cha Dokan app — progress checklist (shared)
 
+## Handoff — run 10 (v0.5.0, Dec 24)
+See "Review run 10" in the review log. Branch claude/project-thread-vs9mwo, stacked on PR 6 (v0.4.0), which is stacked on PR 5 (v0.3.0): merge 5, then 6, then this one. Test: `node tools/test-offline.js` 153 passed, 0 failed; `ONLY=sweep,v04` runs some groups, so they can run side by side.
+
 ## Handoff — run 9 (v0.4.0, Dec 23)
 Review run 9 is done; see "Review run 9" in the review log for what changed and what is open. The branch is claude/project-thread-q7n09s, stacked on PR 5 (v0.3.0): merge PR 5 first. Test: `node tools/test-offline.js` 145 passed, 0 failed.
 
@@ -283,6 +286,29 @@ Still open:
 - [ ] Missed practice questions only come back if the learner taps "Practise these again"
 - [ ] Avatars crop Didi's bun; unused legacy colour code in art.js
 Ratings after fixes: UX 9/10 · Learning 8.5/10 · Interface 9/10. Offline suite: 145 passed, 0 failed.
+
+### Review run 10 — Dec 24, 10:35 UTC (scheduled; full run, v0.5.0)
+Lock check: free. PRs 5 (v0.3.0) and 6 (v0.4.0) are still open, waiting on momo's answer about who merges, so v0.5.0 is stacked on PR 6.
+Tested in headless Chrome, light and dark, before the fixes: days 1, 4, 14 and 22 end to end, all Didi modes, most Learn pages, Settings. After the fixes: days 1, 4 (375 wide), 9 and 14 end to end. Live Didi and the mic were tested with a simulated Claude reply and simulated dictation only. No page errors.
+Ratings before fixes: UX 8/10 (clear daily flow, but later days' missions were garbled) · Learning 7.5/10 (review spacing broke when a word was asked twice in a day; no recall during a 16-card lesson) · Interface 9/10 (consistent in both themes; small layout faults).
+Issues found and fixed:
+- [x] BUG (learning): each right answer on the same day pushed a word further out, so practising twice could skip tomorrow's review. Same-day repeats no longer move it past tomorrow, and a word missed today stays marked weak
+- [x] BUG (UX): missions and "Your turn" tasks were stitched from fragments ("say “I have a job (chakri = job, ... Day 6)”"). 26 missions rewritten in plain words; each turn asks for one whole sentence; the hint no longer repeats the task
+- [x] LEARNING: two quick checks inside the lesson (one by ear, one from English), with another try after a miss
+- [x] LEARNING: up to 5 missed practice words come round once more automatically, in another game
+- [x] LEARNING: day 14 promised three customers and had one; now Babul, Tuhin and Nusrat come in turn (6 turns, all recorded lines)
+- [x] UX: "Say it" buttons fit on the word cards; the serve screen starts higher, so reply choices need less scrolling; the title is no longer cut off
+- [x] UX: with live Didi, the customer greeted you twice in the serve step
+- [x] UX: offline Boss test described a meal order but asked other questions; its goal now matches
+- [x] INTERFACE: bargaining picture shows 30 then 25 Taka like the day 9 dialogue; the price tag has no clashing number; card counter instead of squeezed dots; no "(lit. ...)" in game prompts
+Still open:
+- [ ] Real test in claude.ai: live Didi replies and a real mic (needs a person)
+- [ ] Free chat swaps "apni?" into a later question (not reproduced)
+- [ ] "50 taka" in digits passes without nudging the number word
+- [ ] Bosses on days 7, 21 and 30 are still short (2 turns each)
+- [ ] On long turns (day 4) the third reply choice can still sit below the fold
+- [ ] Avatars crop Didi's bun; unused legacy colour code in art.js
+Ratings after fixes: UX 9/10 · Learning 8.5/10 · Interface 9/10. Offline suite: 153 passed, 0 failed (web fonts stubbed).
 
 ## GitHub version control (set up Dec 16, 22:10 UTC)
 Repo: https://github.com/owaissambas-dev/cha-dokan-bangla (private; saved to the project, so new threads get it). It is now the source of truth for the code; this folder stays as a mirror that each run also writes, so nothing breaks if GitHub is unreachable.

@@ -227,7 +227,7 @@ price:[BGC.gold,()=>{const h=H(),{A,I,IS,o,f,ln,S,g}=h;
   s+=h.shadow(72,124,46,4);
   s+=[[-22,-6],[0,-10],[22,-6],[-11,-18],[11,-18]].map(([x,y])=>h.mangoP(72+x,104+y,1.05,x*.4)).join('');
   s+=h.basketP(72,108,40);
-  s+=g(ln('M0,-20 V12',I,1.4)+h.tagP(-17.5,15,h.price(-4,4,'60',13),1.25),'ar-sway','translate(146,34)');
+  s+=g(ln('M0,-20 V12',I,1.4)+h.tagP(-17.5,15,h.price(-4,4,'?',13),1.25),'ar-sway','translate(146,34)');
   s+=h.mangoP(150,96,1.2,10)+h.tx(150,130,'1 kg',9,A.paperLight);
   return s;}],
 bargain:[BGC.gold,()=>{const h=H(),{A,I,IS,o,f,ln,S,g}=h,K=h.K;
@@ -235,10 +235,10 @@ bargain:[BGC.gold,()=>{const h=H(),{A,I,IS,o,f,ln,S,g}=h,K=h.K;
   s+=h.ground(120);
   s+=h.flowersBucket(98,118,A.rose,A.roseDeep);
   s+=h.people('tourist',40,134,.74,{mood:'talk'})+h.people('babul',162,134,.74,{mood:'think',flip:true});
-  // 100 is struck out, 80 appears below: the price comes down
-  s+=g(h.tagP(0,0,h.price(-4,4,'100',11)),'','translate(100,42)');
+  // 30 is struck out, 25 appears below (the day 9 bargain): the price comes down
+  s+=g(h.tagP(0,0,h.price(-4,4,'30',11)),'','translate(100,42)');
   s+=g(ln('M-20,0 H16',A.roseDeep,3),'ar-cross','translate(98,43)');
-  s+=g(h.tagP(0,0,h.price(-4,4,'80',11)),'ar-later','translate(100,76)');
+  s+=g(h.tagP(0,0,h.price(-4,4,'25',11)),'ar-later','translate(100,76)');
   s+=g(o('M0,0 l-5,-6 h10 Z',A.green,1.4),'ar-nu','translate(128,64)');
   return s;}],
 buy:[BGC.rose,()=>{const h=H(),{A,I,IS,o,f,ln,S,g}=h,K=h.K;
