@@ -184,8 +184,10 @@ function introduce(ids) {
 }
 function dueItems(max = 40) {
   const t = today();
+  // most forgotten first: a day late matters more for yesterday's word (gap 1) than for one with a 16-day gap
+  const late = r => (t - r.due + 1) / Math.max(1, r.ivl || 1);
   return Object.entries(P.items).filter(([id, r]) => r.due <= t && IMAP[id])
-    .sort((a, b) => (b[1].weak - a[1].weak) || (a[1].due - b[1].due))
+    .sort((a, b) => (b[1].weak - a[1].weak) || (late(b[1]) - late(a[1])) || (a[1].due - b[1].due))
     .slice(0, max).map(([id]) => id);
 }
 
@@ -1398,7 +1400,7 @@ function scenSteps(key, up) {
   return st.slice(0, 8).concat(tasks.slice(0, Math.max(3, 8 - Math.min(8, st.filter(s => s.you).length))));
 }
 /* what each kind of turn asks of the learner, in plain words (the mission is written from the script itself) */
-const plainEn = en => String(en || '').replace(/\s*\([^)]*\)/g, '').replace(/[.!]+$/, '').trim();
+const plainEn = en => String(en || '').replace(/\s*\([^)]*\)/g, '').replace(/^(?:Sure|OK|Okay|Yes)\.\s+(?=\S)/, '').replace(/[.!]+$/, '').trim();
 const quoteEn = en => { const t = plainEn(en).replace(/^[a-z]/, c => c.toUpperCase()); return t ? (/\?$/.test(t) ? 'ask “' : 'say “') + t + '”' : 'answer'; };
 function taskWords(s, prev, she) {
   const her = she === 'he' ? 'him' : she === 'they' ? 'them' : 'her', his = she === 'he' ? 'his' : she === 'they' ? 'their' : 'her';
@@ -2302,7 +2304,7 @@ function fillVoice(el) {
   el.querySelector('#s-claude').textContent = ttsCap ? 'Claude\'s voice is available as a backup when the device has no Bangla voice.' : '';
 }
 /* keep APP_VERSION in step with the VERSION file (tools/test-offline.js checks it) */
-const APP_VERSION = '0.6.0', REVIEWED_BUILD = '1798109155-4b03', RELEASES_URL = 'https://github.com/owaissambas-dev/cha-dokan-bangla/releases';
+const APP_VERSION = '0.7.0', REVIEWED_BUILD = '1798109155-4b03', RELEASES_URL = 'https://github.com/owaissambas-dev/cha-dokan-bangla/releases';
 function renderSettings(el) {
   el.innerHTML = `<div class="a-set">
   <div class="a-card"><h3>Voice</h3>

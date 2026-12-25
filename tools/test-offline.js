@@ -532,6 +532,45 @@ async function v06(b) {
   await p.context().close();
 }
 
+/* v0.7.0: old words come back on time, recall from memory, no ambiguous "you" */
+async function v07(b) {
+  let p = await page(b, 13, { hash: '#game', state: { lesson: true, practice: true, story: true, served: true } });
+  await p.context().addInitScript(fakeMic);
+  // 40 words due: the review grows, says what is left, and starts with the most forgotten
+  await p.evaluate(() => {
+    const t = Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5), pr = JSON.parse(localStorage.getItem('chadokan.progress.v1'));
+    EPISODES.slice(0, 8).flatMap(e => e.items).slice(0, 40).forEach((x, i) => { pr.items[x.id] = i < 20 ? { due: t - 2, ivl: 16, reps: 4, lapses: 0, okDays: [t - 18, t - 17], lit: true, last: t - 18 } : { due: t, ivl: 1, reps: 1, lapses: 0, okDays: [t - 1], last: t - 1 }; });
+    localStorage.setItem('chadokan.progress.v1', JSON.stringify(pr));
+  });
+  await p.reload(); await p.waitForFunction(() => window.App && App.offline && App.canListen);
+  await p.evaluate(() => { App.say = () => Promise.resolve(); });
+  const due = await p.evaluate(() => App.dueItems(99).map(id => App.progress().items[id].ivl));
+  ok(due.length === 40 && due.slice(0, 20).every(x => x === 1), 'review order: yesterday\'s words before long-known ones ' + due.join(','));
+  await p.click('#view-game .g-big'); await p.waitForTimeout(400);
+  const intro = await p.innerText('.g-stage');
+  ok(/26 words from earlier days/.test(intro) && /14 more can wait/.test(intro), 'review size: 26 of 40 due words, the rest named (' + intro.replace(/\n/g, ' ') + ')');
+  await p.click('.g-foot .g-cont'); await p.waitForSelector('.g-recall');
+  ok(!(await p.$('.g-opt')) && await p.isVisible('.g-recall .g-mic'), 'recall: no choices shown, mic offered');
+  const grade = await p.evaluate(() => {
+    const c = id => Games._t.clean(EPISODES.flatMap(e => e.items).find(x => x.id === id)), G = Games._t.recallGrade;
+    return { right: G('kemon achho', c('d8_6')).st, polite: G('kemon achhen?', c('d8_6')).st, loose: G('asalamu alaikum', c('d1_1')).st, spoken: G('Paulo Archie apni', c('d1_4'), true).st, not: G('ami bujhi', { id: 'x', ro: 'ami bujhini na', bn: '', en: 'x' }).st, junk: G('zzz', c('d1_1')).st };
+  });
+  ok(grade.right === 'yes' && grade.polite === 'other' && grade.loose === 'yes' && grade.spoken === 'yes' && grade.not === 'no' && grade.junk === 'no', 'recall marking ' + JSON.stringify(grade));
+  // a wrong try gives the first sounds and one more go; a second miss shows the answer
+  await p.fill('.g-recall .g-in', 'zzz'); await p.keyboard.press('Enter');
+  ok(/Not quite\. One more try\. It starts like this: \S+…/.test(await p.innerText('.g-recall .g-heard')) && await p.isDisabled('.g-hint'), 'recall: a miss gives a hint and another try');
+  await p.fill('.g-recall .g-in', 'zzz'); await p.click('.g-recall .g-check'); await p.waitForSelector('.g-foot.bad'); await p.waitForTimeout(300);
+  ok(/Not quite\. The answer:/.test(await p.innerText('.g-foot')), 'recall: a second miss shows the answer');
+  ok(!p.errs.length, 'v07 review console errors ' + p.errs.join(' | '));
+  await p.context().close();
+  p = await page(b, 9, { hash: '#game' });
+  const w = await p.evaluate(() => ({ en: ['d1_3', 'd8_6', 'd8_7'].map(id => Games._t.shortEn(EPISODES.flatMap(e => e.items).find(x => x.id === id).en)), m: EPISODES.map(e => App.offline.mission(e)).filter(x => /“(Sure|OK|Yes)\. /.test(x)) }));
+  ok(w.en.join('|') === 'How are you? (polite)|How are you? (to a friend)|you (to a friend)' && !w.m.length, 'questions say which "you" they mean ' + JSON.stringify(w));
+  ok(await p.isVisible('[data-free="recall"]'), 'free play has From memory');
+  ok(!p.errs.length, 'v07 console errors ' + p.errs.join(' | '));
+  await p.context().close();
+}
+
 async function polish(b) {
   let t;
   // day 1 serve: a part answer ("bhalo") stays in the transcript; "abar bolben?" replays without counting wrong
@@ -637,7 +676,7 @@ async function polish(b) {
   const b = await chromium.launch(executablePath ? { executablePath } : undefined);
   try {
     // all groups by default; ONLY=sweep,v04 runs some of them, so they can run side by side
-    const groups = { sweep, v04, v05, v06, polish, didiChat, serveLight: x => serveStep(x, false), serveDark: x => serveStep(x, true), misc, contrastLight: x => contrast(x, false), contrastDark: x => contrast(x, true) };
+    const groups = { sweep, v04, v05, v06, v07, polish, didiChat, serveLight: x => serveStep(x, false), serveDark: x => serveStep(x, true), misc, contrastLight: x => contrast(x, false), contrastDark: x => contrast(x, true) };
     const only = process.env.ONLY ? process.env.ONLY.split(',') : Object.keys(groups);
     for (const k of only) { if (!groups[k]) throw new Error('unknown test group ' + k); await groups[k](b); }
   } catch (e) { fails++; console.log('ERROR', e.stack || e); }
