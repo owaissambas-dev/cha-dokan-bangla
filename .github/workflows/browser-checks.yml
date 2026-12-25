@@ -1,0 +1,41 @@
+name: Browser checks
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    name: Chromium with web fonts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Install matching Chromium and Linux dependencies
+        run: node_modules/.bin/playwright install --with-deps chromium
+      - name: Run browser suite
+        shell: bash
+        run: |
+          python3 -m http.server 8802 --bind 127.0.0.1 >"$RUNNER_TEMP/server.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true; wait "$server" || true' EXIT
+          if ! curl -fsS --retry 5 --retry-connrefused --retry-delay 1 \
+              http://127.0.0.1:8802/index.html -o /dev/null || ! kill -0 "$server"; then
+            cat "$RUNNER_TEMP/server.log"
+            exit 1
+          fi
+          node tools/test-offline.js test-results

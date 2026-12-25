@@ -4,6 +4,8 @@ Each version is a git tag (`v0.x.y`). Newest first.
 
 ## Unreleased
 
+- #2 — Add GitHub Actions browser checks for pull requests and pushes to main, with a manual run option.
+
 - #2 — Document local app, browser test and voice setup, pin Playwright 1.62.1 for development and ignore generated dependencies and test output.
   The offline suite now accepts `CHROMIUM_EXECUTABLE_PATH` to run on a selected system Chromium when the managed browser is unavailable.
   Set `OFFLINE_FONTS=1` to use CSS fallbacks and skip web typography coverage.
