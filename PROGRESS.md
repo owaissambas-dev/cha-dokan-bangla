@@ -2,6 +2,7 @@
 
 ## Handoff — v0.7.1 (Dec 25)
 The judges' edit list for build 1798195706-b14b (= v0.7.0, the newest code; 1798113139-34fb = v0.6.0) is applied, all 8 items. momo pasted it by hand; the daily run could not read the judges' channel. Test: `node tools/test-offline.js` 195 passed, 0 failed (web fonts stubbed). Live Didi and a real mic not tested.
+- Build stamp 20261225-v0.7.1 = claude.ai build 1798199262-ae91. PR 10 to main.
 - Settings shows our own stamp (BUILD in app.js, date and version): claude.ai gives a build its ID only after publishing. Update BUILD with APP_VERSION and VERSION every release.
 - The Didi tab is locked behind the first lesson (was: opened on Today's customer).
 - Dictation starts inside the tap when nothing is stopping, else after the last stop (3 s limit).
