@@ -83,7 +83,7 @@ const SCRIPT = [
       ['ন্দ', 'nd', '', 'পছন্দ', 'pochhondo', 'liking'], ['ম্প', 'mp', '', 'সম্পর্ক', 'shomporko', 'relationship'],
       ['চ্ছ', 'chchh', '', 'আচ্ছা', 'achchha', 'OK, I see'], ['ন্ন', 'nn', '', 'রান্না', 'ranna', 'cooking'], ['ল্ল', 'll', '', 'চল্লিশ', 'chollish', 'forty'],
       ['ব্য', 'bae (ya-phola)', '', 'ব্যস্ত', 'baesto', 'busy'], ['প্র', 'pr (ro-phola)', '', 'প্রতিদিন', 'protidin', 'every day'],
-      ['র্য', 'rj (ref on top)', '', 'সূর্য', 'shurjo', 'sun'], ['ক্ষ', 'kkh', '', 'শিক্ষক', 'shikkhok', 'teacher'], ['জ্ঞ', 'gg', '', 'জ্ঞান', 'gæn', 'knowledge']]}
+      ['র্য', 'rj (ref on top)', '', 'সূর্য', 'shurjo', 'sun'], ['ক্ষ', 'kkh', '', 'শিক্ষক', 'shikkhok', 'teacher'], ['জ্ঞ', 'g + ae at the start (gaen), gg in the middle (biggan)', '', 'জ্ঞান', 'gaen', 'knowledge']]}
 ];
 
 const ROMAN = [

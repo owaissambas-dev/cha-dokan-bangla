@@ -8,6 +8,16 @@ Each version is a git tag (`v0.x.y`). Newest first.
   The offline suite now accepts `CHROMIUM_EXECUTABLE_PATH` to run on a selected system Chromium when the managed browser is unavailable.
   Set `OFFLINE_FONTS=1` to use CSS fallbacks and skip web typography coverage.
 
+## v0.7.1 — 2026-12-25 (judges' fix list for build 1798195706-b14b)
+
+- Mic: a new Claude dictation session waits until the last one has stopped; replaced or cancelled sessions never start. Two messages now say "Tap the mic again".
+- Lessons: "Market numbers" tip before the day 9 haggling, "Hundreds" tip before the day 23 shopping.
+- Spelling: the জ্ঞ note (gaen, biggan), "ae / y-phola".
+- Didi tab: until the first lesson is done it shows one card that points to the lesson.
+- Settings: shows this build's own stamp (publish date and version). Plainer message when saving words needs live Didi.
+- Art: cup, house and book outlines drawn once.
+- Tests: new `v071` group.
+
 ## v0.7.0 — 2026-12-25 (review run 11)
 
 Ratings before: UX 9/10, learning 7.5/10, interface 9/10. After: UX 9/10, learning 8.5/10, interface 9/10.
