@@ -151,6 +151,7 @@ window.LESSONS = [
   { type: 'compare', title: 'Polite requests', rows: [
     { a: x('কম করুন', 'kom korun', 'lower it (polite)'), b: x('একটু কম করুন', 'ekTu kom korun', 'lower it a little'), note: '"ekTu" (a little) softens any request.' },
     { a: x('আলু আছে?', 'alu achhe?', 'do you have potatoes?'), b: x('পেঁয়াজ আছে?', 'pẽyaj achhe?', 'do you have onions?'), note: '[thing] + achhe? asks if they have it.' } ] },
+  { type: 'tip', title: 'Market numbers', text: 'Market numbers: dosh (10), ponero (15), bish (20), põchish (25). You will learn to count properly from Day 10; for now just recognise these prices.' },
   { type: 'dialogue', title: 'Haggling with Babul', lines: [
     l('babul', 'আলু লাগবে? এক কেজি পঁচিশ টাকা।', 'alu lagbe? aek keji põchish Taka.', 'Need potatoes? Twenty-five Taka a kilo.'),
     l('you', 'অনেক দাম! একটু কম করুন। পনেরো টাকা?', 'onek dam! ekTu kom korun. ponero Taka?', 'Too expensive! Lower it a bit. Fifteen Taka?'),
@@ -395,6 +396,7 @@ window.LESSONS = [
   { type: 'grammar', title: 'amar ... lagbe = I need', text: 'Another "to me" pattern: amar + [thing] + lagbe (to me, it will be needed).', pattern: 'amar + [thing] + lagbe', examples: [x('আমার মাছ লাগবে।', 'amar machh lagbe.', 'I need fish.'), x('আপনার কী লাগবে?', 'apnar ki lagbe?', 'What do you need?'), x('এটা মেলার জন্য।', 'eTa melar jonno.', 'This is for the fair.')] },
   { type: 'compare', title: 'kintu and tahole', rows: [
     { a: x('ইলিশ ভালো, কিন্তু দাম বেশি', 'ilish bhalo, kintu dam beshi', 'hilsa is good, but expensive'), b: x('তাহলে আমি এটা নেবো', 'tahole ami eTa nebo', "then I'll take this"), note: 'kintu = but; tahole = then / in that case.' } ] },
+  { type: 'tip', title: 'Hundreds', text: '"sho" means hundred: baro (12) + sho = barosho (1,200); egaro (11) + sho = egarosho (1,100). hajar = 1,000.' },
   { type: 'dialogue', title: 'Shopping for the fair', lines: [
     l('babul', 'মেলার জন্য কী কী লাগবে?', 'melar jonno ki ki lagbe?', 'What do you need for the fair?'),
     l('you', 'আমার ইলিশ মাছ লাগবে। দাম কত?', 'amar ilish machh lagbe. dam koto?', 'I need hilsa fish. How much?'),

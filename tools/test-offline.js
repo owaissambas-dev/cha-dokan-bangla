@@ -504,11 +504,13 @@ async function v06(b) {
   // the Didi tab before and after the first lesson; the day chip uses the Today screen's step names
   p = await page(b, 1, { state: { lesson: false } });
   const mode = () => p.$eval('[data-m][aria-pressed="true"]', x => x.dataset.m);
-  ok(await mode() === 'stall', 'Didi tab opens on Today\'s customer before the first lesson is done');
+  ok(/Do today's lesson first, then come back to practise with Didi\./.test(await p.innerText('#view-didi')) && !(await p.$('#view-didi .a-modes, #view-didi textarea')), 'Didi tab: only the lesson card before the first lesson is done');
+  await p.click('#view-didi .a-didilock button');
+  ok(await p.isVisible('#view-game .g-big'), 'the lesson card leads to the daily game');
   await p.click('#tab-game');
   await p.evaluate(() => { const st = Games.dayState(EPISODES[0]); st.lesson = true; Games.saveDay(EPISODES[0], st); });
   await p.click('#tab-didi');
-  ok(await mode() === 'free', 'Didi tab moves on to Free chat after it');
+  ok(await mode() === 'free', 'Didi tab opens on Free chat after it');
   ok(!/Shadowing|Copy Didi prompt|Live chat needs/.test(await p.innerText('#view-didi')) && /Repeat after Didi/.test(await p.innerText('.a-modes')), 'Didi tab: plain names, no prompt button');
   const chip = [];
   for (const st of [{}, { lesson: true }, { lesson: true, practice: true }, { lesson: true, practice: true, story: true, served: true }]) chip.push(await p.evaluate(st => { Games.saveDay(EPISODES[0], st); document.dispatchEvent(new CustomEvent('app:progress')); return document.querySelector('#a-daychip').textContent.replace(/^Day 1 · /, ''); }, st));
@@ -568,6 +570,52 @@ async function v07(b) {
   ok(w.en.join('|') === 'How are you? (polite)|How are you? (to a friend)|you (to a friend)' && !w.m.length, 'questions say which "you" they mean ' + JSON.stringify(w));
   ok(await p.isVisible('[data-free="recall"]'), 'free play has From memory');
   ok(!p.errs.length, 'v07 console errors ' + p.errs.join(' | '));
+  await p.context().close();
+}
+
+/* v0.7.1: the fix list from the review of build 1798195706-b14b */
+async function v071(b) {
+  // Claude dictation: a new session waits for the old stop; a cancelled or replaced one never starts
+  let p = await page(b, 1);
+  await p.context().addInitScript(() => {
+    const L = {}; window.__d = { L, on: 0, max: 0, starts: 0, inTap: null, fail: null, hang: false };
+    const d = { onPartial: f => { L.p = f; }, onFinal: f => { L.f = f; }, onState: f => { L.s = f; },
+      start: () => { __d.starts++; if (__d.fail) return Promise.reject({ code: __d.fail }); __d.on++; __d.max = Math.max(__d.max, __d.on); L.s({ state: 'starting' }); L.s({ state: 'listening' }); return Promise.resolve(); },
+      stop: () => __d.hang ? new Promise(() => {}) : new Promise(r => setTimeout(() => { __d.on = Math.max(0, __d.on - 1); L.s({ state: 'idle', reason: 'stopped' }); r(); }, 40)) };
+    window.claude = { use: async n => n === 'dictation' ? d : null };
+  });
+  await p.reload(); await p.waitForFunction(() => window.App && App.offline && App.canListen);
+  const r = await p.evaluate(async () => {
+    const log = [], h = n => ({ onFinal: t => log.push(n + ':' + t), onEnd: w => log.push(n + ' end ' + w) }), nap = ms => new Promise(r => setTimeout(r, ms));
+    App.listen(h('a')); const inTap = __d.starts; await nap(10);
+    App.listen(h('b')); App.listen(h('c')); const waits = __d.starts; await nap(80);
+    const s = { inTap, waits, starts: __d.starts, max: __d.max }; __d.L.f({ text: 'cha' });
+    App.stopAll(); const e = App.listen(h('e')); e.stop(); await nap(80); s.after = __d.starts; s.on = __d.on;
+    __d.fail = 'busy'; App.listen(h('f')); await nap(10); __d.fail = null;
+    App.listen(h('g')); await nap(10); __d.hang = true; App.stopAll(); App.listen(h('i')); await nap(3200); s.hung = __d.starts;
+    return Object.assign(s, { log: log.join('|') });
+  });
+  ok(r.inTap === 1 && r.waits === 1 && r.starts === 2 && r.max === 1 && r.after === 2 && r.on === 0, 'dictation: starts in the tap, waits for the last stop, skipped sessions never start ' + JSON.stringify(r));
+  ok(r.log === 'a end cancelled|b end cancelled|c:cha|c end cancelled|e end stopped|f end busy|g end cancelled' && r.hung === 5, 'dictation: each caller ends once; a stop that never answers does not lock the mic ' + JSON.stringify(r));
+  ok(!p.errs.length, 'v071 dictation console errors ' + p.errs.join(' | '));
+  // words and numbers
+  const c = await p.evaluate(() => {
+    const before = (d, t) => { const cs = LESSONS.find(l => l.day === d).cards, i = cs.findIndex(x => x.type === 'dialogue'); return cs[i - 1].title === t ? cs[i - 1].text : ''; };
+    return { d9: before(9, 'Market numbers'), d23: before(23, 'Hundreds') };
+  });
+  ok(/dosh \(10\), ponero \(15\), bish \(20\), põchish \(25\)/.test(c.d9) && /barosho \(1,200\).*egarosho \(1,100\)/.test(c.d23), 'number tips sit right before the day 9 and day 23 dialogues');
+  const src = ['app.js', 'games.js', 'learn.js'].map(f => require('fs').readFileSync(require('path').join(__dirname, '..', f), 'utf8')).join('');
+  ok(!/activeMic again|gæn|'æ|Claude access\)|REVIEWED_BUILD/.test(src), 'old wording and spellings are gone');
+  await p.evaluate(() => App.openSettings());
+  const ver = require('fs').readFileSync(require('path').join(__dirname, '..', 'VERSION'), 'utf8').trim(), set = await p.innerText('#s-version');
+  ok(new RegExp('Build \\d{8}-v' + ver.replace(/\./g, '\\.') + '\\.').test(set), 'Settings: the build stamp matches the version (' + set.replace(/\n/g, ' ') + ')');
+  ok(!p.errs.length, 'v071 console errors ' + p.errs.join(' | '));
+  await p.context().close();
+  // progress that arrives while the locked Didi tab is showing opens it
+  p = await page(b, 1, { state: { lesson: false } });
+  await p.evaluate(() => { Games.saveDay(EPISODES[0], Object.assign(Games.dayState(EPISODES[0]), { lesson: true })); document.dispatchEvent(new CustomEvent('app:progress')); });
+  ok(await p.isVisible('#view-didi .a-modes') && await p.isVisible('.a-input textarea'), 'Didi tab opens by itself when progress arrives');
+  ok(!p.errs.length, 'v071 Didi tab console errors ' + p.errs.join(' | '));
   await p.context().close();
 }
 
@@ -676,7 +724,7 @@ async function polish(b) {
   const b = await chromium.launch(executablePath ? { executablePath } : undefined);
   try {
     // all groups by default; ONLY=sweep,v04 runs some of them, so they can run side by side
-    const groups = { sweep, v04, v05, v06, v07, polish, didiChat, serveLight: x => serveStep(x, false), serveDark: x => serveStep(x, true), misc, contrastLight: x => contrast(x, false), contrastDark: x => contrast(x, true) };
+    const groups = { sweep, v04, v05, v06, v07, v071, polish, didiChat, serveLight: x => serveStep(x, false), serveDark: x => serveStep(x, true), misc, contrastLight: x => contrast(x, false), contrastDark: x => contrast(x, true) };
     const only = process.env.ONLY ? process.env.ONLY.split(',') : Object.keys(groups);
     for (const k of only) { if (!groups[k]) throw new Error('unknown test group ' + k); await groups[k](b); }
   } catch (e) { fails++; console.log('ERROR', e.stack || e); }
