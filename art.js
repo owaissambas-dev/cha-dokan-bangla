@@ -699,7 +699,7 @@ function character(id,mood='idle'){
 const AVBG={didi:PAL.marigoldLight,rahim:PAL.skyLight,rina:PAL.roseLight,khala:PAL.greenLight,shafiq:PAL.brickLight,tuhin:PAL.marigoldLight,nusrat:PAL.leafLight,babul:PAL.skyLight,tourist:PAL.greenLight,dadu:PAL.denimLight};
 function avatar(id){
   const c=uid('a');const K=LOOK[id]||LOOK.man;
-  const s=K.basket?.92:(K.kid?1.18:1.08), y=K.basket?112:(K.kid?126:116);
+  const s=K.basket?.92:(K.kid?1.18:id==='didi'?.98:1.08), y=K.basket?112:(K.kid?126:id==='didi'?112:116);
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" class="ar-svg ar-avatar" role="img" aria-hidden="true"><defs><clipPath id="${c}"><circle cx="32" cy="32" r="31"/></clipPath></defs><circle cx="32" cy="32" r="31" fill="${AVBG[id]||PAL.paperDeep}"/><g clip-path="url(#${c})">${person(id,{x:32,y,s,shadow:false})}</g><circle cx="32" cy="32" r="31" fill="none" stroke="${O}" stroke-width="2"/></svg>`;
 }
 

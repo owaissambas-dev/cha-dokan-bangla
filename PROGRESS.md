@@ -1,5 +1,8 @@
 # Cha Dokan app — progress checklist (shared)
 
+## Handoff — v0.7.0 (Dec 25)
+See "Review run 11" in the review log. Branch claude/project-thread-yd2dr8, PR to main. Test: `node tools/test-offline.js` 185 passed, 0 failed.
+
 ## Handoff — v0.6.0 (Dec 24)
 PRs 5, 6 and 7 (v0.3.0 to v0.5.0) are merged. v0.6.0 is on claude/project-thread-vs9mwo with a PR to main. Test: `node tools/test-offline.js` 175 passed, 0 failed.
 
@@ -320,6 +323,26 @@ Still open:
 - [ ] On long turns (day 4) the third reply choice can still sit below the fold
 - [ ] Avatars crop Didi's bun; unused legacy colour code in art.js
 Ratings after fixes: UX 9/10 · Learning 8.5/10 · Interface 9/10. Offline suite: 153 passed, 0 failed (web fonts stubbed).
+
+### Review run 11 — Dec 25, 10:35 UTC (scheduled; full run, v0.7.0)
+Lock check: free. All earlier PRs (5 to 8) are merged; repo main and the live app were identical (v0.6.0).
+Judges' fix list: fetch_project_timeline is not available in this thread, so the bangla-app-judges channel was NOT read and no list was applied. momo pastes new lists into the project chat for now.
+Tested in headless Chrome: all 30 days played in a row by a simulated learner with the clock moved a day each time (420 light and 360 dark, at 95%, 85% and 70% right), screenshots of days 1, 2, 7 and 8 looked at, all Didi modes and all Learn pages in light and dark. No page errors, nothing off screen. Speech was stubbed; live Didi and a real mic were not tested.
+Ratings before fixes: UX 9/10 (clear from first tap to closing the stall, every day) · Learning 7.5/10 (review was fixed at 12 words a day, so old words piled up unseen: 105 of 182 overdue on day 30) · Interface 9/10 (consistent in both themes).
+Issues found and fixed:
+- [x] BUG (learning): review never caught up. "Light the lamps" now takes 12 to 26 words depending on how many are due, and the words closest to being forgotten come first. Same simulated learner: about 40 overdue on day 30, mostly 10 to 25 a day before that
+- [x] LEARNING: nothing in review asked for recall without choices, and "Mark as said" left a word due. New game "From memory" (say or type, one hint, a second try) replaces "Say it aloud" in review and is in Free play
+- [x] LEARNING: "How are you?" and "you" did not say polite or friendly, so kemon achhen / kemon achho and apni / tumi could not be told apart
+- [x] LEARNING: lesson quick checks put a one-word answer next to whole sentences
+- [x] Small: "Delicious!. Try again", tasks starting with "Sure.", Didi's bun cropped in her avatar, day chip on three lines at 360 px
+Still open:
+- [ ] Real test in claude.ai: live Didi replies and a real mic (needs a person)
+- [ ] Free chat swaps "apni?" into a later question (not reproduced)
+- [ ] "50 taka" in digits passes without nudging the number word
+- [ ] Bosses on days 7, 21 and 30 are still short (2 turns each)
+- [ ] On long turns the third reply choice can still sit below the fold
+- [ ] Unused legacy colour code in art.js
+Ratings after fixes: UX 9/10 · Learning 8.5/10 · Interface 9/10. Offline suite: 185 passed, 0 failed (web fonts stubbed).
 
 ## GitHub version control (set up Dec 16, 22:10 UTC)
 Repo: https://github.com/owaissambas-dev/cha-dokan-bangla (private; saved to the project, so new threads get it). It is now the source of truth for the code; this folder stays as a mirror that each run also writes, so nothing breaks if GitHub is unreachable.

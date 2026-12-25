@@ -305,3 +305,4 @@ header.a-head .a-daychip{white-space:normal;text-align:center;line-height:1.15;m
   .a-talklab{font-size:17px}
   .a-heard{font-size:13px;line-height:1.3}
 }
+@media(max-width:380px){header.a-head .a-daychip{font-size:12.5px;padding:4px 9px}}

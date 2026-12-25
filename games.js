@@ -27,9 +27,9 @@ function stopAudio() {
   try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch (e) {}
 }
 const vh = t => `<span class="g-vh">${esc(t)}</span>`;
-function grade(id, ok) {
+function grade(id, ok, hard) {
   if (!id || String(id).startsWith('L:') || String(id).startsWith('x:')) return;
-  try { App().grade && App().grade(id, ok); } catch (e) {}
+  try { App().grade && App().grade(id, ok, !!hard); } catch (e) {}
 }
 function progress() {
   let p = null; try { p = App().progress && App().progress(); } catch (e) {}
@@ -82,7 +82,9 @@ function clean(it) {
 }
 const isBlanky = c => !c || /\.\.\.|…/.test(c.bn) || /^-/.test(c.bn) || /^[\-–]/.test(c.ro);
 const enKey = en => String(en || '').toLowerCase().replace(/\(.*?\)/g, '').replace(/[^a-z0-9 ]/g, '').trim();
-const shortEn = en => { const s = String(en || '').replace(/\s*\((?:lit\.|common|polite|familiar|tea is)[^)]*\)/gi, '').trim(); return s || en; };
+// "(familiar)" and "(polite)" stay: they are the only clue that tells tumi from apni, kemon achho from kemon achhen
+const shortEn = en => { const s = String(en || '').replace(/\s*\((?:lit\.|common|tea is)[^)]*\)/gi, '').replace(/\(familiar\)/gi, '(to a friend)').trim(); return s || en; };
+const endDot = s => /[.!?]$/.test(s) ? s : s + '.';
 const tokens = s => String(s || '').split(/\s+/).filter(Boolean);
 /* romanized-first display */
 function SCR() { try { return !!(App().showScript && App().showScript()); } catch (e) { return false; } }
@@ -356,6 +358,7 @@ const I = {
   eye: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16s5-8 13-8 13 8 13 8-5 8-13 8S3 16 3 16z"/><circle cx="16" cy="16" r="4"/></svg>',
   gap: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 20h6M22 20h6"/><rect x="12" y="12" width="8" height="10" rx="2" stroke-dasharray="3 2"/><path d="M4 12h5M23 12h5"/></svg>',
   blocks: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><rect x="3" y="18" width="9" height="9" rx="2"/><rect x="13" y="18" width="9" height="9" rx="2"/><rect x="8" y="7" width="9" height="9" rx="2"/><path d="M24 12l4 0M26 10l2 2-2 2" stroke-linecap="round"/></svg>',
+  think: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21a8 8 0 1 1 5 2h-4l-5 4z"/><path d="M13 12a3 3 0 1 1 3.6 3c-.6.2-.6.6-.6 1.4M16 19.4v.1"/></svg>',
   mouth: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="11" y="4" width="8" height="14" rx="4"/><path d="M7 15a8 8 0 0 0 16 0M15 23v4M11 27h8"/></svg>',
   pairs: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="10" height="7" rx="2"/><rect x="3" y="20" width="10" height="7" rx="2"/><rect x="19" y="5" width="10" height="7" rx="2"/><rect x="19" y="20" width="10" height="7" rx="2"/><path d="M13 9l6 14M13 23l6-14"/></svg>',
   pic: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="26" height="20" rx="3"/><circle cx="22" cy="12" r="3"/><path d="M3 23l8-8 6 6 4-3 8 6"/></svg>',
@@ -414,7 +417,7 @@ function charSvg(id, mood) {
    =================================================================== */
 const KIND = {
   listen_pick: 'Listen and pick', meaning_pick: 'Find the Bangla', complete: 'Complete the sentence', build: 'Build the sentence',
-  say: 'Say it aloud', match: 'Match the pairs', scene_pick: 'What fits the picture?', letters: 'Script', akkhor: 'Akkhor'
+  say: 'Say it aloud', match: 'Match the pairs', scene_pick: 'What fits the picture?', recall: 'From memory', letters: 'Script', akkhor: 'Akkhor'
 };
 let RT = null; // runtime: {stage, foot, onKey, stats}
 
@@ -692,6 +695,56 @@ Q.say = async (stage, c) => {
   return [{ id: c.id, ok: true, self }];
 };
 
+/* recall: the meaning only, no choices. Say it or type it; one hint, one more try */
+const NEG_W = /^(na|nai|nei|ni|noi|না|নাই|নেই|নি|নই|নয়)$/;
+const negCount = x => String(x || '').toLowerCase().split(/[^a-z\u0980-\u09ff]+/).filter(w => NEG_W.test(w)).length;
+function recallGrade(v, c, spoken) {
+  if (!normRo(v)) return { st: 'no' };
+  const same = x => normRo(x) === normRo(c.ro) || normRo(x) === normRo(c.bn);
+  if (same(v)) return { st: 'yes' };
+  // exactly another word the learner knows ("kemon achhen?" for "kemon achho?"): never "close enough"
+  const other = POOL().find(x => x.id !== c.id && x.ro && !isBlanky(x) && (normRo(x.ro) === normRo(v) || normRo(x.bn) === normRo(v)));
+  if (other) return shortEn(other.en).toLowerCase() === shortEn(c.en).toLowerCase() ? { st: 'yes' } : { st: 'other', other };
+  if (negCount(v) !== negCount(/[a-z]/i.test(v) ? c.ro : c.bn)) return { st: 'no' };
+  if (fuzzyOk(v, c) || spoken && sayScore(v, c) >= SAY_OK) return { st: 'yes' };
+  return { st: sayScore(v, c) >= NEAR ? 'close' : 'no' };
+}
+const recallHint = ro => tokens(ro).map(w => (w.match(/^(chh|bh|kh|th|dh|Th|Dh|ph|gh|jh|ch|sh|.)/) || [''])[0] + '…').join(' ');
+Q.recall = async (stage, c) => {
+  const canL = canListen(), en = shortEn(c.en);
+  stage.innerHTML = `<div class="g-q g-center g-recall"><p class="g-kind">${KIND.recall}</p><h2 class="g-prompt">How do you say “${esc(en)}”${/[?!]$/.test(en) ? '' : '?'}</h2>
+    <p class="g-sub">No choices this time. ${canL ? 'Say it, or type it' : 'Type it'} in English letters.</p>
+    ${canL ? `<button type="button" class="g-mic" aria-label="Tap and speak">${I.mic}</button>` : ''}
+    <div class="g-tryrow"><input class="g-in" type="text" aria-label="Your answer, in romanized Bangla" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type it here"><button type="button" class="a-btn g-check">Check</button></div>
+    <p class="g-heard" role="status" aria-live="polite"></p>
+    <div class="g-row"><button type="button" class="a-btn ghost small g-hint">Hint</button><button type="button" class="a-btn ghost small g-giveup">I don’t remember</button></div></div>`;
+  const q = stage.firstChild, inp = q.querySelector('.g-in'), out = q.querySelector('.g-heard'), hb = q.querySelector('.g-hint');
+  let hinted = false, tries = 0, last = '';
+  const hint = () => { hinted = true; hb.disabled = true; return `It starts like this: ${recallHint(c.ro)}`; };
+  const ok = await new Promise(res => {
+    let over = false;
+    const fin = v => { over = true; q.querySelectorAll('button, input').forEach(x => { x.disabled = true; }); res(v); };
+    const check = (v, spoken) => {
+      if (over) return;
+      if (!v) { out.textContent = 'Type your answer first, or tap “Hint”.'; inp.focus(); return; }
+      last = v; const r = recallGrade(v, c, spoken);
+      if (r.st === 'yes') return fin(true);
+      if (++tries >= 2) return fin(false);
+      const why = r.st === 'other' ? `“${r.other.ro}” means “${shortEn(r.other.en)}”.` : `${spoken ? 'I heard' : 'You wrote'} “${v}”. ${r.st === 'close' ? 'Close!' : 'Not quite.'}`;
+      out.textContent = `${why} One more try. ${hinted ? '' : hint()}`.trim();
+      inp.value = ''; if (!spoken) inp.focus();
+    };
+    q.querySelector('.g-check').onclick = () => check(inp.value.trim());
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); check(inp.value.trim()); } });
+    hb.onclick = () => { out.textContent = hint(); if (!canL) inp.focus(); };
+    q.querySelector('.g-giveup').onclick = () => { if (!over) { last = ''; fin(false); } };
+    bindMic(q.querySelector('.g-mic'), out, txt => { check(txt, true); return ''; });
+  });
+  out.textContent = last && !ok ? `Your answer: “${last}”` : '';
+  await feedback(ok, c, tries || hinted ? 'You got there!' : 'From memory, no choices!');
+  return [{ id: c.id, ok, hard: ok && (hinted || tries > 0) }];
+};
+
 /* match: up to 5 items */
 Q.match = async (stage, cs) => {
   const used = new Set(); const items = [];
@@ -845,7 +898,7 @@ async function runQs(stage, qs, onProg, noGrade) {
       else if (q.type === 'letters') r = await letterQ(stage, q.letter, q.pool);
       else r = await (Q[q.type] || Q.listen_pick)(stage, q.items[0]);
     } catch (e) { console.error('[games]', q.type, e); r = []; }
-    r.forEach(x => { if (!noGrade && !x.self) grade(x.id, x.ok); results.push(x); });
+    r.forEach(x => { if (!noGrade && !x.self) grade(x.id, x.ok, x.hard); results.push(x); });
     if (RT) RT.stats.answers += r.length;
   }
   onProg && onProg(qs.length, qs.length);
@@ -856,6 +909,7 @@ function fits(type, c) {
   if (!c || isBlanky(c)) return type === 'listen_pick' || type === 'meaning_pick' ? !isBlanky(c) : false;
   if (type === 'complete' || type === 'build') { const s = sentenceOf(c); return !!(s && s.rt); }
   if (type === 'scene_pick') return !sceneShowsWord(c) && ownPic(c);
+  if (type === 'recall') return !!c.ro && tokens(c.ro).length <= 5 && (((progress().items || {})[c.id] || {}).okDays || []).length >= 1;
   return true;
 }
 /* make a mixed question plan from items */
@@ -865,9 +919,12 @@ function plan(items, types, maxQ) {
   const uniq = []; const seen = new Set();
   cs.forEach(c => { if (!seen.has(c.id)) { seen.add(c.id); uniq.push(c); } });
   let rest = uniq.slice();
-  if (types.includes('match') && rest.length >= 6) {
+  // matching is the easiest game: a short review keeps to real questions
+  if (types.includes('match') && rest.length >= (types.includes('recall') ? 10 : 6)) {
     const m = rest.splice(Math.floor(rest.length / 3), 5); qs.push({ type: 'match', items: m, at: Math.floor((maxQ || 12) / 2) });
   }
+  // a long review (20 words or more) gets a second matching round, at the end: more words, not many more screens
+  const tail = types.includes('match') && uniq.length >= 20 ? { type: 'match', items: rest.splice(-5) } : null;
   for (const c of rest) {
     if (qs.length >= (maxQ || 99)) break;
     const ts = types.filter(t => t !== 'match');
@@ -878,13 +935,14 @@ function plan(items, types, maxQ) {
   // move match into middle
   const mi = qs.findIndex(q => q.type === 'match');
   if (mi >= 0) { const [m] = qs.splice(mi, 1); qs.splice(Math.min(m.at, qs.length), 0, m); }
+  if (tail) qs.push(tail);
   return qs;
 }
 Games.plan = plan;
 
 /* ---------- Games.play[type] (public) ---------- */
 Games.play = {};
-['listen_pick', 'meaning_pick', 'complete', 'build', 'say', 'scene_pick'].forEach(t => {
+['listen_pick', 'meaning_pick', 'complete', 'build', 'say', 'scene_pick', 'recall'].forEach(t => {
   Games.play[t] = async (el, items, opts) => {
     const own = ensureRT(el);
     const cs = (items || []).map(clean).filter(c => c && fits(t, c));
@@ -1092,12 +1150,15 @@ const FREE = [
   ['complete', 'Complete the sentence', 'Fill the missing word', 'gap'],
   ['build', 'Build the sentence', 'Put the word tiles in order', 'blocks'],
   ['say', 'Say it aloud', 'Hear it, then speak it', 'mouth'],
+  ['recall', 'From memory', 'No choices: say or type it yourself', 'think'],
   ['match', 'Match the pairs', 'Pair Bangla with English', 'pairs'],
   ['scene_pick', 'Picture words', 'Watch the scene, pick the word', 'pic'],
   ['word', 'Word builder', 'Wordle-style: build the word from sounds', 'grid'],
   ['letters', 'Bonus: Bangla script', 'A head start on reading, for after day 30', 'letter']
 ];
 const GAME_TYPES = ['listen_pick', 'meaning_pick', 'scene_pick', 'complete', 'build', 'say', 'match'];
+/* review asks for recall instead of reading a word aloud: a word marked "said" was never tested, so it stayed due */
+const REVIEW_TYPES = ['recall', 'listen_pick', 'meaning_pick', 'complete', 'recall', 'scene_pick', 'build', 'match'];
 
 function epItems(ep) { return (ep && ep.items || []).map(it => Object.assign({ lv: ep.level }, it)); }
 function prevEpItems(day) { return (window.EPISODES || []).filter(e => e.day < day).flatMap(epItems); }
@@ -1426,7 +1487,7 @@ function normRo(s) {
 function fuzzyOk(said, answer, accept) {
   const a = normRo(said); if (!a) return false;
   // "ami eTa nebo na" is one short word away from "ami eTa nebo" but means the opposite: "not" must match exactly
-  const neg = x => (' ' + String(x || '').toLowerCase().replace(/[^a-z\u0980-\u09ff]+/g, ' ') + ' ').split(' ').filter(w => /^(na|nai|nei|ni|noi|না|নাই|নেই|নি|নই|নয়)$/.test(w)).length;
+  const neg = negCount;
   const n = neg(said);
   const list = [answer && answer.ro, answer && answer.bn].concat(accept || []).filter(x => x && neg(x) === n).map(normRo).filter(Boolean);
   return list.some(t => t === a || 1 - lev(a, t) / Math.max(a.length, t.length) >= .8);
@@ -1509,7 +1570,9 @@ async function lessonPage(rt, pg, i, n, ep, st) {
     const pool = pg.pool.map(clean).filter(c => c && c.ro && !isBlanky(c)), from = pg.from.map(clean).filter(c => c && c.ro && !isBlanky(c));
     const c = pick(from.length ? from : pool), ear = pg.ask === 'ear';
     const same = (a, b) => ear ? enKey(a.en) === enKey(b.en) : a.ro === b.ro;
-    const opts = shuffle([c].concat(shuffle(pool.filter(x => x.id !== c.id && !same(x, c))).filter((x, j, a) => a.findIndex(y => same(x, y)) === j).slice(0, 2)));
+    // options of a similar length, so "father" is not offered next to a whole sentence
+    const gap = x => Math.abs(tokens(ear ? shortEn(x.en) : x.ro).length - tokens(ear ? shortEn(c.en) : c.ro).length);
+    const opts = shuffle([c].concat(shuffle(pool.filter(x => x.id !== c.id && !same(x, c))).sort((a, b) => gap(a) - gap(b)).filter((x, j, a) => a.findIndex(y => same(x, y)) === j).slice(0, 2)));
     S.innerHTML = `<div class="g-q g-lcard">${head}<h2 class="g-prompt">${ear ? 'Which one do you hear?' : `How do you say “${esc(shortEn(c.en))}”${/[?!]$/.test(shortEn(c.en)) ? '' : '?'}`}</h2>
       ${ear ? `<div class="g-listen"><button type="button" class="g-bigsay" aria-label="Play again">${SPK}</button><button type="button" class="g-slowsay" aria-label="Play slowly">${SNAIL}</button></div>` : ''}
       <div class="g-opts two">${opts.map((o, j) => `<button type="button" class="g-opt" data-j="${j}"><span class="g-k">${j + 1}</span><span>${ear ? esc(shortEn(o.en)) : romOpt(o)}</span></button>`).join('')}</div>
@@ -1521,7 +1584,7 @@ async function lessonPage(rt, pg, i, n, ep, st) {
       const o = opts[+b.dataset.j];
       if (o === c) { btns.forEach(x => { x.disabled = true; }); b.classList.add('ok'); out.innerHTML = `<b>Yes!</b> ${esc(c.ro)} = ${esc(shortEn(c.en))}`; say(c.bn); return; }
       b.disabled = true; b.classList.add('bad'); const nx = btns.find(x => !x.disabled); if (nx && document.activeElement === b) nx.focus();
-      out.textContent = `Not that one: ${o.ro} = ${shortEn(o.en)}. Try again.`; if (ear) say(c.bn);
+      out.textContent = `Not that one: ${o.ro} = ${endDot(shortEn(o.en))} Try again.`; if (ear) say(c.bn);
     });
   } else if (pg.type === 'grammar') {
     // "ami + bhalo = I (am) fine": chips for the parts, the meaning on its own line under them
@@ -1678,7 +1741,7 @@ async function runPractice(ep) {
     await setFoot('', `<div><b style="color:var(--ink)">${ok} of ${res.length} right so far</b><span class="g-en">A short second round.</span></div>`, 'Try again');
     if (!alive(rt)) return;
     const was = {}; qs.forEach(q => (q.items || []).forEach(c => { if (q.type !== 'match') was[c.id] = q.type; }));
-    const types = shuffle(['listen_pick', 'meaning_pick', 'build', 'scene_pick']);
+    const types = shuffle(['listen_pick', 'meaning_pick', 'build', 'scene_pick']); // no recall yet: these words just slipped
     const rq = back.map((c, k) => ({ type: types.slice(k % 4).concat(types).find(t => t !== was[c.id] && fits(t, c)) || 'listen_pick', items: [c] }));
     const r2 = await runQs(rt.stage, rq, (k, n) => setProg(k / Math.max(1, n)));
     if (!alive(rt)) return;
@@ -1930,15 +1993,15 @@ function scriptedServe(box, ep, rt, goal) {
   return true;
 }
 
+/* how many words one review takes: 12 on a light day, up to 26 when more are due, so old words don't pile up unseen */
+const REVIEW_MIN = 12, REVIEW_MAX = 26;
 /* ---------- lamps (spaced review of older words) + close ---------- */
 function reviewItems(ep, extra) {
-  let due = []; try { due = (App().dueItems ? App().dueItems(40) : []) || []; } catch (e) {}
+  let due = []; try { due = (App().dueItems ? App().dueItems(400) : []) || []; } catch (e) {}
   let items = due.map(id => typeof id === 'string' ? itemById(id) : id).filter(Boolean);
   const today = new Set(ep ? todaysItems(ep).map(x => x.id) : []);
   if (!extra) items = items.filter(x => !today.has(x.id));
-  const p = progress();
-  const weak = new Set(Object.entries(p.items || {}).filter(([, v]) => v && v.weak).map(([k]) => k));
-  items.sort((a, b) => (weak.has(b.id) ? 1 : 0) - (weak.has(a.id) ? 1 : 0));
+  const dueN = items.length;
   if (extra && items.length < 8) {
     let learned = []; try { learned = (App().learnedItems ? App().learnedItems() : []) || []; } catch (e) {}
     const have = new Set(items.map(x => x.id));
@@ -1950,7 +2013,9 @@ function reviewItems(ep, extra) {
     const have = new Set(items.map(x => x.id));
     items = items.concat(shuffle(learned.filter(x => x && !have.has(x.id) && !today.has(x.id))));
   }
-  return items.slice(0, extra ? 14 : 12);
+  const out = items.slice(0, Math.max(REVIEW_MIN, Math.min(REVIEW_MAX, dueN)));
+  out.waiting = Math.max(0, dueN - out.length);
+  return out;
 }
 async function runLamps(ep, extra) {
   const rt = openPanel(extra ? 'Extra review' : 'Light the lamps');
@@ -1964,10 +2029,10 @@ async function runLamps(ep, extra) {
     await setFoot('ok', '<div><b>All caught up</b></div>', extra ? 'Done' : 'Close the stall');
     if (RT) RT.onClose = null;
   } else {
-    const qs = plan(items, GAME_TYPES, 12);
+    const qs = plan(items, REVIEW_TYPES, REVIEW_MAX);
     rt.stage.innerHTML = `<div class="g-q g-done"><svg class="g-lampbig" viewBox="0 0 26 34">${lampSvg(true).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</svg>
       <h2 class="g-prompt">${extra ? 'Extra review' : 'Light the lamps'}</h2>
-      <p class="g-sub">${qs.length} quick questions on words from earlier days. Each word you recall makes its lamp brighter.</p></div>`;
+      <p class="g-sub">${items.length} words from earlier days, ${qs.length} quick questions. Each word you recall makes its lamp brighter.</p>${items.waiting ? `<p class="g-note">${items.waiting} more can wait until tomorrow, or tap Extra review after closing.</p>` : ''}</div>`;
     await setFoot('', `<div><b style="color:var(--ink)">Ready?</b><span class="g-en">Sound on. Tap Start.</span></div>`, 'Start');
     if (!alive(rt)) return;
     res = await runQs(rt.stage, qs, (k, n) => setProg(k / Math.max(1, n)));
@@ -2118,6 +2183,7 @@ const CSS2 = `
 .g-dbub .g-lro{font-size:19px}
 .g-you{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--green);color:var(--g-ong);font-family:var(--head);font-weight:700;font-size:14px}
 .g-you.big{width:84px;height:84px;font-size:20px;margin:0 auto}
+.g-recall .g-mic{margin-bottom:14px}
 .g-tryrow{display:flex;gap:8px;max-width:460px;margin:0 auto;width:100%}
 .g-in{flex:1;min-height:52px;font-size:18px;padding:8px 14px;border-radius:14px;border:2px solid var(--g-fline);background:var(--card);color:var(--ink)}
 .g-in::placeholder{color:var(--muted);opacity:1}
@@ -2170,5 +2236,5 @@ Games.resetDays = () => {
 };
 Games.saveDay = saveDay;
 /* internals exposed for testing */
-Games._t = { STEPS, ownPic, soundKey, pronTip, clean, graphemes, sentenceOf, sayScore, plan, Q, reviewItems, syllables, lessonFor, fuzzyOk, normRo, lineScene, weekHtml, sceneShowsWord, sceneKey, fits, dayState, saveDay, scriptedMission, nearWord, NEAR, PRAISE_K, cultureFact, distractors, timeMoved };
+Games._t = { STEPS, recallGrade, shortEn, ownPic, soundKey, pronTip, clean, graphemes, sentenceOf, sayScore, plan, Q, reviewItems, syllables, lessonFor, fuzzyOk, normRo, lineScene, weekHtml, sceneShowsWord, sceneKey, fits, dayState, saveDay, scriptedMission, nearWord, NEAR, PRAISE_K, cultureFact, distractors, timeMoved };
 })();

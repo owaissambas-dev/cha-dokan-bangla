@@ -8,6 +8,17 @@ Each version is a git tag (`v0.x.y`). Newest first.
   The offline suite now accepts `CHROMIUM_EXECUTABLE_PATH` to run on a selected system Chromium when the managed browser is unavailable.
   Set `OFFLINE_FONTS=1` to use CSS fallbacks and skip web typography coverage.
 
+## v0.7.0 — 2026-12-25 (review run 11)
+
+Ratings before: UX 9/10, learning 7.5/10, interface 9/10. After: UX 9/10, learning 8.5/10, interface 9/10.
+
+- Review: "Light the lamps" grows with the number of words due (12 to 26 words, was always 12) and starts with the words closest to being forgotten. In a simulated 30-day run at 85% right, words overdue on day 30 fell from 105 to about 40.
+- New game "From memory": the English only, no choices; say it or type it, with a hint and a second try. Used in review instead of "Say it aloud", and in Free play.
+- Questions say which "you" they mean: "How are you? (to a friend)" for kemon achho, "(polite)" for kemon achhen.
+- Lesson quick checks offer answers of a similar length; no more "Delicious!. Try again."
+- Turn tasks no longer start with "Sure."; Didi's bun fits her picture; smaller day chip on narrow phones.
+- Tests: new `v07` group.
+
 ## v0.6.0 — 2026-12-24 (five-judge review fixes)
 
 - Mic: one recognizer at a time; it stops when the app speaks, a screen closes or the tab changes; every mic button hides when the microphone is blocked.
