@@ -11,7 +11,7 @@ Resumable: a clip whose final file exists is skipped, so just re-run after a fai
 editing words.js / episodes.js / lessons.js / learn.js.
 
 Voices (Microsoft neural, via speech.platform.bing.com): bn-BD-NabanitaNeural (female, default)
-and bn-BD-PradeepNeural (male, for lines spoken by rahim, shafiq, tuhin, babul, dadu, tourist).
+and bn-BD-PradeepNeural (male, for lines spoken by rahim, shafiq, tuhin, babul, dadu).
 
 Per text: n = normal, s = slow (rate -30%); male lines also m / ms. Word-bank tokens from the
 build game (said one by one at normal speed) and single letters get only n.
@@ -49,7 +49,7 @@ const ROOT = process.argv[2];
 global.window = global;
 for (const f of ['words.js', 'episodes.js', 'lessons.js', 'voice.js']) require(path.join(ROOT, f));
 const key = window.Voice.key;
-const MALE = new Set(['rahim', 'shafiq', 'tuhin', 'babul', 'dadu', 'tourist']);
+const MALE = new Set(['rahim', 'shafiq', 'tuhin', 'babul', 'dadu']);
 const out = {};   // key -> {m: male needed, full: needs slow}
 const BN = /[\u0980-\u09FF]/;
 function add(t, o) {

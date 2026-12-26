@@ -222,7 +222,7 @@ const CAST = {
   didi: { g: 'f', pitch: 1.04, rate: 0.9 },
   rahim: { g: 'm', pitch: 0.86, rate: 1.04 }, rina: { g: 'f', pitch: 1.16, rate: 1.06 }, khala: { g: 'f', pitch: 0.94, rate: 0.9 },
   shafiq: { g: 'm', pitch: 0.92, rate: 0.98 }, tuhin: { g: 'm', pitch: 1.4, rate: 1.08 }, nusrat: { g: 'f', pitch: 1.08, rate: 1.0 },
-  babul: { g: 'm', pitch: 0.98, rate: 1.1 }, tourist: { g: 'm', pitch: 1.0, rate: 0.86 }, dadu: { g: 'm', pitch: 0.76, rate: 0.82 }
+  babul: { g: 'm', pitch: 0.98, rate: 1.1 }, tourist: { g: 'f', pitch: 1.0, rate: 0.86 }, dadu: { g: 'm', pitch: 0.76, rate: 0.82 }
 };
 function castFor(who) { return voiceSet.cast === false ? null : CAST[who] || null; }
 function voiceFor(who) {
@@ -420,12 +420,12 @@ use('dictation').then(d => {
   D = d; clearTimeout(srTimer);
   try {
     // the platform has one stream for the whole page: late words of a session that was replaced must not reach the new one
-    const cur = () => (activeMic && activeMic.dictation && activeMic.live ? activeMic : null);
+    const cur = () => (activeMic && activeMic.dictation && activeMic.live && !dictStale(activeMic) ? activeMic : null);
     d.onPartial(x => { const s = cur(); if (s) s.send('onPartial', x.text || ''); });
     d.onFinal(x => { const s = cur(); if (s) s.send('onFinal', x.text || ''); });
     d.onState(x => {
       if (!x) return;
-      if ((x.state === 'starting' || x.state === 'listening') && activeMic && activeMic.dictation) activeMic.live = true;
+      if ((x.state === 'starting' || x.state === 'listening') && activeMic && activeMic.dictation) { if (activeMic.started && !dictStale(activeMic)) activeMic.live = true; }
       else if (x.state === 'idle') { const s = cur(); if (s) s.end(x.reason); }
     });
   } catch (e) {}
@@ -457,7 +457,7 @@ function listenWeb(s) {
   rec.onerror = ev => {
     if (s.over) return;
     errCode = ev && ev.error || 'error';
-    if (errCode === 'language-not-supported' && srLang !== 'bn-IN') { srLang = 'bn-IN'; try { localStorage.setItem('cd-srlang', srLang); } catch (e) {} toast('Bangla (Bangladesh) listening isn\u2019t offered here; switched to Bangla (India). Tap the activeMic again.'); }
+    if (errCode === 'language-not-supported' && srLang !== 'bn-IN') { srLang = 'bn-IN'; try { localStorage.setItem('cd-srlang', srLang); } catch (e) {} toast('Bangla (Bangladesh) listening isn\u2019t offered here; switched to Bangla (India). Tap the mic again.'); }
     else if (errCode === 'not-allowed' || errCode === 'service-not-allowed') { micButtons(false); toast('Microphone is blocked here. You can keep typing.'); }
     else if (errCode === 'network') toast('Listening needs an internet connection. You can type instead.');
   };
@@ -467,18 +467,34 @@ function listenWeb(s) {
   try { rec.start(); } catch (e) { return false; }
   return true;
 }
+/* dictation sessions are numbered, and a new one starts only after the last stop has finished: the platform has one stream */
+let dictSeq = 0, dictStopP = Promise.resolve(), dictStopping = 0;
+const dictStale = s => s.over || s.seq !== dictSeq;
 function listenDictation(s) {
-  s.dictation = true;
-  s.stop = s.cancel = () => { try { return Promise.resolve(D && D.stop()).catch(() => {}); } catch (e) {} };
+  s.dictation = true; s.seq = ++dictSeq;
+  s.stop = s.cancel = () => {
+    if (!s.started) { s.end('stopped'); return dictStopP; } // still waiting for its turn: there is nothing to stop yet
+    dictStopping++;
+    let end; try { end = Promise.resolve(D && D.stop()).catch(() => {}); } catch (e) { end = Promise.resolve(); }
+    // a stop that never answers must not keep the mic off
+    return dictStopP = Promise.all([dictStopP, withTimeout(end, 3000, null)]).then(() => { dictStopping--; });
+  };
   // ask for Bangla speech-to-text first, so "bhalo achhi" comes back as Bangla rather than English look-alikes
-  const useBn = bnDictation !== false;
+  let useBn = true;
+  const begin = () => {
+    if (dictStale(s) || !D) return;
+    useBn = bnDictation !== false; s.started = true;
+    return useBn ? D.start({ language: 'bn' }) : D.start();
+  };
+  // with nothing to wait for, start inside the tap itself, as the platform asks
   let p;
-  try { p = useBn ? D.start({ language: 'bn' }) : D.start(); } catch (e) { return false; }
-  Promise.resolve(p).then(() => { s.live = true; }, err => {
+  try { p = dictStopping ? dictStopP.then(begin) : Promise.resolve(begin()); } catch (e) { p = Promise.reject(e); }
+  p.then(() => { if (dictStale(s)) return; if (s.started) s.live = true; else s.end('error'); }, err => {
+    if (dictStale(s)) return;
     const code = err && err.code;
-    if (useBn && (code === 'unavailable' || code === 'invalid_argument')) { bnDictation = false; try { localStorage.setItem('cd-bndict', '0'); } catch (e) {} toast('Bangla listening isn’t offered here yet. Tap the activeMic again: I’ll match the sounds of what you say.'); s.end('retry'); return; }
+    if (useBn && (code === 'unavailable' || code === 'invalid_argument')) { bnDictation = false; try { localStorage.setItem('cd-bndict', '0'); } catch (e) {} toast('Bangla listening isn’t offered here yet. Tap the mic again: I’ll match the sounds of what you say.'); s.end('retry'); return; }
     if (code === 'not_granted') { D = null; micButtons(false); toast('Microphone turned off. You can keep typing.'); }
-    else if (code === 'busy' && !s.over) toast('Wait for the audio to finish, then try again.');
+    else if (code === 'busy') toast('Wait for the audio to finish, then try again.');
     s.end(code || 'error');
   });
   return true;
@@ -1060,7 +1076,7 @@ function bnWordFor(line, w) {
   const i = rw.indexOf(w);
   return i >= 0 && rw.length === bw.length ? bw[i] : line.bn || '';
 }
-const cleanLine = x => ({ ro: String(x.ro || '').replace(/\s*(\.\.\.|…)\s*/g, ' ').trim(), bn: String(x.bn || '').replace(/\s*(\.\.\.|…)\s*/g, ' ').trim(), en: String(x.en || '').replace(/\s*(\.\.\.|…)\s*/g, ' ').trim() });
+const cleanLine = x => ({ ro: String(x.ro || '').replace(/(\S)\s*(?:\.\.\.|…)\s+(?=\S)/g, (m, c) => /[.!?,]/.test(c) ? c + ' ' : c + ', ').replace(/\s*(\.\.\.|…)\s*/g, ' ').trim(), bn: String(x.bn || '').replace(/\s*(\.\.\.|…)\s*/g, ' ').trim(), en: String(x.en || '').replace(/(\S)\s*(?:\.\.\.|…)\s+(?=\S)/g, (m, c) => /[.!?,]/.test(c) ? c + ' ' : c + ', ').replace(/\s*(\.\.\.|…)\s*/g, ' ').trim() });
 
 /* the days the learner has really reached: completed days, plus today's day once its lesson is done */
 function reachedDay() {
@@ -1317,6 +1333,15 @@ function custStep(line, who) {
   return { cust: true, who, line, ints };
 }
 function stepsFrom(lines, cust) { return lines.map(l => l.who === 'you' ? youStep(l) : custStep(l, l.who || cust)); }
+/* a boss day goes on after its lesson dialogue (ep.more). "any": the words that answer an open question the learner's own way */
+function moreSteps(ep) {
+  return (ep.more || []).map(l => {
+    if (l.who !== 'you') return custStep(l, l.who);
+    const y = youStep(l);
+    if (l.any) y.any = l.any.map(lz);
+    return y;
+  });
+}
 /* free chat: Didi's set questions, only those taught by the day reached */
 const FREE_Q = [
   { day: 1, q: L('assalamu alaikum! kemon achhen?', 'আসসালামু আলাইকুম! কেমন আছেন?', 'Hello! How are you?'), a: L('walaikum assalam. bhalo achhi.', 'ওয়ালাইকুম আসসালাম। ভালো আছি।', 'Hello to you too. I\'m fine.') },
@@ -1421,7 +1446,7 @@ function scriptFor(o) {
     // a boss day can bring back customers from earlier in the week ("three customers in a row"): their lines, in their own voices
     (ep.queue || []).forEach(q => { const d = lessonDialogue(q.day); lines = lines.concat(q.lines.map(i => d[i]).filter(Boolean)); });
     if (!lines.length && ep.greeting) lines = [Object.assign({ who: ep.customer }, cleanLine(ep.greeting))];
-    return { who: ep.customer, steps: stepsFrom(lines, ep.customer), up: Math.max(up, ep.day), title: 'Mission complete', goal: true, ep };
+    return { who: ep.customer, steps: stepsFrom(lines, ep.customer).concat(moreSteps(ep)), up: Math.max(up, ep.day), title: 'Mission complete', goal: true, ep };
   }
   if (o.mode === 'scenario') { const cfg = SCEN_SRC[o.scenario] || {}; return { who: cfg.who || 'didi', steps: scenSteps(o.scenario, up), up, title: 'Scene done', first: scenFirst(o.scenario) }; }
   return { who: 'didi', steps: freeSteps(up), up, title: 'Conversation done', free: true };
@@ -1474,6 +1499,7 @@ function grpKeys(g) {
 function cover(s, text) {
   const R = lz(text), got = new Set();
   if (!R) return got;
+  if (s.any && s.any.some(k => hasKey(R, k))) { s.groups.forEach((g, i) => got.add(i)); return got; }
   if (!blankRo(s.line.ro)) {
     const lk = lz(s.line.ro), all = [lk].concat(accFor(lk));
     if (all.some(k => R === k || hasKey(R, k) || (k.length >= 8 && simK(R.replace(/ /g, ''), k.replace(/ /g, '')) >= 0.9))) { s.groups.forEach((g, i) => got.add(i)); return got; }
@@ -1509,7 +1535,7 @@ function isEnglish(text) {
 /* ----- a conversation: start(), reply(text), hint() ----- */
 function session(o) {
   const sc = scriptFor(o), steps = sc.steps, who = sc.who;
-  const she = who === 'didi' && sc.free ? 'she' : MALE.has(who) ? 'he' : 'she', Who = sc.free || who === 'didi' ? 'Didi' : (NAMES[who] || 'The customer');
+  const she = who === 'didi' && sc.free ? 'she' : MALE.has(who) ? 'he' : 'she', Who = sc.free || who === 'didi' ? 'Didi' : capW(NAMES[who] || 'the customer');
   const S = { pos: 0, ahead: new Set(), asked: new Set(), used: new Set(), name: '', results: [], tries: 0, helped: false, said: [], done: false, prompt: [], lastIntent: '' };
   const cur = () => steps[S.pos] && steps[S.pos].you ? steps[S.pos] : null;
   const open = s => s.groups.map((g, i) => i).filter(i => !(s.got && s.got.has(i)) && !s.groups[i].soft);
@@ -1580,6 +1606,9 @@ function session(o) {
     start() { const out = []; flow(out); const s = cur(); return { lines: out, tip: promptTip(s), done: S.done }; },
     /* -> { st: 'ok'|'part'|'no', heard: [meanings], lines: [{who,ro,bn,en}], tip, fix: line|null, done, advanced } */
     reply(text) {
+      // several people can talk in one scene: name the one who spoke last
+      const lastWho = S.prompt.length ? S.prompt[S.prompt.length - 1].who : who, Who = sc.free || lastWho === 'didi' ? 'Didi' : capW(NAMES[lastWho] || 'the customer');
+      const she = Who === 'Didi' ? 'she' : MALE.has(lastWho) ? 'he' : 'she';
       let its = recognise(text, sc.up), known = its.filter(x => x.intent);
       const s = cur(), ans = [], out = [], tips = [];
       // a bare name ("Sam") answers "apnar nam ki?"; a bare place answers "apnar baRi kothay?"
@@ -1630,6 +1659,9 @@ function session(o) {
       known.forEach(x => { if (GENERIC.has(x.intent)) return; if (!used.has(x) && !ANSWERS[x.intent] && nx.has(x.intent)) { S.ahead.add(x.intent); used.add(x); } else if (!used.has(x) && ANSWERS[x.intent] && nx.has(x.intent)) S.ahead.add(x.intent); });
       S.lastIntent = known[known.length - 1].intent;
       const heard = known.map(meanOf);
+      // "50 Taka" typed in digits is understood, but the number word is what has to be said
+      const nudge = used.size && /[0-9০-৯]/.test(text) && !/[0-9]/.test(s.line.ro) ? 'Say the number as a word: ' + hintRo(s.line) + '.' : '';
+      if (nudge) tips.push(nudge);
       // "not well": a real answer, so she is kind about it before the conversation goes on
       const sad = known.some(x => x.intent === 'unwell' && used.has(x));
       if (sad) { const D = dict(sc.up), kh = D.get(lz('ki hoyechhe?')) || D.get(lz('ki hoyechhe'));
@@ -1641,7 +1673,7 @@ function session(o) {
         S.prompt = ans.slice(); out.push(...ans);
         flow(out);
         const n = cur();
-        return { st: 'ok', heard, lines: out, tip: [note].concat(tips).filter(Boolean).join(' ') + (n && !S.prompt.length ? (note || tips.length ? ' ' : '') + promptTip(n) : ''), fix: null, done: S.done, advanced: S.pos !== before };
+        return { st: 'ok', heard, lines: out, nudge, tip: [note].concat(tips).filter(Boolean).join(' ') + (n && !S.prompt.length ? (note || tips.length ? ' ' : '') + promptTip(n) : ''), fix: null, done: S.done, advanced: S.pos !== before };
       }
       const g = need(s);
       // she answered the learner's "kemon achhen?" and the learner still owes their own answer: she asks back
@@ -1990,7 +2022,7 @@ function createChat(host, opts) {
       }
       return;
     }
-    const lead = opts.mode === 'stall' && opts.episode ? 'TIP: ' + (NAMES[opts.episode.customer] || 'A customer') + ' is at your stall.' + (opts.compact ? ' Mission: ' + OFFLINE.mission(opts.episode) : '')
+    const lead = opts.mode === 'stall' && opts.episode ? 'TIP: ' + capW(NAMES[opts.episode.customer] || 'a customer') + ' is at your stall.' + (opts.compact ? ' Mission: ' + OFFLINE.mission(opts.episode) : '')
       : opts.mode === 'scenario' ? 'TIP: ' + (SCEN_CUE[opts.scenario] || '') : '';
     const lines = arr => arr.map(fmtLine).join('\n');
     if (fresh) {
@@ -2114,7 +2146,7 @@ async function finishSession(chat, out) {
   const tr = chat.transcript();
   if (!chat.session.shown.some(x => x.role === 'user')) { toast('Say something to Didi first.'); return; }
   let sample = await withTimeout(use('sample'), CONNECT_MS, null);
-  if (!sample || didiOffline) { toast('Saving words needs live Didi (Claude access).'); return; }
+  if (!sample || didiOffline) { toast('Saving words needs a live connection to Didi.'); return; }
   out.innerHTML = '<div class="a-note">Collecting your words…</div>';
   let v;
   try {
@@ -2165,7 +2197,7 @@ async function finishSession(chat, out) {
 
 /* ---------- Didi tab ---------- */
 let didiChat = null, didiMode = '', didiPicked = false, didiScen = 'rickshaw';
-/* until the learner picks one: today's customer while the first lesson is still open, then free chat */
+/* the Didi tab opens once the first lesson is done; until then it points to that lesson */
 function firstLessonDone() {
   if (P.episodesDone.length) return true;
   try { return !!Games.dayState((window.EPISODES || [])[0]).lesson; } catch (e) { return false; }
@@ -2174,7 +2206,14 @@ function firstLessonDone() {
 const bossDay = () => ((window.EPISODES || []).find(e => e.boss) || { day: 7 }).day;
 const bossOpen = () => reachedDay() >= bossDay();
 function mountDidi(el) {
-  if (!didiPicked) didiMode = firstLessonDone() ? 'free' : 'stall';
+  if (!firstLessonDone()) {
+    if (didiChat) { didiChat.destroy(); didiChat = null; }
+    el.innerHTML = `<div class="a-didi"><div class="a-didi-top"><div class="av">${avatarSvg('didi')}</div><div><h2>Didi</h2><p>Your neighbour and Bangla partner.</p></div></div>
+      <div class="a-card a-didilock"><p>Do today's lesson first, then come back to practise with Didi.</p><button type="button" class="a-btn">Go to today's lesson</button></div></div>`;
+    el.querySelector('.a-didilock button').onclick = () => go('game');
+    return;
+  }
+  if (!didiPicked) didiMode = 'free';
   el.innerHTML = `<div class="a-didi">
     <div class="a-didi-top"><div class="av">${avatarSvg('didi')}</div><div><h2>Didi</h2><p>Your neighbour and Bangla partner. Talk to her in Bangla: she says if she understood and fixes one thing at a time.<span class="a-more"> She keeps the conversation going. Tap any line to hear it.</span></p></div></div>
     <div class="a-modes" role="group" aria-label="Conversation type">
@@ -2223,11 +2262,9 @@ function modeChips(el) {
   if (shut) boss.setAttribute('aria-disabled', 'true'); else boss.removeAttribute('aria-disabled');
   $$('[data-m]', el).forEach(b => b.setAttribute('aria-pressed', b.dataset.m === didiMode));
 }
-/* coming back to the tab: open what the days since then have unlocked, and move the untouched default along */
+/* coming back to the tab: open what the days since then have unlocked */
 function refreshDidi(el) {
-  const talked = didiChat && didiChat.session.shown.some(x => x.role === 'user');
-  const want = firstLessonDone() ? 'free' : 'stall';
-  if (!didiPicked && !talked && want !== didiMode) { didiMode = want; openMode(el); } else modeChips(el);
+  if (firstLessonDone() !== !!el.querySelector('.a-modes')) mountDidi(el); else if (el.querySelector('.a-modes')) modeChips(el);
 }
 function openMode(el) {
   modeChips(el);
@@ -2242,7 +2279,7 @@ function openMode(el) {
     el.querySelector('#a-chathost').innerHTML = ''; el.querySelector('#a-sessout').innerHTML = '';
     return;
   }
-  if (o.mode === 'stall' && o.episode) gt = '<b>' + esc(NAMES[o.episode.customer] || 'Customer') + ' is at your stall.</b> Mission: ' + esc(liveDidi() ? o.episode.mission || '' : OFFLINE.mission(o.episode));
+  if (o.mode === 'stall' && o.episode) gt = '<b>' + esc(capW(NAMES[o.episode.customer] || 'a customer')) + ' is at your stall.</b> Mission: ' + esc(liveDidi() ? o.episode.mission || '' : OFFLINE.mission(o.episode));
   else if (o.mode === 'scenario') gt = '<b>' + esc(SCEN[didiScen].label) + '.</b> Goal: ' + esc(SCEN[didiScen].goal);
   else if (o.mode === 'boss') gt = '<b>Boss test, Level ' + (currentLevel() + 1) + '.</b> ' + esc(liveDidi() ? bossGoal(currentLevel()) : 'Answer every question Didi has taught you so far, from hello to goodbye') + '. No English hints.';
   else if (o.mode === 'shadow') gt = '<b>Repeat after Didi.</b> She says a line; listen, then say it out loud' + (App.canListen ? ' with the mic' : ' (or type what you said)') + '. She tells you which word or sound to fix.';
@@ -2303,8 +2340,9 @@ function fillVoice(el) {
   if (cn) cn.textContent = (clipsOn() ? 'Recorded lines: men in the story speak with Pradeep, Didi and the women with Nabanita. Live replies: ' : '') + (genders.size > 1 ? 'Men in the story use a male voice (e.g. Pradeep), women a female one (e.g. Nabanita).' : 'Each character gets their own pitch and speed. With both a male and a female Bangla voice (Edge has Pradeep and Nabanita), men and women also sound different.');
   el.querySelector('#s-claude').textContent = ttsCap ? 'Claude\'s voice is available as a backup when the device has no Bangla voice.' : '';
 }
-/* keep APP_VERSION in step with the VERSION file (tools/test-offline.js checks it) */
-const APP_VERSION = '0.7.0', REVIEWED_BUILD = '1798109155-4b03', RELEASES_URL = 'https://github.com/owaissambas-dev/cha-dokan-bangla/releases';
+/* keep APP_VERSION in step with the VERSION file (tools/test-offline.js checks it). BUILD is our own stamp, the publish date and
+   version: claude.ai gives a build its ID only after it is published, so the page can't carry that one; PROGRESS.md lists both */
+const APP_VERSION = '0.8.0', BUILD = '20261226-v0.8.0', RELEASES_URL = 'https://github.com/owaissambas-dev/cha-dokan-bangla/releases';
 function renderSettings(el) {
   el.innerHTML = `<div class="a-set">
   <div class="a-card"><h3>Voice</h3>
@@ -2338,7 +2376,7 @@ function renderSettings(el) {
     <div id="s-imp" hidden><textarea id="s-imptext" placeholder="Paste copied progress here"></textarea><button type="button" class="a-btn small" id="s-import" style="margin-top:8px">Import</button></div>
   </div>
   <div class="a-card"><h3>About this app</h3>
-    <p id="s-version"><b>Cha Dokan, version ${APP_VERSION}</b><br><small class="a-muted">Includes the fixes from the review of build ${REVIEWED_BUILD}.</small></p>
+    <p id="s-version"><b>Cha Dokan, version ${APP_VERSION}</b><br><small class="a-muted">Build ${BUILD}.</small></p>
     <p><a href="${RELEASES_URL}" target="_blank" rel="noopener">See what changed in each release on GitHub</a> (opens in a new tab)</p>
     <p class="a-muted" style="font-size:14px">You can also practise with Didi in any Claude chat: copy her instructions and paste them as your first message.</p>
     <button type="button" class="a-btn small ghost" id="s-prompt">${ICON.copy} Copy Didi prompt</button>
@@ -2400,7 +2438,7 @@ function openSettings() {
 const mounted = {};
 function mountTab(tab) {
   const el = $('#view-' + tab); if (!el) return;
-  if (mounted[tab]) { if (tab === 'didi' && el.querySelector('.a-modes')) refreshDidi(el); return; }
+  if (mounted[tab]) { if (tab === 'didi' && el.querySelector('.a-didi')) refreshDidi(el); return; }
   mounted[tab] = true;
   try {
     if (tab === 'game') {
@@ -2541,7 +2579,12 @@ $('.a-tabs').addEventListener('keydown', e => {
   const tabs = ['game', 'didi', 'learn']; const cur = tabs.indexOf((location.hash || '#game').slice(1));
   const n = tabs[(cur + (e.key === 'ArrowRight' ? 1 : 2)) % 3]; go(n); $('#tab-' + n).focus();
 });
-document.addEventListener('app:progress', () => refreshHeader());
+document.addEventListener('app:progress', () => {
+  refreshHeader();
+  // progress that arrives from the account, an import or a reset can open or close Didi's tab while it is showing
+  const d = $('#view-didi');
+  if (curTab === 'didi' && d.querySelector('.a-didi') && firstLessonDone() !== !!d.querySelector('.a-modes')) mountDidi(d);
+});
 document.addEventListener('app:tab', () => refreshHeader());
 window.addEventListener('hashchange', () => {
   // a step panel or a dialog is open: the tab stays put (the hash goes back) until it is closed

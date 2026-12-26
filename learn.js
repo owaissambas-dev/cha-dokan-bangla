@@ -83,7 +83,7 @@ const SCRIPT = [
       ['ন্দ', 'nd', '', 'পছন্দ', 'pochhondo', 'liking'], ['ম্প', 'mp', '', 'সম্পর্ক', 'shomporko', 'relationship'],
       ['চ্ছ', 'chchh', '', 'আচ্ছা', 'achchha', 'OK, I see'], ['ন্ন', 'nn', '', 'রান্না', 'ranna', 'cooking'], ['ল্ল', 'll', '', 'চল্লিশ', 'chollish', 'forty'],
       ['ব্য', 'bae (ya-phola)', '', 'ব্যস্ত', 'baesto', 'busy'], ['প্র', 'pr (ro-phola)', '', 'প্রতিদিন', 'protidin', 'every day'],
-      ['র্য', 'rj (ref on top)', '', 'সূর্য', 'shurjo', 'sun'], ['ক্ষ', 'kkh', '', 'শিক্ষক', 'shikkhok', 'teacher'], ['জ্ঞ', 'gg', '', 'জ্ঞান', 'gæn', 'knowledge']]}
+      ['র্য', 'rj (ref on top)', '', 'সূর্য', 'shurjo', 'sun'], ['ক্ষ', 'kkh', '', 'শিক্ষক', 'shikkhok', 'teacher'], ['জ্ঞ', 'g + ae at the start (gaen), gg in the middle (biggan)', '', 'জ্ঞান', 'gaen', 'knowledge']]}
 ];
 
 const ROMAN = [
@@ -324,7 +324,6 @@ const CSS = `
 .lm-steps button{min-width:44px;min-height:44px;border-radius:12px;border:1.5px solid var(--lm-fl);background:var(--card);color:var(--ink);font:700 16px "Hind Siliguri",sans-serif;cursor:pointer;padding:0 12px}
 .lm-steps button:hover{border-color:var(--lm-gi)}
 .lm-tag{background:var(--card);color:var(--ink);border:1.5px solid var(--line);border-radius:16px;padding:14px 16px 14px 22px;position:relative;display:flex;gap:12px;align-items:center;box-shadow:0 2px 0 var(--line)}
-.lm-tag::before{content:"";position:absolute;left:-9px;top:50%;width:18px;height:18px;margin-top:-9px;border-radius:50%;background:var(--lm-gsoft);border:3px solid var(--green)}
 .lm-tag .lm-bn{font-size:30px}
 .lm-tag .lm-txt{flex:1}
 .lm-tag .lm-ro1{color:var(--lm-gi);font-size:28px}

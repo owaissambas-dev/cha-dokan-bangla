@@ -43,7 +43,8 @@ Array of 30 objects, index 0 = day 1:
   letters:['অ','আ',...]   // script letters introduced today ([] on boss days)
   akkhor:{bn,ro,en},       // 2–4 grapheme word built from known letters
   cliff (English one-line cliffhanger),
-  didi_note (one line of Didi's tip for the day, English) }
+  didi_note (one line of Didi's tip for the day, English),
+  more?: [ {who, bn, ro, en, any?:[romanized words]} ] }  // boss days: the talk after the lesson dialogue; any = words that also answer that turn; use lines with recorded clips
 ```
 Single-word items MUST have `ex` (a short example sentence containing the word, so "complete the sentence" works).
 Multi-word items are split on spaces for the "build the sentence" game, so keep punctuation attached (e.g. "কেমন আছেন?").
