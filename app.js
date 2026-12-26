@@ -222,7 +222,7 @@ const CAST = {
   didi: { g: 'f', pitch: 1.04, rate: 0.9 },
   rahim: { g: 'm', pitch: 0.86, rate: 1.04 }, rina: { g: 'f', pitch: 1.16, rate: 1.06 }, khala: { g: 'f', pitch: 0.94, rate: 0.9 },
   shafiq: { g: 'm', pitch: 0.92, rate: 0.98 }, tuhin: { g: 'm', pitch: 1.4, rate: 1.08 }, nusrat: { g: 'f', pitch: 1.08, rate: 1.0 },
-  babul: { g: 'm', pitch: 0.98, rate: 1.1 }, tourist: { g: 'm', pitch: 1.0, rate: 0.86 }, dadu: { g: 'm', pitch: 0.76, rate: 0.82 }
+  babul: { g: 'm', pitch: 0.98, rate: 1.1 }, tourist: { g: 'f', pitch: 1.0, rate: 0.86 }, dadu: { g: 'm', pitch: 0.76, rate: 0.82 }
 };
 function castFor(who) { return voiceSet.cast === false ? null : CAST[who] || null; }
 function voiceFor(who) {
@@ -1076,7 +1076,7 @@ function bnWordFor(line, w) {
   const i = rw.indexOf(w);
   return i >= 0 && rw.length === bw.length ? bw[i] : line.bn || '';
 }
-const cleanLine = x => ({ ro: String(x.ro || '').replace(/\s*(\.\.\.|…)\s*/g, ' ').trim(), bn: String(x.bn || '').replace(/\s*(\.\.\.|…)\s*/g, ' ').trim(), en: String(x.en || '').replace(/\s*(\.\.\.|…)\s*/g, ' ').trim() });
+const cleanLine = x => ({ ro: String(x.ro || '').replace(/(\S)\s*(?:\.\.\.|…)\s+(?=\S)/g, (m, c) => /[.!?,]/.test(c) ? c + ' ' : c + ', ').replace(/\s*(\.\.\.|…)\s*/g, ' ').trim(), bn: String(x.bn || '').replace(/\s*(\.\.\.|…)\s*/g, ' ').trim(), en: String(x.en || '').replace(/(\S)\s*(?:\.\.\.|…)\s+(?=\S)/g, (m, c) => /[.!?,]/.test(c) ? c + ' ' : c + ', ').replace(/\s*(\.\.\.|…)\s*/g, ' ').trim() });
 
 /* the days the learner has really reached: completed days, plus today's day once its lesson is done */
 function reachedDay() {
@@ -1333,6 +1333,15 @@ function custStep(line, who) {
   return { cust: true, who, line, ints };
 }
 function stepsFrom(lines, cust) { return lines.map(l => l.who === 'you' ? youStep(l) : custStep(l, l.who || cust)); }
+/* a boss day goes on after its lesson dialogue (ep.more). "any": the words that answer an open question the learner's own way */
+function moreSteps(ep) {
+  return (ep.more || []).map(l => {
+    if (l.who !== 'you') return custStep(l, l.who);
+    const y = youStep(l);
+    if (l.any) y.any = l.any.map(lz);
+    return y;
+  });
+}
 /* free chat: Didi's set questions, only those taught by the day reached */
 const FREE_Q = [
   { day: 1, q: L('assalamu alaikum! kemon achhen?', 'আসসালামু আলাইকুম! কেমন আছেন?', 'Hello! How are you?'), a: L('walaikum assalam. bhalo achhi.', 'ওয়ালাইকুম আসসালাম। ভালো আছি।', 'Hello to you too. I\'m fine.') },
@@ -1437,7 +1446,7 @@ function scriptFor(o) {
     // a boss day can bring back customers from earlier in the week ("three customers in a row"): their lines, in their own voices
     (ep.queue || []).forEach(q => { const d = lessonDialogue(q.day); lines = lines.concat(q.lines.map(i => d[i]).filter(Boolean)); });
     if (!lines.length && ep.greeting) lines = [Object.assign({ who: ep.customer }, cleanLine(ep.greeting))];
-    return { who: ep.customer, steps: stepsFrom(lines, ep.customer), up: Math.max(up, ep.day), title: 'Mission complete', goal: true, ep };
+    return { who: ep.customer, steps: stepsFrom(lines, ep.customer).concat(moreSteps(ep)), up: Math.max(up, ep.day), title: 'Mission complete', goal: true, ep };
   }
   if (o.mode === 'scenario') { const cfg = SCEN_SRC[o.scenario] || {}; return { who: cfg.who || 'didi', steps: scenSteps(o.scenario, up), up, title: 'Scene done', first: scenFirst(o.scenario) }; }
   return { who: 'didi', steps: freeSteps(up), up, title: 'Conversation done', free: true };
@@ -1490,6 +1499,7 @@ function grpKeys(g) {
 function cover(s, text) {
   const R = lz(text), got = new Set();
   if (!R) return got;
+  if (s.any && s.any.some(k => hasKey(R, k))) { s.groups.forEach((g, i) => got.add(i)); return got; }
   if (!blankRo(s.line.ro)) {
     const lk = lz(s.line.ro), all = [lk].concat(accFor(lk));
     if (all.some(k => R === k || hasKey(R, k) || (k.length >= 8 && simK(R.replace(/ /g, ''), k.replace(/ /g, '')) >= 0.9))) { s.groups.forEach((g, i) => got.add(i)); return got; }
@@ -1525,7 +1535,7 @@ function isEnglish(text) {
 /* ----- a conversation: start(), reply(text), hint() ----- */
 function session(o) {
   const sc = scriptFor(o), steps = sc.steps, who = sc.who;
-  const she = who === 'didi' && sc.free ? 'she' : MALE.has(who) ? 'he' : 'she', Who = sc.free || who === 'didi' ? 'Didi' : (NAMES[who] || 'The customer');
+  const she = who === 'didi' && sc.free ? 'she' : MALE.has(who) ? 'he' : 'she', Who = sc.free || who === 'didi' ? 'Didi' : capW(NAMES[who] || 'the customer');
   const S = { pos: 0, ahead: new Set(), asked: new Set(), used: new Set(), name: '', results: [], tries: 0, helped: false, said: [], done: false, prompt: [], lastIntent: '' };
   const cur = () => steps[S.pos] && steps[S.pos].you ? steps[S.pos] : null;
   const open = s => s.groups.map((g, i) => i).filter(i => !(s.got && s.got.has(i)) && !s.groups[i].soft);
@@ -1596,6 +1606,9 @@ function session(o) {
     start() { const out = []; flow(out); const s = cur(); return { lines: out, tip: promptTip(s), done: S.done }; },
     /* -> { st: 'ok'|'part'|'no', heard: [meanings], lines: [{who,ro,bn,en}], tip, fix: line|null, done, advanced } */
     reply(text) {
+      // several people can talk in one scene: name the one who spoke last
+      const lastWho = S.prompt.length ? S.prompt[S.prompt.length - 1].who : who, Who = sc.free || lastWho === 'didi' ? 'Didi' : capW(NAMES[lastWho] || 'the customer');
+      const she = Who === 'Didi' ? 'she' : MALE.has(lastWho) ? 'he' : 'she';
       let its = recognise(text, sc.up), known = its.filter(x => x.intent);
       const s = cur(), ans = [], out = [], tips = [];
       // a bare name ("Sam") answers "apnar nam ki?"; a bare place answers "apnar baRi kothay?"
@@ -1646,6 +1659,9 @@ function session(o) {
       known.forEach(x => { if (GENERIC.has(x.intent)) return; if (!used.has(x) && !ANSWERS[x.intent] && nx.has(x.intent)) { S.ahead.add(x.intent); used.add(x); } else if (!used.has(x) && ANSWERS[x.intent] && nx.has(x.intent)) S.ahead.add(x.intent); });
       S.lastIntent = known[known.length - 1].intent;
       const heard = known.map(meanOf);
+      // "50 Taka" typed in digits is understood, but the number word is what has to be said
+      const nudge = used.size && /[0-9০-৯]/.test(text) && !/[0-9]/.test(s.line.ro) ? 'Say the number as a word: ' + hintRo(s.line) + '.' : '';
+      if (nudge) tips.push(nudge);
       // "not well": a real answer, so she is kind about it before the conversation goes on
       const sad = known.some(x => x.intent === 'unwell' && used.has(x));
       if (sad) { const D = dict(sc.up), kh = D.get(lz('ki hoyechhe?')) || D.get(lz('ki hoyechhe'));
@@ -1657,7 +1673,7 @@ function session(o) {
         S.prompt = ans.slice(); out.push(...ans);
         flow(out);
         const n = cur();
-        return { st: 'ok', heard, lines: out, tip: [note].concat(tips).filter(Boolean).join(' ') + (n && !S.prompt.length ? (note || tips.length ? ' ' : '') + promptTip(n) : ''), fix: null, done: S.done, advanced: S.pos !== before };
+        return { st: 'ok', heard, lines: out, nudge, tip: [note].concat(tips).filter(Boolean).join(' ') + (n && !S.prompt.length ? (note || tips.length ? ' ' : '') + promptTip(n) : ''), fix: null, done: S.done, advanced: S.pos !== before };
       }
       const g = need(s);
       // she answered the learner's "kemon achhen?" and the learner still owes their own answer: she asks back
@@ -2006,7 +2022,7 @@ function createChat(host, opts) {
       }
       return;
     }
-    const lead = opts.mode === 'stall' && opts.episode ? 'TIP: ' + (NAMES[opts.episode.customer] || 'A customer') + ' is at your stall.' + (opts.compact ? ' Mission: ' + OFFLINE.mission(opts.episode) : '')
+    const lead = opts.mode === 'stall' && opts.episode ? 'TIP: ' + capW(NAMES[opts.episode.customer] || 'a customer') + ' is at your stall.' + (opts.compact ? ' Mission: ' + OFFLINE.mission(opts.episode) : '')
       : opts.mode === 'scenario' ? 'TIP: ' + (SCEN_CUE[opts.scenario] || '') : '';
     const lines = arr => arr.map(fmtLine).join('\n');
     if (fresh) {
@@ -2263,7 +2279,7 @@ function openMode(el) {
     el.querySelector('#a-chathost').innerHTML = ''; el.querySelector('#a-sessout').innerHTML = '';
     return;
   }
-  if (o.mode === 'stall' && o.episode) gt = '<b>' + esc(NAMES[o.episode.customer] || 'Customer') + ' is at your stall.</b> Mission: ' + esc(liveDidi() ? o.episode.mission || '' : OFFLINE.mission(o.episode));
+  if (o.mode === 'stall' && o.episode) gt = '<b>' + esc(capW(NAMES[o.episode.customer] || 'a customer')) + ' is at your stall.</b> Mission: ' + esc(liveDidi() ? o.episode.mission || '' : OFFLINE.mission(o.episode));
   else if (o.mode === 'scenario') gt = '<b>' + esc(SCEN[didiScen].label) + '.</b> Goal: ' + esc(SCEN[didiScen].goal);
   else if (o.mode === 'boss') gt = '<b>Boss test, Level ' + (currentLevel() + 1) + '.</b> ' + esc(liveDidi() ? bossGoal(currentLevel()) : 'Answer every question Didi has taught you so far, from hello to goodbye') + '. No English hints.';
   else if (o.mode === 'shadow') gt = '<b>Repeat after Didi.</b> She says a line; listen, then say it out loud' + (App.canListen ? ' with the mic' : ' (or type what you said)') + '. She tells you which word or sound to fix.';
@@ -2326,7 +2342,7 @@ function fillVoice(el) {
 }
 /* keep APP_VERSION in step with the VERSION file (tools/test-offline.js checks it). BUILD is our own stamp, the publish date and
    version: claude.ai gives a build its ID only after it is published, so the page can't carry that one; PROGRESS.md lists both */
-const APP_VERSION = '0.7.1', BUILD = '20261225-v0.7.1', RELEASES_URL = 'https://github.com/owaissambas-dev/cha-dokan-bangla/releases';
+const APP_VERSION = '0.8.0', BUILD = '20261226-v0.8.0', RELEASES_URL = 'https://github.com/owaissambas-dev/cha-dokan-bangla/releases';
 function renderSettings(el) {
   el.innerHTML = `<div class="a-set">
   <div class="a-card"><h3>Voice</h3>

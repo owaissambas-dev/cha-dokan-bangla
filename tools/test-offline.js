@@ -157,7 +157,7 @@ async function toServe(p) {
     const c = await p.$('.g-foot:not([hidden]) .g-cont');
     if (c) await c.click(); await p.waitForTimeout(350);
   }
-  await p.waitForSelector('.g-sq .g-opt');
+  await p.waitForSelector('.g-sq .g-styped'); // from day 8 the choices stay hidden until asked for
 }
 const typeServe = async (p, t) => { await p.fill('.g-styped .g-in', t); await p.click('.g-scheck'); await p.waitForTimeout(900); };
 
@@ -619,6 +619,75 @@ async function v071(b) {
   await p.context().close();
 }
 
+/* v0.8.0: longer bosses, your own story lines from memory, choices and English only when asked for */
+async function v08(b) {
+  let p;
+  const talk = {
+    7: ['assalamu alaikum. amar nam Sam. ami America theke eshechhi', 'ami chakri kori. amar aek bhai achhe. amar cha khub bhalo lage', 'hã, ekTu ekTu', 'amar bhat bhalo lage', 'abar dekha hobe'],
+    21: ['chinta korben na. shoja jan, tarpor Dane', 'ekTu dure. rikshay jan. mama, jadughore jaben?', 'bish Taka', 'pãchTa baje', 'bhalo thakben'],
+    30: ['shubho noboborsho! hã, alhamdulillah. gotokal amra dokan shajalam', 'onek kichhu! ekhon ami Banglay kotha bolte pari', 'amar mishTi pochhondo', 'amar ma ar baba achhe', 'kal ami bajare jabo', 'Allah hafez']
+  };
+  for (const d of [7, 21, 30]) {
+    p = await page(b, d, { hash: '#game', state: { lesson: true, practice: true }, dark: d === 21 });
+    // story: the learner's own line is asked for first, then shown
+    await p.click('#view-game .g-big');
+    let asked = 0, early = 0;
+    for (let i = 0; i < 40 && !(await p.$('.g-serve')); i++) {
+      if (/from memory/.test(await p.innerText('.g-foot').catch(() => ''))) { asked++; if (await p.isVisible('.g-storyl')) early++; }
+      const c = await p.$('.g-foot:not([hidden]) .g-cont'); if (c) await c.click(); await p.waitForTimeout(330);
+    }
+    ok(asked === 2 && !early, `day${d} story: your lines are recalled before they are shown (${asked}, ${early})`);
+    await p.waitForSelector('.g-sq .g-styped');
+    ok(!(await p.isVisible('.g-sq .g-opts')) && await p.isVisible('.g-choices') && !(await p.isVisible('.g-slog .g-en')), `day${d} boss: no choices and no English until asked for`);
+    const turns = await p.evaluate(d => App.offline.session({ mode: 'serve', episode: EPISODES[d - 1], up: d }).steps.filter(s => s.you).length, d);
+    ok(turns === talk[d].length, `day${d} boss: ${turns} turns`);
+    for (const x of talk[d]) { await typeServe(p, x); await p.waitForTimeout(350); }
+    await p.waitForSelector('.g-foot.ok .g-cont', { timeout: 5000 }).catch(() => {});
+    const foot = await p.innerText('.g-foot').catch(() => '');
+    ok(/Mission complete/.test(foot) && new RegExp(`You did ${turns} turns: all on your own`).test(foot), `day${d} boss: own answers finish it (${foot.replace(/\n/g, ' ')} / ${(await p.innerText('.g-sq').catch(() => '')).slice(0, 160).replace(/\n/g, ' ')})`);
+    const mute = await p.evaluate(async d => { await Voice.ready; return EPISODES[d - 1].more.filter(l => !Voice.has(l.bn)).map(l => l.ro); }, d);
+    ok(!mute.length, `day${d} boss: every new line has a recorded clip ` + mute.join(', '));
+    ok(!p.errs.length, `v08 day${d} console errors ` + p.errs.join(' | '));
+    await p.context().close();
+  }
+  // wrong and negated answers still don't pass; the asker is named; choices and English open on a tap
+  p = await page(b, 7, { hash: '#game', state: { lesson: true, practice: true } });
+  const r = await p.evaluate(() => {
+    const s = App.offline.session({ mode: 'serve', episode: EPISODES[6], up: 7, noHints: true }); s.start();
+    s.reply('assalamu alaikum. amar nam Momo. ami Amerika theke eshechhi'); s.reply('ami chakri kori. amar aek bhai achhe. amar cha khub bhalo lage');
+    const a = s.reply('dhonnobad'); const n = s.reply('ami Bangla boli na');
+    const q = App.offline.session({ mode: 'serve', episode: EPISODES[11], up: 12 }); q.start(); q.reply('ji, ei je'); q.reply('dhonnobad'); const m = q.reply('50 Taka');
+    const c = App.offline.session({ mode: 'serve', episode: EPISODES[20], up: 21 }).start().lines[0].ro;
+    return { a: a.st, tip: a.tip, n: n.st, m: m.st, nudge: m.nudge, c, she: App.offline.mission(EPISODES[20]) };
+  });
+  ok(r.a === 'other' && /^Rina understood/.test(r.tip) && r.n !== 'ok', 'boss: another phrase or a negated one does not pass; Rina is named ' + JSON.stringify(r));
+  ok(r.m === 'ok' && /ponchash Taka/.test(r.nudge), 'digits are understood and the number word is given (' + r.nudge + ')');
+  ok(/^maf korben, ami hariye/.test(r.c), 'a pause in a line becomes a comma (' + r.c + ')');
+  await toServe(p);
+  await p.click('.g-choices'); ok(await p.isVisible('.g-sq .g-opts .g-opt') && !(await p.isVisible('.g-choices')), 'Show choices opens them');
+  await p.click('.g-showen'); ok(/Everyone's here/.test(await p.innerText('.g-slog')), 'Show English opens the line');
+  // a picture is never offered next to a word whose picture says much the same
+  const pics = await p.evaluate(async () => {
+    App.introduce(EPISODES[0].items.map(i => i.id)); const it = EPISODES[0].items[3], bad = [];
+    for (let i = 0; i < 25; i++) { const el = document.createElement('div'); document.body.appendChild(el); Games.play.scene_pick(el, [it]); await new Promise(r => setTimeout(r, 30)); const o = [...el.querySelectorAll('.g-opt')].map(x => x.innerText); if (/picture/.test(el.innerText) && (o.length !== 4 || o.some(x => /kemon achhen|alhamdulillah/.test(x)))) bad.push(o.join(',')); if (!o.length) bad.push('empty'); el.remove(); }
+    return bad;
+  });
+  ok(!pics.length, 'picture question: no look-alike options ' + pics.slice(0, 2).join(' | '));
+  ok(!p.errs.length, 'v08 console errors ' + p.errs.join(' | '));
+  await p.context().close();
+  // day 30 has no "Tomorrow"; names start sentences with a capital
+  p = await page(b, 30, { hash: '#game', state: { lesson: true, practice: true, story: true, served: true } });
+  await p.click('#view-game .g-big');
+  for (let i = 0; i < 20 && !/Stall closed/.test(await p.innerText('.g-panel')); i++) { const c = await p.$('.g-foot:not([hidden]) .g-cont'); if (c) await c.click(); await p.waitForTimeout(330); }
+  const end = await p.innerText('.g-panel');
+  ok(/Stall closed/.test(end) && !/omorrow/.test(end) && /finished all 30 days/.test(end), 'day 30 close: no tomorrow');
+  await p.context().close();
+  p = await page(b, 21, { hash: '#game' });
+  ok(!/(^|\n)the tourist/.test(await p.innerText('#view-game')), 'the tourist: capital at the start of a line');
+  ok(await p.evaluate(() => !Voice.isMale('tourist') && Voice.isMale('babul')), 'the tourist (a woman) no longer speaks with the male voice');
+  await p.context().close();
+}
+
 async function polish(b) {
   let t;
   // day 1 serve: a part answer ("bhalo") stays in the transcript; "abar bolben?" replays without counting wrong
@@ -724,7 +793,7 @@ async function polish(b) {
   const b = await chromium.launch(executablePath ? { executablePath } : undefined);
   try {
     // all groups by default; ONLY=sweep,v04 runs some of them, so they can run side by side
-    const groups = { sweep, v04, v05, v06, v07, v071, polish, didiChat, serveLight: x => serveStep(x, false), serveDark: x => serveStep(x, true), misc, contrastLight: x => contrast(x, false), contrastDark: x => contrast(x, true) };
+    const groups = { sweep, v04, v05, v06, v07, v071, v08, polish, didiChat, serveLight: x => serveStep(x, false), serveDark: x => serveStep(x, true), misc, contrastLight: x => contrast(x, false), contrastDark: x => contrast(x, true) };
     const only = process.env.ONLY ? process.env.ONLY.split(',') : Object.keys(groups);
     for (const k of only) { if (!groups[k]) throw new Error('unknown test group ' + k); await groups[k](b); }
   } catch (e) { fails++; console.log('ERROR', e.stack || e); }

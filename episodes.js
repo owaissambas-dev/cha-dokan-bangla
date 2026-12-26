@@ -115,7 +115,16 @@ const E=[
  cliff:'Shafiq grins: the whole lane is planning a little welcome party for you tomorrow evening. You will have to give a speech.',
  didi_note:'"amar ... bhalo lage" (to me ... feels good) is the everyday way to say you like something.'},
 
-{day:7,brief:"greet the neighbours, give your name and where you are from, then say what you do, one family member and one thing you like",level:1,boss:true,title:'Boss day: the welcome party',customer:'didi',time:'evening',theme:'self-introduction',
+{day:7,brief:"greet the neighbours, say your name, where you are from, what you do, one family member and one thing you like, then answer their questions and say goodbye",level:1,boss:true,
+  // more: after the lesson's dialogue the talk goes on, unseen until the boss itself. any = words that also answer the turn
+  more:[
+    {who:'rina',...L('আপনি কি বাংলা বলেন?','apni ki Bangla bolen?','Do you speak Bangla?')},
+    {who:'you',...L('আমি একটু একটু বাংলা বলি','ami ekTu ekTu Bangla boli','I speak a little Bangla'),any:['Bangla boli','ekTu ekTu','Bangla shikhchhi','hã','ji']},
+    {who:'khala',...L('আপনার কী ভালো লাগে?','apnar ki bhalo lage?','What do you like?')},
+    {who:'you',...L('আমার মাছ পছন্দ','amar machh pochhondo','I like fish'),any:['bhalo lage','pochhondo']},
+    {who:'didi',...L('আবার দেখা হবে!','abar dekha hobe!','See you again!')},
+    {who:'you',...L('আবার দেখা হবে','abar dekha hobe','See you again'),any:['dekha hobe','Allah hafez','khoda hafez']}],
+  title:'Boss day: the welcome party',customer:'didi',time:'evening',theme:'self-introduction',
  intro:'Paper lanterns hang over your stall and the neighbours crowd around with plates of sweets. Didi taps her glass. It is your turn to speak.',
  mission:'Give a one-minute self-introduction to the neighbours: your name, where you are from, your work, your family, and one thing you like. No English hints.',
  greeting:L('সবাই এসেছে! নিজের সম্পর্কে একটু বলুন।','shobai eshechhe! nijer shomporke ekTu bolun.',"Everyone's here! Tell us a little about yourself."),
@@ -355,7 +364,15 @@ const E=[
  cliff:'Dadu stands to leave: "Tomorrow a foreigner will come looking for something. Help them, and you will help yourself."',
  didi_note:'Listeners in Bangla say "tarpor?" and "tai naki?" a lot. It keeps the storyteller going.'},
 
-{day:21,brief:"tell her not to worry, give directions, then call a rickshaw for her",level:3,boss:true,title:'Boss day: the lost tourist',customer:'tourist',time:'afternoon',theme:'directions, time, rickshaw',
+{day:21,brief:"tell her not to worry, give directions and call a rickshaw, then tell her the fare and the time",level:3,boss:true,
+  more:[
+    {who:'tourist',...L('ভাড়া কত?','bhaRa koto?',"What's the fare?")},
+    {who:'you',...L('ত্রিশ টাকা','trish Taka','Thirty Taka'),any:['Taka']},
+    {who:'tourist',...L('কয়টা বাজে?','koyTa baje?','What time is it?')},
+    {who:'you',...L('পাঁচটা বাজে','pãchTa baje',"It's five o'clock"),any:['Ta baje','baje']},
+    {who:'tourist',...L('আপনার সাথে পরিচয় হয়ে ভালো লাগলো','apnar shathe porichoy hoye bhalo laglo','Nice to meet you')},
+    {who:'you',...L('ভালো থাকবেন','bhalo thakben','Take care'),any:['dekha hobe','Allah hafez','khoda hafez','bhalo laglo','dhonnobad']}],
+  title:'Boss day: the lost tourist',customer:'tourist',time:'afternoon',theme:'directions, time, rickshaw',
  intro:'A foreign woman with a map and a big hat stops at your stall, completely lost. She speaks only a little Bangla, slowly.',
  mission:'Find out where the tourist wants to go, give directions (left, right, straight, near or far), tell her the time, and call Rahim\'s rickshaw for her at a fair fare. No English hints.',
  greeting:L('মাফ করবেন... আমি হারিয়ে গেছি। জাদুঘর কোথায়?',"maf korben... ami hariye gechhi. jadughor kothay?","Excuse me... I'm lost. Where is the museum?"),
@@ -508,7 +525,17 @@ const E=[
  cliff:'You lie awake listening to the city. Tomorrow you will talk with anyone who comes, with no help at all.',
  didi_note:'Pohela Boishakh is for everyone, of every religion. "shubho noboborsho" works with all.'},
 
-{day:30,brief:"wish her a happy New Year, say what you did yesterday, then what you learned this month",level:4,boss:true,title:'Boss day: the New Year fair',customer:'didi',time:'morning',theme:'free conversation',
+{day:30,brief:"wish her a happy New Year, say what you did yesterday and what you learned this month, then talk with the friends who join you",level:4,boss:true,
+  more:[
+    {who:'rina',...L('আপনার কী ভালো লাগে?','apnar ki bhalo lage?','What do you like?')},
+    {who:'you',...L('আমার চা খুব ভালো লাগে','amar cha khub bhalo lage','I really like tea'),any:['bhalo lage','pochhondo']},
+    {who:'khala',...L('আপনার বাড়িতে কে কে আছে?','apnar baRite ke ke achhe?','Who is in your family?')},
+    {who:'you',...L('আমার এক ভাই আর এক বোন আছে','amar aek bhai ar aek bon achhe','I have a brother and a sister'),any:['bhai','bon','ma','baba','meye','chhele','shami','stri','keu nei']},
+    {who:'nusrat',...L('কাল কী করবেন?','kal ki korben?','What will you do tomorrow?')},
+    {who:'you',...L('কাল আমি বিশ্রাম নেবো','kal ami bishram nebo',"Tomorrow I'll rest"),any:['bishram nebo','jabo','korbo','shikhbo','khabo','thakbo','kaj korbo']},
+    {who:'didi',...L('আবার দেখা হবে!','abar dekha hobe!','See you again!')},
+    {who:'you',...L('আবার দেখা হবে','abar dekha hobe','See you again'),any:['dekha hobe','Allah hafez','khoda hafez','bhalo thakben']}],
+  title:'Boss day: the New Year fair',customer:'didi',time:'morning',theme:'free conversation',
  intro:'The fair is packed: drums, kites, red and white saris and panjabis everywhere. Your stall has a queue, and Didi sits down to chat as a customer.',
  mission:'Hold a 5-minute free conversation at the fair with no hints: greet, talk about your month, your family, what you like, what you did yesterday and what you will do tomorrow.',
  greeting:L('শুভ নববর্ষ! আজ আপনার দোকানে অনেক ভিড়!','shubho noboborsho! aj apnar dokane onek bhiR!','Happy New Year! Your stall is so busy today!'),
