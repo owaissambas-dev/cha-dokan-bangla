@@ -2,6 +2,7 @@
 
 ## Handoff — v0.8.0 (Dec 26)
 See "Review run 12" in the review log. Branch claude/project-thread-67p6o7, PR to main. It is built on PR 10 (v0.7.1) and contains it. Neither is merged: momo's card about merging PR 10 has no answer yet. The next run starts from this branch if it is still open. Test: `node tools/test-offline.js` 223 passed, 0 failed (web fonts stubbed).
+- Build stamp 20261226-v0.8.0 = claude.ai build 1798282018-3927. PR 11 to main.
 - Boss days can go on after the lesson dialogue: `more` in episodes.js (see CONTRACT.md). Use only lines that have a recorded clip.
 
 ## Handoff — v0.7.1 (Dec 25)
