@@ -222,6 +222,10 @@ window.LESSONS = [
   { type: 'compare', title: 'Age', rows: [
     { a: x('আপনার বয়স কত?', 'apnar boyosh koto?', 'how old are you?'), b: x('আমার বয়স ত্রিশ বছর', 'amar boyosh trish bochhor', "I'm thirty years old"), note: 'Literally "my age is thirty years".' },
     { a: x('আশি', 'ashi', '80'), b: x('আশি বছর', 'ashi bochhor', '80 years'), note: 'bochhor = year.' } ] },
+  { type: 'compare', title: '"she" means he, too', rows: [
+    { a: x('সে', 'she', 'he or she (a friend, a child)'), b: x('উনি', 'uni', 'he or she (an elder, polite)'), note: 'Say it like "shay". Bangla has one word for he and she; what changes is respect.' },
+    { a: x('সে আমার ভাই।', 'she amar bhai.', 'He is my brother.'), b: x('উনি আমার নানি।', 'uni amar nani.', 'She is my grandmother.'), note: 'No "is", as always.' },
+    { a: x('সে ঢাকায় থাকে।', 'she Dhakay thake.', 'He / She lives in Dhaka.'), b: x('উনি গ্রামে থাকেন।', 'uni grame thaken.', 'He / She lives in the village.'), note: 'she → -e, uni → -en, the same ending as apni.' } ] },
   { type: 'dialogue', title: 'Ginger tea for Dadu', lines: [
     l('dadu', 'আজ খুব ঠান্ডা। এক কাপ আদা চা দাও।', 'aj khub ThanDa. aek kap ada cha dao.', "It's very cold today. Give me a ginger tea."),
     l('you', 'জি, দাদু। আপনার বয়স কত?', 'ji, dadu. apnar boyosh koto?', 'Yes, Dadu. How old are you?'),

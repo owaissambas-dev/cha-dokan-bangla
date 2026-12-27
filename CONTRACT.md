@@ -66,7 +66,7 @@ Scene keys (art agent draws all; story agent uses only these):
 morning, noon, evening, night, today, tomorrow, yesterday, clock, week,
 hello, goodbye, how_are_you, fine, name, thanks, sorry, confused, slow, again, learn, dont_know, yes, no, ok,
 tea, water, rice, fish, egg, fruit, spicy, sweet, hungry, thirsty, full, delicious, eat, cook, bill,
-money, price, bargain, buy, numbers, count,
+money, price, bargain, buy, numbers, count, numbers_1_3, numbers_4_5, numbers_6_8, numbers_9_10, seven_biscuits, age_80,
 family, mother, father, brother, sister, child, friend, married, age,
 home, market, shop, rickshaw, left_right, stop, near_far, lost, where, here_there, come, go,
 phone, busy, tired, happy, sick, think, like, work, student, what, who, this_that, give, take, see, hear,
@@ -80,7 +80,7 @@ Daily loop (about 20 min, all optional except it saves progress): 1 Akkhor warm-
 Game types (each a function `Games.play[type](el, items, opts) → Promise<results[]>`, results = [{id, ok}]):
 listen_pick (hear Bangla, pick English), meaning_pick (see English+scene, pick Bangla), complete (fill the blank in a sentence),
 build (tap word tiles in order to build the sentence, from English prompt or audio), say (say it aloud via App.listen, fuzzy compare; fallback self-check after hearing model),
-match (5 pairs Bangla↔English), scene_pick (watch animated scene, pick the word), letters (script: hear a letter/word, tap the right letter), akkhor (Wordle-style build-the-word in 6 tries, graphemes via Intl.Segmenter, green/yellow/grey, copyable share grid).
+number (one number at a time out of a number word: hear it and tap the digits, or see the digits and pick the word), match (5 pairs Bangla↔English), scene_pick (watch animated scene, pick the word), letters (script: hear a letter/word, tap the right letter), akkhor (Wordle-style build-the-word in 6 tries, graphemes via Intl.Segmenter, green/yellow/grey, copyable share grid).
 Call `App.grade(id, ok)` for every answer.
 
 ### window.Learn (owner: learn agent → learn.js)

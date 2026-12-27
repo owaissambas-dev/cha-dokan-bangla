@@ -861,7 +861,7 @@ R.lessons = (el, st) => {
   const bar = (n, of, cls) => `<span class="lm-pbar${cls ? ' ' + cls : ''}" role="img" aria-label="${n} of ${of} done"><i style="width:${of ? Math.round(n / of * 100) : 0}%"></i></span>`;
   const lvOf = Lv => L.filter(l => lessonLevel(l) === Lv.lv);
   const total = L.length, nDone = L.filter(l => done.has(l.day)).length;
-  const next = L.find(l => l.day === cur) || null;
+  const next = nDone >= total ? null : L.find(l => l.day === cur) || null; // after day 30 no day is "today"
 
   const cardHtml = l => {
     const s = statusOf(l.day); const g = (l.cards || []).find(c => c.type === 'grammar');

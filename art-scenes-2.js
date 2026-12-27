@@ -77,6 +77,15 @@ function H(){
 // a person's hand/shoulder point in scene coords: x + px*s, y + py*s
 const at=(x,y,s,px,py)=>[+(x+px*s).toFixed(1),+(y+py*s).toFixed(1)];
 
+/* painted tin number plate hanging from its nail at (0,0); a plain round biscuit; plates with that many biscuits below */
+const plateP=(h,n,c,cd,ink)=>h.ln('M0,0 V8',h.I,1.4)+h.S('M-17,8 H17 V42 H-17 Z',c,cd,2,'-2,-2')+h.tx(0,33,String(n),String(n).length>1?19:22,ink||h.A.paperLight);
+const biscuitP=(h,x,y,r)=>h.g(h.S(h.cp(0,0,r),h.A.marigold,h.A.marigoldDeep,1.5,'-1,-1')+h.f(h.cp(-r*.35,-r*.2,r*.14),h.A.marigoldDeep)+h.f(h.cp(r*.35,r*.2,r*.14),h.A.marigoldDeep)+h.f(h.cp(r*.1,-r*.45,r*.14),h.A.marigoldDeep),'',`translate(${x},${y})`);
+const countPlates=ns=>{const h=H(),A=h.A,cols=[[A.green,A.greenDeep],[A.brick,A.brickDeep],[A.denim,A.denimDeep]];
+  let s=h.counter(84)+h.ln('M0,14 H200',h.I,1.4);
+  ns.forEach((n,i)=>{const x=200*(i+.5)/ns.length,per=n>6?4:3,step=ns.length>2?14:16;
+    s+=h.g(plateP(h,n,cols[i][0],cols[i][1]),'ar-sway',`translate(${x},14)`,`animation-duration:${4+i*.4}s;animation-delay:${-i*.7}s`);
+    for(let k=0;k<n;k++){const row=Math.floor(k/per),inRow=Math.min(per,n-row*per);s+=biscuitP(h,x+(k%per-(inRow-1)/2)*step,95+row*15,6);}});
+  return s;};
 const SCN={
 /* ---------- food ---------- */
 fish:[BGC.sky,()=>{const h=H(),{A,I,IS,o,f,ln,S,g}=h;
@@ -273,6 +282,17 @@ count:[BGC.gold,()=>{const h=H(),{A,I,IS,o,f,ln,S,g}=h,K=h.K;
   s+=[0,1,2,3,4].map(i=>h.mangoP(58+i*29,90,1.05,(i%2?8:-8))).join('');
   s+=[0,1,2,3,4].map(i=>g(o(h.cp(0,0,9),A.paperLight,1.6)+h.tx(0,4.6,String(i+1),13,I),'ar-pop',`translate(${58+i*29},118)`,`animation-duration:5s;animation-delay:${i*.6}s`)).join('');
   return s;}],
+/* the plates show exactly the numbers the word says, with that many biscuits under each */
+numbers_1_3:[BGC.sky,()=>countPlates([1,2,3])],
+numbers_4_5:[BGC.sky,()=>countPlates([4,5])],
+numbers_6_8:[BGC.sky,()=>countPlates([6,7,8])],
+numbers_9_10:[BGC.sky,()=>countPlates([9,10])],
+seven_biscuits:[BGC.gold,()=>{const h=H();
+  let s=h.counter(98)+h.K.sp('tuhin',26,134,.7,{mood:'talk',arms:{r:[32,-54],l:[-14,-34]}});
+  for(let i=0;i<7;i++)s+=h.g(biscuitP(h,0,0,9),'ar-pop',`translate(${i<4?72+i*29:86+(i-4)*29},${i<4?92:117})`,`animation-duration:5s;animation-delay:${i*.4}s`);
+  return s;}],
+age_80:[BGC.gold,()=>{const h=H();
+  return h.lane(118,{time:'afternoon'})+h.people('dadu',62,134,.92,{mood:'happy'})+h.g(plateP(h,'80',h.A.green,h.A.greenDeep),'ar-sway','translate(142,34) scale(1.35)');}],
 /* ---------- family and people ---------- */
 family:[BGC.gold,()=>{const h=H(),{A,I,IS,o,f,ln,S,g}=h;
   let s=h.lane(116,{time:'afternoon'});

@@ -688,6 +688,64 @@ async function v08(b) {
   await p.context().close();
 }
 
+/* v0.9.0: numbers one at a time, number pictures that match, he / she, a clear home after day 30 */
+async function v09(b) {
+  let p = await page(b, 10, { hash: '#game', state: { lesson: true } });
+  const r = await p.evaluate(async () => {
+    await Voice.ready;
+    const G = Games._t, item = id => EPISODES.flatMap(e => e.items).find(i => i.id === id), nap = ms => new Promise(r => setTimeout(r, ms));
+    App.introduce(EPISODES.slice(0, 10).flatMap(e => e.items.map(i => i.id)));
+    const kinds = qs => qs.filter(q => q.type === 'number').length, P = ['listen_pick', 'meaning_pick', 'scene_pick', 'complete', 'build', 'say', 'match', 'number'];
+    const out = { nums: ['d10_1', 'd9_5', 'd10_7', 'd2_3'].map(id => G.numsOf(G.clean(item(id))).map(x => x.n).join()), met: G.metNumbers().map(x => x.n).join(),
+      plan: kinds(G.plan(EPISODES[9].items, P, 10)), len: G.plan(EPISODES[9].items, P, 10).length, one: G.plan([item('d10_1')], P, 1).map(q => q.type).join(), bad: [], seen: {}, mute: [] };
+    G.metNumbers().forEach(x => [x.bn, x.bn + ' টাকা'].forEach(t => { if (!Voice.has(t)) out.mute.push(t); }));
+    LESSONS[12].cards.filter(c => /he, too/.test(c.title || '')).forEach(c => c.rows.forEach(w => [w.a, w.b].forEach(x => { out.rows = (out.rows || 0) + 1; if (!Voice.has(x.bn)) out.mute.push(x.bn); })));
+    for (let i = 0; i < 24; i++) {
+      const id = ['d10_1', 'd10_2', 'd9_5'][i % 3], el = document.createElement('div'); document.body.appendChild(el);
+      __said.length = 0; const done = Games.play.number(el, [item(id)], { max: 1 }); await nap(5);
+      const ear = !el.querySelector('.g-bignum'); out[ear ? 'ear' : 'eye'] = 1;
+      const o = [...el.querySelectorAll('.g-opt')], tx = o.map(x => x.querySelector('.g-dig, .g-ob').textContent), own = G.numsOf(G.clean(item(id)));
+      const t = ear ? own.find(x => __said[0].bn.split(' ')[0] === x.bn) : own.find(x => String(x.n) === el.querySelector('.g-bignum').textContent);
+      const k = t ? tx.indexOf(ear ? String(t.n) : t.ro) : -1;
+      if (o.length !== 4 || new Set(tx).size !== 4 || k < 0) { out.bad.push(id + ':' + tx.join()); el.remove(); continue; }
+      out.seen[t.n] = 1; o[k].click(); await nap(5); const f = document.querySelector('.g-foot .g-cont'); await nap(320); if (f) f.click(); await done; el.remove();
+    }
+    return out;
+  });
+  ok(r.nums.join('|') === '6,7,8|20||' && r.met === '1,2,3,4,5,6,7,8,9,10,20', 'numbers: found only in number words ' + JSON.stringify([r.nums, r.met]));
+  ok(r.plan === 4 && r.len >= 8 && r.len <= 10 && r.one === 'number', 'numbers: day 10 practice asks each string both ways ' + JSON.stringify([r.plan, r.len, r.one]));
+  ok(!r.bad.length && r.ear && r.eye && [6, 7, 8, 9, 10, 20].every(n => r.seen[n]), 'numbers: four different choices with the right one, every number gets asked ' + JSON.stringify([r.bad, r.seen]));
+  ok(r.rows === 6 && !r.mute.length, 'numbers and he / she lines have recorded clips ' + r.mute.join(', '));
+  ok(!p.errs.length, 'v09 numbers console errors ' + p.errs.join(' | '));
+  // a full round in free play; a right answer in review moves the word on
+  await p.reload(); await p.waitForFunction(() => window.App && App.offline); await p.evaluate(() => { App.say = () => Promise.resolve(); });
+  await p.click('[data-free="number"]');
+  let n = 0;
+  for (let i = 0; i < 60 && !/of 8 right/.test(await p.innerText('.g-panel')); i++) { const o = await p.$('.g-opt:not([disabled])'), c = await p.$('.g-foot:not([hidden]) .g-cont'); if (c) await c.click(); else if (o) { n++; await o.click(); } await p.waitForTimeout(120); }
+  ok(n === 8, 'numbers: free play asks 8 questions (' + n + ')');
+  // number pictures show the numbers the word says
+  const pic = await p.evaluate(() => { const t = id => { const it = EPISODES.flatMap(e => e.items).find(i => i.id === id); return [...Art.scene(Art.sceneFor(it)).matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map(m => m[1]).join(); }; return ['d3_1', 'd3_2', 'd10_1', 'd10_2', 'd13_4'].map(t).join('|'); });
+  ok(pic === '1,2,3|4,5|6,7,8|9,10|80', 'number pictures match their words (' + pic + ')');
+  ok(!p.errs.length, 'v09 free play console errors ' + p.errs.join(' | '));
+  await p.context().close();
+  // day 1-2 learner: the number game says when it opens
+  p = await page(b, 2, { hash: '#game' });
+  await p.evaluate(() => App.introduce(EPISODES[0].items.map(i => i.id))); await p.reload(); await p.waitForFunction(() => window.App && App.offline);
+  await p.click('[data-free="number"]'); await p.waitForSelector('.g-done');
+  ok(/Numbers start on day 3/.test(await p.innerText('.g-panel')), 'numbers: before day 3 it says when they start');
+  await p.context().close();
+  // after day 30: the review comes first with its size, and no lesson is called "Today"
+  p = await page(b, 31, { hash: '#game' });
+  await p.evaluate(() => { App.introduce(EPISODES.slice(0, 5).flatMap(e => e.items.map(i => i.id))); const k = 'chadokan.progress.v1', P = JSON.parse(localStorage[k]); Object.values(P.items).slice(0, 14).forEach(x => { x.due -= 3; }); localStorage[k] = JSON.stringify(P); });
+  await p.reload(); await p.waitForFunction(() => window.App && App.offline);
+  const home = await p.evaluate(() => ({ t: document.querySelector('.g-closed').innerText, first: document.querySelector('.g-closed .a-btn').innerText }));
+  ok(/14 words are waiting/.test(home.t) && home.first === 'Today’s review', 'after day 30: the review is the first button ' + JSON.stringify(home));
+  await p.evaluate(() => App.go('learn')); await p.waitForSelector('#view-learn .lm-lcard');
+  const learn = await p.innerText('#view-learn'); ok(/All 30 lessons done/.test(learn) && !/Today: Day/.test(learn), 'after day 30: Lessons shows no "Today"');
+  ok(!p.errs.length, 'v09 after day 30 console errors ' + p.errs.join(' | '));
+  await p.context().close();
+}
+
 async function polish(b) {
   let t;
   // day 1 serve: a part answer ("bhalo") stays in the transcript; "abar bolben?" replays without counting wrong
@@ -793,7 +851,7 @@ async function polish(b) {
   const b = await chromium.launch(executablePath ? { executablePath } : undefined);
   try {
     // all groups by default; ONLY=sweep,v04 runs some of them, so they can run side by side
-    const groups = { sweep, v04, v05, v06, v07, v071, v08, polish, didiChat, serveLight: x => serveStep(x, false), serveDark: x => serveStep(x, true), misc, contrastLight: x => contrast(x, false), contrastDark: x => contrast(x, true) };
+    const groups = { sweep, v04, v05, v06, v07, v071, v08, v09, polish, didiChat, serveLight: x => serveStep(x, false), serveDark: x => serveStep(x, true), misc, contrastLight: x => contrast(x, false), contrastDark: x => contrast(x, true) };
     const only = process.env.ONLY ? process.env.ONLY.split(',') : Object.keys(groups);
     for (const k of only) { if (!groups[k]) throw new Error('unknown test group ' + k); await groups[k](b); }
   } catch (e) { fails++; console.log('ERROR', e.stack || e); }

@@ -293,7 +293,8 @@ const CSS = `
 .g-meet .g-sceneq{max-width:min(100%,460px);width:100%}
 .g-meet .g-bn{font-size:clamp(34px,9vw,52px);text-align:center}
 .g-meet .g-ro{text-align:center;font-size:20px}
-.g-meet .g-en{text-align:center;font-size:19px;color:var(--ink)}
+.g-meet .g-en{text-align:center;font-size:19px;color:var(--ink)}.g-meet .g-ex .g-en{text-align:left;font-size:17px}
+.g-bignum{font-family:var(--head);font-size:88px;font-weight:700;line-height:1;text-align:center;margin:4px 0 14px;color:var(--g-ro)}.g-dig{font-family:var(--head);font-size:26px;font-weight:700}
 .g-note{font-size:15px;color:var(--muted);text-align:center;margin:0}
 .g-shadow{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 .g-dots{display:flex;gap:6px;justify-content:center}
@@ -365,6 +366,7 @@ const I = {
   pic: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="26" height="20" rx="3"/><circle cx="22" cy="12" r="3"/><path d="M3 23l8-8 6 6 4-3 8 6"/></svg>',
   /* the Bangla letter ট (Ta), drawn in SVG text (not Devanagari ट) */
   letter: '<svg viewBox="0 0 32 32" aria-hidden="true"><text x="16" y="25" text-anchor="middle" font-size="25" font-weight="600" fill="currentColor" lang="bn" font-family="\'Hind Siliguri\',\'Noto Sans Bengali\',\'Baloo Da 2\',\'FreeSans\',sans-serif">ট</text></svg>',
+  num: '<svg viewBox="0 0 32 32" aria-hidden="true"><text x="16" y="22" text-anchor="middle" font-size="16" font-weight="700" fill="currentColor">123</text></svg>',
   grid: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><rect x="3" y="5" width="7" height="7" rx="1.5" fill="currentColor" opacity=".35"/><rect x="12.5" y="5" width="7" height="7" rx="1.5"/><rect x="22" y="5" width="7" height="7" rx="1.5" fill="currentColor" opacity=".35"/><rect x="3" y="15" width="7" height="7" rx="1.5"/><rect x="12.5" y="15" width="7" height="7" rx="1.5" fill="currentColor"/><rect x="22" y="15" width="7" height="7" rx="1.5"/><path d="M5 27h22"/></svg>'
 };
 function lampSvg(lit, cls) {
@@ -418,7 +420,7 @@ function charSvg(id, mood) {
    =================================================================== */
 const KIND = {
   listen_pick: 'Listen and pick', meaning_pick: 'Find the Bangla', complete: 'Complete the sentence', build: 'Build the sentence',
-  say: 'Say it aloud', match: 'Match the pairs', scene_pick: 'What fits the picture?', recall: 'From memory', letters: 'Script', akkhor: 'Akkhor'
+  say: 'Say it aloud', match: 'Match the pairs', scene_pick: 'What fits the picture?', recall: 'From memory', number: 'Numbers', letters: 'Script', akkhor: 'Akkhor'
 };
 let RT = null; // runtime: {stage, foot, onKey, stats}
 
@@ -503,7 +505,7 @@ Q.meaning_pick = async (stage, c) => {
 
 /* pictures that tell much the same story: never offered against each other, or two answers would fit */
 const LOOKALIKE = [['how_are_you', 'fine', 'thank_god', 'happy', 'ok'], ['hello', 'hello_reply', 'goodbye'], ['money', 'price', 'bill', 'buy', 'bargain'],
-  ['eat', 'hungry', 'full', 'delicious', 'rice'], ['numbers', 'count'], ['today', 'tomorrow', 'yesterday', 'week'], ['sleep', 'tired', 'night'], ['come', 'go'], ['market', 'shop'], ['talk', 'story', 'friend']];
+  ['eat', 'hungry', 'full', 'delicious', 'rice'], ['numbers', 'count'], ['biscuits', 'seven_biscuits'], ['today', 'tomorrow', 'yesterday', 'week'], ['sleep', 'tired', 'night'], ['come', 'go'], ['market', 'shop'], ['talk', 'story', 'friend']];
 const samePic = (a, b) => a === b || LOOKALIKE.some(g => g.includes(a) && g.includes(b));
 Q.scene_pick = async (stage, c) => {
   // a picture that spells out its own word (the "walaikum" speech bubble) gives the answer away: ask by ear instead
@@ -750,6 +752,42 @@ Q.recall = async (stage, c) => {
   return [{ id: c.id, ok, hard: ok && (hinted || tries > 0) }];
 };
 
+/* numbers one at a time: "chhoy, shat, aT" is learned as a string, so this asks for a single number out of it,
+   by ear (tap the digits) or from the digits (pick the word). [value, Bangla, romanized] */
+const NUMBER = [[1, 'এক', 'aek'], [2, 'দুই', 'dui'], [3, 'তিন', 'tin'], [4, 'চার', 'char'], [5, 'পাঁচ', 'pãch'], [6, 'ছয়', 'chhoy'], [7, 'সাত', 'shat'], [8, 'আট', 'aT'], [9, 'নয়', 'noy'], [10, 'দশ', 'dosh'],
+  [20, 'বিশ', 'bish'], [30, 'ত্রিশ', 'trish'], [40, 'চল্লিশ', 'chollish'], [50, 'পঞ্চাশ', 'ponchash'], [80, 'আশি', 'ashi']];
+/* the numbers an item teaches: only when the item is nothing but numbers, with or without "Taka" */
+function numsOf(c) {
+  const w = tokens(bareTok(String((c && c.ro) || '').replace(/,/g, ' '))), taka = w[w.length - 1] === 'Taka'; if (taka) w.pop();
+  const ns = w.map(t => NUMBER.find(n => n[2] === t));
+  return ns.length && ns.every(Boolean) ? ns.map(n => ({ n: n[0], bn: n[1], ro: n[2], taka })) : [];
+}
+/* every number met so far, smallest first */
+function metNumbers() {
+  const kn = knownIds(), m = new Map();
+  POOL().filter(c => kn.has(c.id)).forEach(c => numsOf(c).forEach(x => { if (!m.has(x.n)) m.set(x.n, x); }));
+  return [...m.values()].sort((a, b) => a.n - b.n);
+}
+let lastNum = 0;
+Q.number = async (stage, c, dir) => {
+  const own = numsOf(c); if (!own.length) return Q.listen_pick(stage, c);
+  const t = pick(own.filter(x => x.n !== lastNum).concat(own.length > 1 ? [] : own)); lastNum = t.n;
+  const ear = dir ? dir === 'ear' : Math.random() < .6;
+  // the nearest numbers are the hardest to tell apart; before enough are met, fill up from the list
+  const near = arr => shuffle(arr.filter(x => x.n !== t.n)).sort((a, b) => Math.abs(a.n - t.n) - Math.abs(b.n - t.n));
+  const rest = near(metNumbers()).slice(0, 5); const ds = shuffle(rest).slice(0, 3);
+  if (ds.length < 3) near(NUMBER.map(n => ({ n: n[0], bn: n[1], ro: n[2] }))).forEach(x => { if (ds.length < 3 && !ds.some(d => d.n === x.n)) ds.push(x); });
+  const opts = [t, ...ds].sort((a, b) => a.n - b.n), ci = opts.indexOf(t);
+  const bn = t.bn + (t.taka ? ' টাকা' : ''), ro = t.ro + (t.taka ? ' Taka' : ''), dig = t.n + (t.taka ? ' Taka' : '');
+  stage.innerHTML = `<div class="g-q g-numq"><p class="g-kind">${KIND.number}</p><h2 class="g-prompt">${ear ? (t.taka ? 'How much is it?' : 'Which number do you hear?') : `How do you say ${dig}?`}</h2>
+    ${ear ? `<div class="g-listen"><button type="button" class="g-bigsay" aria-label="Play again">${SPK}</button><button type="button" class="g-slowsay" aria-label="Play slowly">${SNAIL}</button></div>` : `<p class="g-bignum" aria-hidden="true">${t.n}</p>`}</div>`;
+  if (ear) { stage.querySelector('.g-bigsay').onclick = () => say(bn); stage.querySelector('.g-slowsay').onclick = () => say(bn, { slow: true }); say(bn); }
+  const ok = await mc(stage.firstChild, '', opts, ci, o => ear ? `<span class="g-dig">${o.n}</span>` : romOpt(o), true);
+  await feedback(ok, { bn, ro, en: dig }, ok && ear ? 'You heard the number!' : '');
+  // one number right does not prove the whole string: its next review comes sooner
+  return [{ id: c.id, ok, hard: ok && own.length > 1 }];
+};
+
 /* match: up to 5 items */
 Q.match = async (stage, cs) => {
   const used = new Set(); const items = [];
@@ -901,7 +939,7 @@ async function runQs(stage, qs, onProg, noGrade) {
     try {
       if (q.type === 'match') r = await Q.match(stage, q.items);
       else if (q.type === 'letters') r = await letterQ(stage, q.letter, q.pool);
-      else r = await (Q[q.type] || Q.listen_pick)(stage, q.items[0]);
+      else r = await (Q[q.type] || Q.listen_pick)(stage, q.items[0], q.dir);
     } catch (e) { console.error('[games]', q.type, e); r = []; }
     r.forEach(x => { if (!noGrade && !x.self) grade(x.id, x.ok, x.hard); results.push(x); });
     if (RT) RT.stats.answers += r.length;
@@ -914,6 +952,7 @@ function fits(type, c) {
   if (!c || isBlanky(c)) return type === 'listen_pick' || type === 'meaning_pick' ? !isBlanky(c) : false;
   if (type === 'complete' || type === 'build') { const s = sentenceOf(c); return !!(s && s.rt); }
   if (type === 'scene_pick') return !sceneShowsWord(c) && ownPic(c);
+  if (type === 'number') return numsOf(c).length > 0;
   if (type === 'recall') return !!c.ro && tokens(c.ro).length <= 5 && (((progress().items || {})[c.id] || {}).okDays || []).length >= 1;
   return true;
 }
@@ -923,7 +962,13 @@ function plan(items, types, maxQ) {
   const qs = []; let ti = 0;
   const uniq = []; const seen = new Set();
   cs.forEach(c => { if (!seen.has(c.id)) { seen.add(c.id); uniq.push(c); } });
-  let rest = uniq.slice();
+  // number words get number questions, not a string to match or put in order: at most a third of the round,
+  // and in practice each string is asked both ways (by ear, from the digits) when there is room
+  const cap = Math.max(1, Math.ceil((maxQ || 12) / 3));
+  const nums = types.includes('number') ? uniq.filter(c => numsOf(c).length).slice(0, cap) : [];
+  const twice = !types.includes('recall') && nums.length * 2 <= cap;
+  const nq = nums.flatMap(c => (twice && numsOf(c).length > 1 ? ['ear', 'eye'] : [undefined]).map(dir => ({ type: 'number', items: [c], dir })));
+  let rest = uniq.filter(c => !nums.includes(c));
   // matching is the easiest game: a short review keeps to real questions
   if (types.includes('match') && rest.length >= (types.includes('recall') ? 10 : 6)) {
     const m = rest.splice(Math.floor(rest.length / 3), 5); qs.push({ type: 'match', items: m, at: Math.floor((maxQ || 12) / 2) });
@@ -931,12 +976,14 @@ function plan(items, types, maxQ) {
   // a long review (20 words or more) gets a second matching round, at the end: more words, not many more screens
   const tail = types.includes('match') && uniq.length >= 20 ? { type: 'match', items: rest.splice(-5) } : null;
   for (const c of rest) {
-    if (qs.length >= (maxQ || 99)) break;
-    const ts = types.filter(t => t !== 'match');
+    if (qs.length >= (maxQ || 99) - nq.length) break;
+    const ts = types.filter(t => t !== 'match' && t !== 'number');
     let t = null;
     for (let k = 0; k < ts.length; k++) { const cand = ts[(ti + k) % ts.length]; if (fits(cand, c)) { t = cand; ti = (ti + k + 1); break; } }
     qs.push({ type: t || 'listen_pick', items: [c] });
   }
+  // spread the number questions over the round
+  nq.forEach((q, i) => qs.splice(Math.min(qs.length, Math.round((i + 1) * (qs.length + 1) / (nq.length + 1))), 0, q));
   // move match into middle
   const mi = qs.findIndex(q => q.type === 'match');
   if (mi >= 0) { const [m] = qs.splice(mi, 1); qs.splice(Math.min(m.at, qs.length), 0, m); }
@@ -957,6 +1004,13 @@ Games.play = {};
     return r;
   };
 });
+/* free play: every number met, in a new order each round */
+Games.play.number = async (el, items, opts) => {
+  const own = ensureRT(el);
+  const cs = shuffle((items || []).map(clean).filter(c => c && fits('number', c))), max = (opts && opts.max) || 8, qs = [];
+  while (cs.length && qs.length < max) qs.push(...cs.map(c => ({ type: 'number', items: [c] })));
+  const r = await runQs(el, qs.slice(0, max), opts && opts.onProgress); if (own) dropRT(); return r;
+};
 Games.play.match = async (el, items, opts) => {
   const own = ensureRT(el);
   const cs = (items || []).map(clean).filter(c => c && !isBlanky(c));
@@ -1156,14 +1210,15 @@ const FREE = [
   ['build', 'Build the sentence', 'Put the word tiles in order', 'blocks'],
   ['say', 'Say it aloud', 'Hear it, then speak it', 'mouth'],
   ['recall', 'From memory', 'No choices: say or type it yourself', 'think'],
+  ['number', 'Numbers', 'One number or price at a time, by ear and by sight', 'num'],
   ['match', 'Match the pairs', 'Pair Bangla with English', 'pairs'],
   ['scene_pick', 'Picture words', 'Watch the scene, pick the word', 'pic'],
   ['word', 'Word builder', 'Wordle-style: build the word from sounds', 'grid'],
   ['letters', 'Bonus: Bangla script', 'A head start on reading, for after day 30', 'letter']
 ];
-const GAME_TYPES = ['listen_pick', 'meaning_pick', 'scene_pick', 'complete', 'build', 'say', 'match'];
+const GAME_TYPES = ['listen_pick', 'meaning_pick', 'scene_pick', 'complete', 'build', 'say', 'match', 'number'];
 /* review asks for recall instead of reading a word aloud: a word marked "said" was never tested, so it stayed due */
-const REVIEW_TYPES = ['recall', 'listen_pick', 'meaning_pick', 'complete', 'recall', 'scene_pick', 'build', 'match'];
+const REVIEW_TYPES = ['recall', 'listen_pick', 'meaning_pick', 'complete', 'recall', 'scene_pick', 'build', 'match', 'number'];
 
 function epItems(ep) { return (ep && ep.items || []).map(it => Object.assign({ lv: ep.level }, it)); }
 function prevEpItems(day) { return (window.EPISODES || []).filter(e => e.day < day).flatMap(epItems); }
@@ -1231,13 +1286,16 @@ function render() {
   if (!ep) {
     const p = progress(); const ld = Math.max(0, ...(p.episodesDone || []).map(Number).filter(n => !isNaN(n))) || (p.day || 1); const next = eps.find(e => e.day === ld + 1) || null;
     const allDone = eps.length && (p.episodesDone || []).length >= eps.length;
+    // after the challenge the daily habit is the review: say how many words wait, and put that button first
+    let due = 0; if (allDone) try { due = reviewItems(null, true).due; } catch (e) {}
+    const didiB = '<button type="button" class="a-btn g-todidi">Chat with Didi</button>', revB = `<button type="button" class="a-btn gold g-extra">${allDone ? 'Today’s review' : 'Extra review'}</button>`;
     el.innerHTML = `<div class="g-root">
       <div class="g-hero">${stallSvg({ time: 'night', lamps, customer: null, state: 'idle', steam: false })}</div>
       <div class="g-wrap"><div class="g-card g-closed g-today">
         <h2 class="g-title">${allDone ? 'All 30 days done. You ran the stall!' : 'Great work today!'}</h2>
-        <p class="g-intro" style="margin:0 auto 12px">${allDone ? 'Next step: learning to read Bangla script (see Learn More). Keep your lamps lit with a few minutes of review a day.' : next ? `Tomorrow: ${esc(custName(next.customer))} comes by for “${esc(next.title)}”. Want more today? Play below or chat with Didi.` : 'Come back tomorrow for the next customer.'}</p>
+        <p class="g-intro" style="margin:0 auto 12px">${allDone ? `${due ? `${due} word${due === 1 ? ' is' : 's are'} waiting for review today.` : 'No words are waiting today, so talk with Didi or play a game.'} A few minutes a day keeps your lamps lit. Ready for more? Learn to read Bangla script in Learn More.` : next ? `Tomorrow: ${esc(custName(next.customer))} comes by for “${esc(next.title)}”. Want more today? Play below or chat with Didi.` : 'Come back tomorrow for the next customer.'}</p>
         ${weekHtml().replace('class="g-week"', 'class="g-week" style="justify-content:center"')}
-        <div class="g-row"><button type="button" class="a-btn g-todidi">Chat with Didi</button><button type="button" class="a-btn gold g-extra">Extra review</button><button type="button" class="a-btn ghost g-tofree">Free play</button></div>
+        <div class="g-row">${allDone && due ? revB + didiB : didiB + revB}<button type="button" class="a-btn ghost g-tofree">Free play</button></div>
       </div>${freeHtml()}</div></div>`;
     el.querySelector('.g-extra').onclick = () => openRun('extra', null);
     el.querySelector('.g-todidi').onclick = () => { try { App().go('didi'); } catch (e) {} };
@@ -1747,7 +1805,7 @@ async function runPractice(ep) {
     if (!alive(rt)) return;
     const was = {}; qs.forEach(q => (q.items || []).forEach(c => { if (q.type !== 'match') was[c.id] = q.type; }));
     const types = shuffle(['listen_pick', 'meaning_pick', 'build', 'scene_pick']); // no recall yet: these words just slipped
-    const rq = back.map((c, k) => ({ type: types.slice(k % 4).concat(types).find(t => t !== was[c.id] && fits(t, c)) || 'listen_pick', items: [c] }));
+    const rq = back.map((c, k) => ({ type: fits('number', c) ? 'number' : types.slice(k % 4).concat(types).find(t => t !== was[c.id] && fits(t, c)) || 'listen_pick', items: [c] }));
     const r2 = await runQs(rt.stage, rq, (k, n) => setProg(k / Math.max(1, n)));
     if (!alive(rt)) return;
     const still = new Set(r2.filter(x => !x.ok).map(x => x.id));
@@ -2028,7 +2086,7 @@ function reviewItems(ep, extra) {
     items = items.concat(shuffle(learned.filter(x => x && !have.has(x.id) && !today.has(x.id))));
   }
   const out = items.slice(0, Math.max(REVIEW_MIN, Math.min(REVIEW_MAX, dueN)));
-  out.waiting = Math.max(0, dueN - out.length);
+  out.waiting = Math.max(0, dueN - out.length); out.due = dueN;
   return out;
 }
 async function runLamps(ep, extra) {
@@ -2119,6 +2177,12 @@ async function runFree(type) {
   const meta = FREE.find(f => f[0] === type) || FREE[0];
   const rt = openPanel(meta[1]);
   let items = shuffle(freeItems());
+  if (type === 'number' && !items.some(it => fits('number', clean(it)))) {
+    rt.stage.innerHTML = `<div class="g-q g-done"><h2 class="g-prompt">Numbers start on day 3</h2><p class="g-sub">You learn to count to five with Tuhin. Then come back and play this as often as you like.</p></div>`;
+    await setFoot('', '<div></div>', 'Back to the stall');
+    if (alive(rt)) closePanel();
+    return;
+  }
   if (type === 'word' && !wordCandidates(items).length || type === 'akkhor' && !items.some(it => { const c = clean(it); if (!c || isBlanky(c) || /\s/.test(c.bn)) return false; const n = graphemes(c.bn.replace(/[।?!,.]/g, '')).length; return n >= 2 && n <= 4; })) {
     rt.stage.innerHTML = `<div class="g-q g-done"><h2 class="g-prompt">Not enough words yet</h2><p class="g-sub">This game needs a few more of the words you have learned. Do another lesson, then come back.</p></div>`;
     await setFoot('', '<div></div>', 'Back to the stall');
@@ -2251,5 +2315,5 @@ Games.resetDays = () => {
 };
 Games.saveDay = saveDay;
 /* internals exposed for testing */
-Games._t = { STEPS, recallGrade, shortEn, ownPic, soundKey, pronTip, clean, graphemes, sentenceOf, sayScore, plan, Q, reviewItems, syllables, lessonFor, fuzzyOk, normRo, lineScene, weekHtml, sceneShowsWord, sceneKey, fits, dayState, saveDay, scriptedMission, nearWord, NEAR, PRAISE_K, cultureFact, distractors, timeMoved };
+Games._t = { STEPS, recallGrade, shortEn, ownPic, soundKey, pronTip, clean, graphemes, sentenceOf, sayScore, plan, Q, reviewItems, syllables, lessonFor, fuzzyOk, normRo, lineScene, weekHtml, sceneShowsWord, sceneKey, fits, dayState, saveDay, scriptedMission, nearWord, NEAR, PRAISE_K, cultureFact, distractors, timeMoved, numsOf, metNumbers };
 })();

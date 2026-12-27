@@ -8,6 +8,19 @@ Each version is a git tag (`v0.x.y`). Newest first.
   The offline suite now accepts `CHROMIUM_EXECUTABLE_PATH` to run on a selected system Chromium when the managed browser is unavailable.
   Set `OFFLINE_FONTS=1` to use CSS fallbacks and skip web typography coverage.
 
+## v0.9.0 — 2026-12-27 (review run 13)
+
+Ratings before: UX 9/10, learning 8/10, interface 9/10. After: UX 9/10, learning 9/10, interface 9/10.
+
+- New game "Numbers": one number or price at a time, by ear (tap the digits) or from the digits (pick the word). Until now numbers were only asked as strings ("six, seven, eight"). In practice on number days, in review and in Free play.
+- Number pictures show the numbers the word says. "six, seven, eight", "nine, ten" and "eighty" all showed 1 to 5; "biscuit" showed a bowl of sweets.
+- Day 13: a card on "she" (he or she) and "uni" (the polite one). No lesson had taught he and she.
+- After day 30 the stall opens on today's review, with the number of words waiting; Lessons no longer calls day 30 "Today".
+- "mama" on day 17 is "Uncle! (to a rickshaw driver)", not "(friendly address for a rickshaw driver)".
+- Voice: the six lines joined from old clips in v0.6.0 are recorded fresh, and every new line has its own recording.
+- Example sentences on word cards line up on the left when they wrap.
+- Tests: new `v09` group.
+
 ## v0.8.0 — 2026-12-26 (review run 12)
 
 Ratings before: UX 9/10, learning 8/10, interface 9/10. After: UX 9/10, learning 9/10, interface 9/10.

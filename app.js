@@ -2342,7 +2342,7 @@ function fillVoice(el) {
 }
 /* keep APP_VERSION in step with the VERSION file (tools/test-offline.js checks it). BUILD is our own stamp, the publish date and
    version: claude.ai gives a build its ID only after it is published, so the page can't carry that one; PROGRESS.md lists both */
-const APP_VERSION = '0.8.0', BUILD = '20261226-v0.8.0', RELEASES_URL = 'https://github.com/owaissambas-dev/cha-dokan-bangla/releases';
+const APP_VERSION = '0.9.0', BUILD = '20261227-v0.9.0', RELEASES_URL = 'https://github.com/owaissambas-dev/cha-dokan-bangla/releases';
 function renderSettings(el) {
   el.innerHTML = `<div class="a-set">
   <div class="a-card"><h3>Voice</h3>
