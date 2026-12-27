@@ -1,5 +1,23 @@
 # Cha Dokan app — progress checklist (shared)
 
+## Handoff — v0.9.0 (Dec 27)
+See "Review run 13" in the review log. Branch claude/project-thread-o9rgt5, PR to main. It contains PR 10 (v0.7.1) and PR 11 (v0.8.0); none is merged: momo has not answered the merge cards. The next run starts from this branch if it is still open. Test: `node tools/test-offline.js` 235 passed, 0 failed (web fonts stubbed).
+- Build stamp 20261227-v0.9.0 = claude.ai build 1798368687-7a8c. PR 12 to main.
+- Numbers: NUMBER in games.js lists the numbers the Numbers game can ask; an item takes part when its words are all in that list. A new number word needs its line there.
+- Recording works again: tools/make_voice.py reaches Microsoft's voice service (its Python needs certifi pointed at ~/.ccr/ca-bundle.crt here). It rewrites audio/manifest.js without the 13 older lines the code no longer names, so they were merged back in.
+
+## Handoff — v0.8.0 (Dec 26)
+See "Review run 12" in the review log. Branch claude/project-thread-67p6o7, PR to main. It is built on PR 10 (v0.7.1) and contains it. Neither is merged: momo's card about merging PR 10 has no answer yet. The next run starts from this branch if it is still open. Test: `node tools/test-offline.js` 223 passed, 0 failed (web fonts stubbed).
+- Build stamp 20261226-v0.8.0 = claude.ai build 1798282018-3927. PR 11 to main.
+- Boss days can go on after the lesson dialogue: `more` in episodes.js (see CONTRACT.md). Use only lines that have a recorded clip.
+
+## Handoff — v0.7.1 (Dec 25)
+The judges' edit list for build 1798195706-b14b (= v0.7.0, the newest code; 1798113139-34fb = v0.6.0) is applied, all 8 items. momo pasted it by hand; the daily run could not read the judges' channel. Test: `node tools/test-offline.js` 195 passed, 0 failed (web fonts stubbed). Live Didi and a real mic not tested.
+- Build stamp 20261225-v0.7.1 = claude.ai build 1798199262-ae91. PR 10 to main.
+- Settings shows our own stamp (BUILD in app.js, date and version): claude.ai gives a build its ID only after publishing. Update BUILD with APP_VERSION and VERSION every release.
+- The Didi tab is locked behind the first lesson (was: opened on Today's customer).
+- Dictation starts inside the tap when nothing is stopping, else after the last stop (3 s limit).
+
 ## Handoff — v0.7.0 (Dec 25)
 See "Review run 11" in the review log. Branch claude/project-thread-yd2dr8, PR to main. Test: `node tools/test-offline.js` 185 passed, 0 failed.
 
@@ -343,6 +361,46 @@ Still open:
 - [ ] On long turns the third reply choice can still sit below the fold
 - [ ] Unused legacy colour code in art.js
 Ratings after fixes: UX 9/10 · Learning 8.5/10 · Interface 9/10. Offline suite: 185 passed, 0 failed (web fonts stubbed).
+
+### Review run 12 — Dec 26, 10:35 UTC (scheduled; full run, v0.8.0)
+Lock check: free. PR 10 (v0.7.1) is open and unanswered, so v0.8.0 is built on it and not merged either.
+Judges' fix list: fetch_project_timeline is not available here, so the bangla-app-judges channel was NOT read. The coordinator saw no newer list from momo; the last one (Dec 25) is in v0.7.1.
+Tested in headless Chrome: day 1 end to end, days 4, 7, 12, 16, 21 and 30 in part (light or dark, 360 or 420 wide), all Didi modes and all Learn pages in light, dark and at 1280 wide. No page errors. Speech was stubbed; live Didi and a real mic were not tested.
+Ratings before fixes: UX 9/10 (clear from first tap to closing the stall) · Learning 8/10 (little speaking from memory: the story showed your lines, choices were always in view, bosses had 2 turns) · Interface 9/10 (consistent in both themes, small slips).
+Issues found and fixed:
+- [x] LEARNING: bosses on days 7, 21 and 30 had 2 turns each, though day 30 promises a long talk. Now 5, 5 and 6, with new questions and free answers
+- [x] LEARNING: the story showed your line at once. Now English first, say it from memory, then the line
+- [x] LEARNING: from day 8 the reply choices wait behind "Show choices". This also ends the third choice sitting below the fold on those days
+- [x] BUG (learning): boss days said "no English hints" but showed the English under every line. Now "Show English"
+- [x] BUG (learning): "What fits the picture?" could offer both kemon achhen and bhalo achhi for one picture
+- [x] BUG: the lost tourist is a woman but had a man's voice; in group scenes "Babul understood" was said for someone else
+- [x] LEARNING: "50 Taka" in digits now gives the number word
+- [x] Small: "Tomorrow" on day 30, "the tourist" in lower case, "maf korben ami", a stray circle in the price builder, desktop tab on two lines
+Still open:
+- [ ] Real test in claude.ai: live Didi replies and a real mic (needs a person)
+- [ ] Days 4 to 7: on long turns the third reply choice can still sit below the fold
+- [ ] Unused legacy colour code in art.js
+- Closed: "Free chat swaps apni? into a later question" is intended (she asks back after you asked her)
+Ratings after fixes: UX 9/10 · Learning 9/10 · Interface 9/10. Offline suite: 223 passed, 0 failed (web fonts stubbed).
+
+### Review run 13 — Dec 27, 10:35 UTC (scheduled; full run, v0.9.0)
+Lock check: free. PRs 10 and 11 are open and unanswered, so v0.9.0 is built on them and not merged either.
+Judges' fix list: fetch_project_timeline is not available here, so the bangla-app-judges channel was NOT read. The coordinator saw no list newer than Dec 25, which is in v0.7.1.
+Tested in headless Chrome: days 1, 2, 10, 13, 17 and 26 (lesson and practice), then days 3, 10 and 14 from first tap to closing the stall after the fixes; a learner back after 12 days; the app after day 30; all 30 lessons read as text. Light and dark, 360 and 420 wide. No page errors. Speech was stubbed; live Didi, a real mic and the sound of the new clips were not checked by ear.
+Ratings before fixes: UX 9/10 (clear every day, but no clear next step after day 30) · Learning 8/10 (numbers only as strings, wrong number pictures, no "he" or "she") · Interface 9/10 (consistent in both themes).
+Issues found and fixed:
+- [x] LEARNING: numbers were only asked as strings ("six, seven, eight"), so a price could not be recognised on its own. New game "Numbers", by ear and from the digits
+- [x] BUG (learning): the pictures for 6 to 8, 9 to 10 and 80 showed 1 to 5, also in "What fits the picture?"; "biscuit" showed a bowl of sweets; "He looks like you" showed a boy with a kite
+- [x] LEARNING: no lesson taught he and she, and "she" on day 26 reads like the English word. Card on day 13, note on day 26
+- [x] UX: after day 30 the home screen had three equal buttons and Lessons still said "Today: Day 30". Now today's review comes first, with its word count
+- [x] Small: "How do you say (friendly address for a rickshaw driver)?"; wrapped example sentences were centred
+- [x] Voice: the six lines joined from old clips in v0.6.0 are recorded fresh
+Still open:
+- [ ] Real test in claude.ai: live Didi replies and a real mic (needs a person)
+- [ ] Days 4 to 7: on long turns the third reply choice can still sit below the fold
+- [ ] After day 30 there is review and free play but no new content
+- [ ] Unused legacy colour code in art.js
+Ratings after fixes: UX 9/10 · Learning 9/10 · Interface 9/10. Offline suite: 235 passed, 0 failed (web fonts stubbed).
 
 ## GitHub version control (set up Dec 16, 22:10 UTC)
 Repo: https://github.com/owaissambas-dev/cha-dokan-bangla (private; saved to the project, so new threads get it). It is now the source of truth for the code; this folder stays as a mirror that each run also writes, so nothing breaks if GitHub is unreachable.

@@ -889,7 +889,7 @@ function scene(key,o={}){const k=SC[key]?key:'talk';const [bg,f]=SC[k];
   if(o.nobubble)inner=inner.replace(/<text\b[^>]*>([\s\S]*?)<\/text>/g,(m,t)=>/[A-Za-z\u0980-\u09ff]{2}/.test(t.replace(/<[^>]+>/g,''))?'':m);
   return wrap(bg,inner);}
 // lesson words that would otherwise share a picture with another word of the same (or the next) day get their own scene
-const BYID={d8_2:'black_tea',d8_3:'no_sugar',d9_5:'pay',d10_7:'biscuits',d19_2:'headache',d19_5:'doctor',d19_7:'take_care',d20_6:'because',
+const BYID={d8_2:'black_tea',d8_3:'no_sugar',d9_5:'pay',d10_7:'seven_biscuits',d19_2:'headache',d19_5:'doctor',d19_7:'take_care',d20_6:'because',
   d22_2:'boishakh',d22_3:'fair',d22_4:'decorate',d22_5:'maybe',d23_2:'hilsa',d24_1:'dont_fear',d24_2:'can_do',d24_3:'song',d25_2:'cant_hear',
   d25_4:'phone_number',d26_2:'beautiful_name',d26_5:'love',d29_2:'boishakh',d29_5:'red_white'};
 function sceneFor(item){

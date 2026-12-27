@@ -48,6 +48,7 @@ function itemById(id) {
   return allItems().find(x => x.id === id) || null;
 }
 const CUST = { didi: 'Didi', rahim: 'Rahim mama', rina: 'Rina', khala: 'Khala', shafiq: 'Shafiq bhai', tuhin: 'Tuhin', nusrat: 'Nusrat apu', babul: 'Babul', tourist: 'the tourist', dadu: 'Dadu' };
+const capName = id => { const n = custName(id); return n[0].toUpperCase() + n.slice(1); };
 const custName = id => CUST[id] || (id ? id[0].toUpperCase() + id.slice(1) : 'a customer');
 
 /* speaker button: App's if present, else our own */
@@ -292,7 +293,8 @@ const CSS = `
 .g-meet .g-sceneq{max-width:min(100%,460px);width:100%}
 .g-meet .g-bn{font-size:clamp(34px,9vw,52px);text-align:center}
 .g-meet .g-ro{text-align:center;font-size:20px}
-.g-meet .g-en{text-align:center;font-size:19px;color:var(--ink)}
+.g-meet .g-en{text-align:center;font-size:19px;color:var(--ink)}.g-meet .g-ex .g-en{text-align:left;font-size:17px}
+.g-bignum{font-family:var(--head);font-size:88px;font-weight:700;line-height:1;text-align:center;margin:4px 0 14px;color:var(--g-ro)}.g-dig{font-family:var(--head);font-size:26px;font-weight:700}
 .g-note{font-size:15px;color:var(--muted);text-align:center;margin:0}
 .g-shadow{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 .g-dots{display:flex;gap:6px;justify-content:center}
@@ -364,6 +366,7 @@ const I = {
   pic: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="26" height="20" rx="3"/><circle cx="22" cy="12" r="3"/><path d="M3 23l8-8 6 6 4-3 8 6"/></svg>',
   /* the Bangla letter ট (Ta), drawn in SVG text (not Devanagari ट) */
   letter: '<svg viewBox="0 0 32 32" aria-hidden="true"><text x="16" y="25" text-anchor="middle" font-size="25" font-weight="600" fill="currentColor" lang="bn" font-family="\'Hind Siliguri\',\'Noto Sans Bengali\',\'Baloo Da 2\',\'FreeSans\',sans-serif">ট</text></svg>',
+  num: '<svg viewBox="0 0 32 32" aria-hidden="true"><text x="16" y="22" text-anchor="middle" font-size="16" font-weight="700" fill="currentColor">123</text></svg>',
   grid: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><rect x="3" y="5" width="7" height="7" rx="1.5" fill="currentColor" opacity=".35"/><rect x="12.5" y="5" width="7" height="7" rx="1.5"/><rect x="22" y="5" width="7" height="7" rx="1.5" fill="currentColor" opacity=".35"/><rect x="3" y="15" width="7" height="7" rx="1.5"/><rect x="12.5" y="15" width="7" height="7" rx="1.5" fill="currentColor"/><rect x="22" y="15" width="7" height="7" rx="1.5"/><path d="M5 27h22"/></svg>'
 };
 function lampSvg(lit, cls) {
@@ -417,7 +420,7 @@ function charSvg(id, mood) {
    =================================================================== */
 const KIND = {
   listen_pick: 'Listen and pick', meaning_pick: 'Find the Bangla', complete: 'Complete the sentence', build: 'Build the sentence',
-  say: 'Say it aloud', match: 'Match the pairs', scene_pick: 'What fits the picture?', recall: 'From memory', letters: 'Script', akkhor: 'Akkhor'
+  say: 'Say it aloud', match: 'Match the pairs', scene_pick: 'What fits the picture?', recall: 'From memory', number: 'Numbers', letters: 'Script', akkhor: 'Akkhor'
 };
 let RT = null; // runtime: {stage, foot, onKey, stats}
 
@@ -500,14 +503,18 @@ Q.meaning_pick = async (stage, c) => {
   return [{ id: c.id, ok }];
 };
 
+/* pictures that tell much the same story: never offered against each other, or two answers would fit */
+const LOOKALIKE = [['how_are_you', 'fine', 'thank_god', 'happy', 'ok'], ['hello', 'hello_reply', 'goodbye'], ['money', 'price', 'bill', 'buy', 'bargain'],
+  ['eat', 'hungry', 'full', 'delicious', 'rice'], ['numbers', 'count'], ['biscuits', 'seven_biscuits'], ['today', 'tomorrow', 'yesterday', 'week'], ['sleep', 'tired', 'night'], ['come', 'go'], ['market', 'shop'], ['talk', 'story', 'friend']];
+const samePic = (a, b) => a === b || LOOKALIKE.some(g => g.includes(a) && g.includes(b));
 Q.scene_pick = async (stage, c) => {
   // a picture that spells out its own word (the "walaikum" speech bubble) gives the answer away: ask by ear instead
   if (sceneShowsWord(c)) return Q.listen_pick(stage, c);
   if (!ownPic(c)) return Q.meaning_pick(stage, c);
   const k = sceneKey(c);
   // distractors must never share the target's picture (20 and 50 taka would both "fit")
-  const ds = distractors(c, 8, 'bn').filter(x => sceneKey(x) !== k).slice(0, 3);
-  for (let g = 0; ds.length < 3 && g < 6; g++) { const more = distractors(c, 12, 'bn').find(x => !ds.includes(x) && sceneKey(x) !== k && !ds.some(d => d.bn === x.bn)); if (more) ds.push(more); }
+  const ds = distractors(c, 12, 'bn').filter(x => !samePic(sceneKey(x), k)).slice(0, 3);
+  for (let g = 0; ds.length < 3 && g < 6; g++) { const more = distractors(c, 24, 'bn').find(x => !ds.includes(x) && !samePic(sceneKey(x), k) && !ds.some(d => d.bn === x.bn)); if (more) ds.push(more); }
   if (ds.length < 3) return Q.meaning_pick(stage, c);
   const opts = shuffle([c, ...ds]); const ci = opts.indexOf(c);
   stage.innerHTML = `<div class="g-q"><p class="g-kind">${KIND.scene_pick}</p><h2 class="g-prompt">Which word fits this picture?</h2>
@@ -745,6 +752,42 @@ Q.recall = async (stage, c) => {
   return [{ id: c.id, ok, hard: ok && (hinted || tries > 0) }];
 };
 
+/* numbers one at a time: "chhoy, shat, aT" is learned as a string, so this asks for a single number out of it,
+   by ear (tap the digits) or from the digits (pick the word). [value, Bangla, romanized] */
+const NUMBER = [[1, 'এক', 'aek'], [2, 'দুই', 'dui'], [3, 'তিন', 'tin'], [4, 'চার', 'char'], [5, 'পাঁচ', 'pãch'], [6, 'ছয়', 'chhoy'], [7, 'সাত', 'shat'], [8, 'আট', 'aT'], [9, 'নয়', 'noy'], [10, 'দশ', 'dosh'],
+  [20, 'বিশ', 'bish'], [30, 'ত্রিশ', 'trish'], [40, 'চল্লিশ', 'chollish'], [50, 'পঞ্চাশ', 'ponchash'], [80, 'আশি', 'ashi']];
+/* the numbers an item teaches: only when the item is nothing but numbers, with or without "Taka" */
+function numsOf(c) {
+  const w = tokens(bareTok(String((c && c.ro) || '').replace(/,/g, ' '))), taka = w[w.length - 1] === 'Taka'; if (taka) w.pop();
+  const ns = w.map(t => NUMBER.find(n => n[2] === t));
+  return ns.length && ns.every(Boolean) ? ns.map(n => ({ n: n[0], bn: n[1], ro: n[2], taka })) : [];
+}
+/* every number met so far, smallest first */
+function metNumbers() {
+  const kn = knownIds(), m = new Map();
+  POOL().filter(c => kn.has(c.id)).forEach(c => numsOf(c).forEach(x => { if (!m.has(x.n)) m.set(x.n, x); }));
+  return [...m.values()].sort((a, b) => a.n - b.n);
+}
+let lastNum = 0;
+Q.number = async (stage, c, dir) => {
+  const own = numsOf(c); if (!own.length) return Q.listen_pick(stage, c);
+  const t = pick(own.filter(x => x.n !== lastNum).concat(own.length > 1 ? [] : own)); lastNum = t.n;
+  const ear = dir ? dir === 'ear' : Math.random() < .6;
+  // the nearest numbers are the hardest to tell apart; before enough are met, fill up from the list
+  const near = arr => shuffle(arr.filter(x => x.n !== t.n)).sort((a, b) => Math.abs(a.n - t.n) - Math.abs(b.n - t.n));
+  const rest = near(metNumbers()).slice(0, 5); const ds = shuffle(rest).slice(0, 3);
+  if (ds.length < 3) near(NUMBER.map(n => ({ n: n[0], bn: n[1], ro: n[2] }))).forEach(x => { if (ds.length < 3 && !ds.some(d => d.n === x.n)) ds.push(x); });
+  const opts = [t, ...ds].sort((a, b) => a.n - b.n), ci = opts.indexOf(t);
+  const bn = t.bn + (t.taka ? ' টাকা' : ''), ro = t.ro + (t.taka ? ' Taka' : ''), dig = t.n + (t.taka ? ' Taka' : '');
+  stage.innerHTML = `<div class="g-q g-numq"><p class="g-kind">${KIND.number}</p><h2 class="g-prompt">${ear ? (t.taka ? 'How much is it?' : 'Which number do you hear?') : `How do you say ${dig}?`}</h2>
+    ${ear ? `<div class="g-listen"><button type="button" class="g-bigsay" aria-label="Play again">${SPK}</button><button type="button" class="g-slowsay" aria-label="Play slowly">${SNAIL}</button></div>` : `<p class="g-bignum" aria-hidden="true">${t.n}</p>`}</div>`;
+  if (ear) { stage.querySelector('.g-bigsay').onclick = () => say(bn); stage.querySelector('.g-slowsay').onclick = () => say(bn, { slow: true }); say(bn); }
+  const ok = await mc(stage.firstChild, '', opts, ci, o => ear ? `<span class="g-dig">${o.n}</span>` : romOpt(o), true);
+  await feedback(ok, { bn, ro, en: dig }, ok && ear ? 'You heard the number!' : '');
+  // one number right does not prove the whole string: its next review comes sooner
+  return [{ id: c.id, ok, hard: ok && own.length > 1 }];
+};
+
 /* match: up to 5 items */
 Q.match = async (stage, cs) => {
   const used = new Set(); const items = [];
@@ -788,7 +831,7 @@ Q.match = async (stage, cs) => {
 const LETTER_RO = { 'অ': 'o', 'আ': 'a', 'ই': 'i', 'ঈ': 'i (long)', 'উ': 'u', 'ঊ': 'u (long)', 'ঋ': 'ri', 'এ': 'e', 'ঐ': 'oi', 'ও': 'o (as in "go")', 'ঔ': 'ou',
   'ক': 'k', 'খ': 'kh', 'গ': 'g', 'ঘ': 'gh', 'ঙ': 'ng', 'চ': 'ch', 'ছ': 'chh', 'জ': 'j', 'ঝ': 'jh', 'ঞ': 'n', 'ট': 'T', 'ঠ': 'Th', 'ড': 'D', 'ঢ': 'Dh', 'ণ': 'n',
   'ত': 't', 'থ': 'th', 'দ': 'd', 'ধ': 'dh', 'ন': 'n', 'প': 'p', 'ফ': 'ph', 'ব': 'b', 'ভ': 'bh', 'ম': 'm', 'য': 'j', 'র': 'r', 'ল': 'l', 'শ': 'sh', 'ষ': 'sh', 'স': 'sh', 'হ': 'h',
-  'ড়': 'R', 'ঢ়': 'Rh', 'য়': 'y', 'ৎ': 't', 'ং': 'ng', 'ঃ': 'h', 'ঁ': 'nasal (~)', 'া': 'a (sign)', 'ি': 'i (sign)', 'ী': 'i (sign)', 'ু': 'u (sign)', 'ূ': 'u (sign)', 'ৃ': 'ri (sign)', 'ে': 'e (sign)', 'ৈ': 'oi (sign)', 'ো': 'o (sign)', 'ৌ': 'ou (sign)', '্য': 'æ / y-phola' };
+  'ড়': 'R', 'ঢ়': 'Rh', 'য়': 'y', 'ৎ': 't', 'ং': 'ng', 'ঃ': 'h', 'ঁ': 'nasal (~)', 'া': 'a (sign)', 'ি': 'i (sign)', 'ী': 'i (sign)', 'ু': 'u (sign)', 'ূ': 'u (sign)', 'ৃ': 'ri (sign)', 'ে': 'e (sign)', 'ৈ': 'oi (sign)', 'ো': 'o (sign)', 'ৌ': 'ou (sign)', '্য': 'ae / y-phola' };
 const L0_LETTERS = ['অ', 'আ', 'ই', 'উ', 'এ', 'ও', 'ক', 'ম', 'ন', 'র', 'ল', 'ব'];
 const showL = l => /^[া-ৌৗঁ]/.test(l) ? '◌' + l : l;
 const sayL = l => /^[া-ৌ]/.test(l) ? 'ক' + l : l;
@@ -896,7 +939,7 @@ async function runQs(stage, qs, onProg, noGrade) {
     try {
       if (q.type === 'match') r = await Q.match(stage, q.items);
       else if (q.type === 'letters') r = await letterQ(stage, q.letter, q.pool);
-      else r = await (Q[q.type] || Q.listen_pick)(stage, q.items[0]);
+      else r = await (Q[q.type] || Q.listen_pick)(stage, q.items[0], q.dir);
     } catch (e) { console.error('[games]', q.type, e); r = []; }
     r.forEach(x => { if (!noGrade && !x.self) grade(x.id, x.ok, x.hard); results.push(x); });
     if (RT) RT.stats.answers += r.length;
@@ -909,6 +952,7 @@ function fits(type, c) {
   if (!c || isBlanky(c)) return type === 'listen_pick' || type === 'meaning_pick' ? !isBlanky(c) : false;
   if (type === 'complete' || type === 'build') { const s = sentenceOf(c); return !!(s && s.rt); }
   if (type === 'scene_pick') return !sceneShowsWord(c) && ownPic(c);
+  if (type === 'number') return numsOf(c).length > 0;
   if (type === 'recall') return !!c.ro && tokens(c.ro).length <= 5 && (((progress().items || {})[c.id] || {}).okDays || []).length >= 1;
   return true;
 }
@@ -918,7 +962,13 @@ function plan(items, types, maxQ) {
   const qs = []; let ti = 0;
   const uniq = []; const seen = new Set();
   cs.forEach(c => { if (!seen.has(c.id)) { seen.add(c.id); uniq.push(c); } });
-  let rest = uniq.slice();
+  // number words get number questions, not a string to match or put in order: at most a third of the round,
+  // and in practice each string is asked both ways (by ear, from the digits) when there is room
+  const cap = Math.max(1, Math.ceil((maxQ || 12) / 3));
+  const nums = types.includes('number') ? uniq.filter(c => numsOf(c).length).slice(0, cap) : [];
+  const twice = !types.includes('recall') && nums.length * 2 <= cap;
+  const nq = nums.flatMap(c => (twice && numsOf(c).length > 1 ? ['ear', 'eye'] : [undefined]).map(dir => ({ type: 'number', items: [c], dir })));
+  let rest = uniq.filter(c => !nums.includes(c));
   // matching is the easiest game: a short review keeps to real questions
   if (types.includes('match') && rest.length >= (types.includes('recall') ? 10 : 6)) {
     const m = rest.splice(Math.floor(rest.length / 3), 5); qs.push({ type: 'match', items: m, at: Math.floor((maxQ || 12) / 2) });
@@ -926,12 +976,14 @@ function plan(items, types, maxQ) {
   // a long review (20 words or more) gets a second matching round, at the end: more words, not many more screens
   const tail = types.includes('match') && uniq.length >= 20 ? { type: 'match', items: rest.splice(-5) } : null;
   for (const c of rest) {
-    if (qs.length >= (maxQ || 99)) break;
-    const ts = types.filter(t => t !== 'match');
+    if (qs.length >= (maxQ || 99) - nq.length) break;
+    const ts = types.filter(t => t !== 'match' && t !== 'number');
     let t = null;
     for (let k = 0; k < ts.length; k++) { const cand = ts[(ti + k) % ts.length]; if (fits(cand, c)) { t = cand; ti = (ti + k + 1); break; } }
     qs.push({ type: t || 'listen_pick', items: [c] });
   }
+  // spread the number questions over the round
+  nq.forEach((q, i) => qs.splice(Math.min(qs.length, Math.round((i + 1) * (qs.length + 1) / (nq.length + 1))), 0, q));
   // move match into middle
   const mi = qs.findIndex(q => q.type === 'match');
   if (mi >= 0) { const [m] = qs.splice(mi, 1); qs.splice(Math.min(m.at, qs.length), 0, m); }
@@ -952,6 +1004,13 @@ Games.play = {};
     return r;
   };
 });
+/* free play: every number met, in a new order each round */
+Games.play.number = async (el, items, opts) => {
+  const own = ensureRT(el);
+  const cs = shuffle((items || []).map(clean).filter(c => c && fits('number', c))), max = (opts && opts.max) || 8, qs = [];
+  while (cs.length && qs.length < max) qs.push(...cs.map(c => ({ type: 'number', items: [c] })));
+  const r = await runQs(el, qs.slice(0, max), opts && opts.onProgress); if (own) dropRT(); return r;
+};
 Games.play.match = async (el, items, opts) => {
   const own = ensureRT(el);
   const cs = (items || []).map(clean).filter(c => c && !isBlanky(c));
@@ -1151,14 +1210,15 @@ const FREE = [
   ['build', 'Build the sentence', 'Put the word tiles in order', 'blocks'],
   ['say', 'Say it aloud', 'Hear it, then speak it', 'mouth'],
   ['recall', 'From memory', 'No choices: say or type it yourself', 'think'],
+  ['number', 'Numbers', 'One number or price at a time, by ear and by sight', 'num'],
   ['match', 'Match the pairs', 'Pair Bangla with English', 'pairs'],
   ['scene_pick', 'Picture words', 'Watch the scene, pick the word', 'pic'],
   ['word', 'Word builder', 'Wordle-style: build the word from sounds', 'grid'],
   ['letters', 'Bonus: Bangla script', 'A head start on reading, for after day 30', 'letter']
 ];
-const GAME_TYPES = ['listen_pick', 'meaning_pick', 'scene_pick', 'complete', 'build', 'say', 'match'];
+const GAME_TYPES = ['listen_pick', 'meaning_pick', 'scene_pick', 'complete', 'build', 'say', 'match', 'number'];
 /* review asks for recall instead of reading a word aloud: a word marked "said" was never tested, so it stayed due */
-const REVIEW_TYPES = ['recall', 'listen_pick', 'meaning_pick', 'complete', 'recall', 'scene_pick', 'build', 'match'];
+const REVIEW_TYPES = ['recall', 'listen_pick', 'meaning_pick', 'complete', 'recall', 'scene_pick', 'build', 'match', 'number'];
 
 function epItems(ep) { return (ep && ep.items || []).map(it => Object.assign({ lv: ep.level }, it)); }
 function prevEpItems(day) { return (window.EPISODES || []).filter(e => e.day < day).flatMap(epItems); }
@@ -1194,7 +1254,7 @@ function todaysItems(ep) {
 const STEPS = [
   ['lesson', 'Lesson', ep => ep.boss ? 'Review the week’s patterns' : 'Learn today’s words and one pattern', '5 min'],
   ['practice', 'Practice', ep => ep.boss ? 'Mixed games on the whole week' : 'Quick games on today’s lesson', '5 min'],
-  ['story', 'Meet today’s customer', ep => ep.boss ? `Boss challenge with ${custName(ep.customer)}` : `${custName(ep.customer)} comes to the stall`, '8 min'],
+  ['story', 'Meet today’s customer', ep => ep.boss ? `Boss challenge with ${custName(ep.customer)}` : `${capName(ep.customer)} comes to the stall`, '8 min'],
   ['lamps', 'Light the lamps & close', () => 'Review older words, see tomorrow’s twist', '3 min']
 ];
 
@@ -1226,13 +1286,16 @@ function render() {
   if (!ep) {
     const p = progress(); const ld = Math.max(0, ...(p.episodesDone || []).map(Number).filter(n => !isNaN(n))) || (p.day || 1); const next = eps.find(e => e.day === ld + 1) || null;
     const allDone = eps.length && (p.episodesDone || []).length >= eps.length;
+    // after the challenge the daily habit is the review: say how many words wait, and put that button first
+    let due = 0; if (allDone) try { due = reviewItems(null, true).due; } catch (e) {}
+    const didiB = '<button type="button" class="a-btn g-todidi">Chat with Didi</button>', revB = `<button type="button" class="a-btn gold g-extra">${allDone ? 'Today’s review' : 'Extra review'}</button>`;
     el.innerHTML = `<div class="g-root">
       <div class="g-hero">${stallSvg({ time: 'night', lamps, customer: null, state: 'idle', steam: false })}</div>
       <div class="g-wrap"><div class="g-card g-closed g-today">
         <h2 class="g-title">${allDone ? 'All 30 days done. You ran the stall!' : 'Great work today!'}</h2>
-        <p class="g-intro" style="margin:0 auto 12px">${allDone ? 'Next step: learning to read Bangla script (see Learn More). Keep your lamps lit with a few minutes of review a day.' : next ? `Tomorrow: ${esc(custName(next.customer))} comes by for “${esc(next.title)}”. Want more today? Play below or chat with Didi.` : 'Come back tomorrow for the next customer.'}</p>
+        <p class="g-intro" style="margin:0 auto 12px">${allDone ? `${due ? `${due} word${due === 1 ? ' is' : 's are'} waiting for review today.` : 'No words are waiting today, so talk with Didi or play a game.'} A few minutes a day keeps your lamps lit. Ready for more? Learn to read Bangla script in Learn More.` : next ? `Tomorrow: ${esc(custName(next.customer))} comes by for “${esc(next.title)}”. Want more today? Play below or chat with Didi.` : 'Come back tomorrow for the next customer.'}</p>
         ${weekHtml().replace('class="g-week"', 'class="g-week" style="justify-content:center"')}
-        <div class="g-row"><button type="button" class="a-btn g-todidi">Chat with Didi</button><button type="button" class="a-btn gold g-extra">Extra review</button><button type="button" class="a-btn ghost g-tofree">Free play</button></div>
+        <div class="g-row">${allDone && due ? revB + didiB : didiB + revB}<button type="button" class="a-btn ghost g-tofree">Free play</button></div>
       </div>${freeHtml()}</div></div>`;
     el.querySelector('.g-extra').onclick = () => openRun('extra', null);
     el.querySelector('.g-todidi').onclick = () => { try { App().go('didi'); } catch (e) {} };
@@ -1742,7 +1805,7 @@ async function runPractice(ep) {
     if (!alive(rt)) return;
     const was = {}; qs.forEach(q => (q.items || []).forEach(c => { if (q.type !== 'match') was[c.id] = q.type; }));
     const types = shuffle(['listen_pick', 'meaning_pick', 'build', 'scene_pick']); // no recall yet: these words just slipped
-    const rq = back.map((c, k) => ({ type: types.slice(k % 4).concat(types).find(t => t !== was[c.id] && fits(t, c)) || 'listen_pick', items: [c] }));
+    const rq = back.map((c, k) => ({ type: fits('number', c) ? 'number' : types.slice(k % 4).concat(types).find(t => t !== was[c.id] && fits(t, c)) || 'listen_pick', items: [c] }));
     const r2 = await runQs(rt.stage, rq, (k, n) => setProg(k / Math.max(1, n)));
     if (!alive(rt)) return;
     const still = new Set(r2.filter(x => !x.ok).map(x => x.id));
@@ -1809,7 +1872,7 @@ async function runStory(ep) {
   setProg(.05);
   rt.stage.innerHTML = `<div class="g-q g-story"><div class="g-sceneq g-stallq">${stallSvg({ time: ep.time || 'morning', lamps, customer: ep.customer, state: 'arrive', steam: true })}</div>
     <p class="g-kind">Day ${ep.day} · ${esc(ep.title)}</p><p class="g-storytx">${esc(ep.intro || '')}</p></div>`;
-  await setFoot('', `<div><b style="color:var(--ink)">${esc(custName(ep.customer))} is coming to the stall</b><span class="g-en">Watch and listen.</span></div>`, 'Watch the scene');
+  await setFoot('', `<div><b style="color:var(--ink)">${esc(capName(ep.customer))} is coming to the stall</b><span class="g-en">Watch and listen.</span></div>`, 'Watch the scene');
   if (!alive(rt)) return;
   // 2. dialogue scenes
   const lines = storyLines(ep);
@@ -1820,12 +1883,17 @@ async function runStory(ep) {
     rt.stage.innerHTML = `<div class="g-q g-story">
       ${sc.svg ? `<div class="g-sceneq">${sc.svg}</div>` : ''}
       <div class="g-cust${who === 'you' ? ' me' : ''}"><div class="g-chr">${who === 'you' ? `<span class="g-you big">You</span>` : charSvg(who, 'talk')}</div>
-        <div class="g-bubble"><b style="font-family:var(--head)">${esc(who === 'you' ? 'You' : custName(who))}</b>
-          <div style="display:flex;gap:8px;align-items:center;justify-content:space-between"><div>${lineHtml(l)}</div>${spk(l.bn || l.ro, spkO(l, ep.customer))}</div>
-          ${sc.c && normRo(sc.c.ro) !== normRo(l.ro) ? `<p class="g-note" style="text-align:left;margin-top:6px">Key words: <b>${esc(sc.c.ro)}</b> = ${esc(shortEn(sc.c.en))}</p>` : ''}</div></div>
+        <div class="g-bubble"><b style="font-family:var(--head)">${esc(who === 'you' ? 'You' : capName(who))}</b>
+          ${who === 'you' ? `<div class="g-recl"><div class="g-en">You want to say:</div><p class="g-recen">${esc(l.en || '')}</p></div>` : ''}<div class="g-storyl"${who === 'you' ? ' hidden' : ''}><div style="display:flex;gap:8px;align-items:center;justify-content:space-between"><div>${lineHtml(l)}</div>${spk(l.bn || l.ro, spkO(l, ep.customer))}</div>
+          ${sc.c && normRo(sc.c.ro) !== normRo(l.ro) ? `<p class="g-note" style="text-align:left;margin-top:6px">Key words: <b>${esc(sc.c.ro)}</b> = ${esc(shortEn(sc.c.en))}</p>` : ''}</div></div></div>
       <div class="g-dots">${lines.map((_, j) => `<i class="${j <= k ? 'on' : ''}"></i>`).join('')}</div></div>`;
+    if (who === 'you') {
+      await setFoot('', '<div><b style="color:var(--ink)">Your line: say it from memory</b><span class="g-en">You met it in the lesson. Try it out loud, then check.</span></div>', 'Show my line');
+      if (!alive(rt)) return;
+      rt.stage.querySelector('.g-recl').hidden = true; rt.stage.querySelector('.g-storyl').hidden = false;
+    }
     say(l.bn || l.ro, spkO(l, ep.customer));
-    await setFoot('', `<div><b style="color:var(--ink)">${who === 'you' ? 'Your line: say it out loud' : `Line ${k + 1} of ${lines.length}`}</b><span class="g-en">${who === 'you' ? 'Listen, then copy it. You’ll need it in a moment.' : 'Tap the speaker to hear it again.'}</span></div>`, k + 1 < lines.length ? 'Next line' : 'Now you serve');
+    await setFoot('', `<div><b style="color:var(--ink)">${who === 'you' ? 'Did you get it? Say it once more' : `Line ${k + 1} of ${lines.length}`}</b><span class="g-en">${who === 'you' ? 'Listen, then copy it. You’ll need it in a moment.' : 'Tap the speaker to hear it again.'}</span></div>`, k + 1 < lines.length ? 'Next line' : 'Now you serve');
   }
   if (!alive(rt)) return;
   // 3. serve
@@ -1834,9 +1902,9 @@ async function runStory(ep) {
   rt.stage.innerHTML = `<div class="g-q g-serve">
     <p class="g-kind">${ep.boss ? 'Boss challenge' : 'Serve the customer'}</p>
     <div class="g-cust"><div class="g-chr">${charSvg(ep.customer, 'talk')}</div>
-      <div class="g-bubble"><b style="font-family:var(--head)">${esc(custName(ep.customer))}</b>
+      <div class="g-bubble"><b style="font-family:var(--head)">${esc(capName(ep.customer))}</b>
         ${g.ro || g.bn ? `<div style="display:flex;gap:8px;align-items:center;justify-content:space-between"><div>${lineHtml(g)}</div>${spk(g.bn || g.ro, spkO(g))}</div>` : ''}</div></div>
-    <div class="g-mission">${I.flag}<div><b style="font-family:var(--head);font-size:18px">Your mission</b><div class="g-mtext">${esc(ep.mission || 'Serve the customer in Bangla.')}</div>${ep.boss ? '<div class="g-en">Boss rules: no English hints. You can do it.</div>' : '<div class="g-en">Speak or type in romanized Bangla. Didi will help if you get stuck.</div>'}</div></div>
+    <div class="g-mission">${I.flag}<div><b style="font-family:var(--head);font-size:18px">Your mission</b><div class="g-mtext">${esc(ep.mission || 'Serve the customer in Bangla.')}</div>${ep.boss ? '<div class="g-en">English stays hidden until you tap “Show English”. You can do it.</div>' : '<div class="g-en">Speak or type in romanized Bangla. Didi will help if you get stuck.</div>'}</div></div>
     <div class="g-chatbox"></div>
     <div class="g-center"><button type="button" class="g-skip">Skip the conversation for today</button></div></div>`;
   const box = rt.stage.querySelector('.g-chatbox');
@@ -1857,7 +1925,7 @@ async function runStory(ep) {
     if (!live && scriptedServe(box, ep, rt, goal)) {
       // offline: the dialogue log below carries the conversation, so drop the duplicate greeting bubble and the "Didi will help" line
       const tb = rt.stage.querySelector('.g-cust .g-bubble'); if (tb) tb.hidden = true;
-      const me = rt.stage.querySelector('.g-mission .g-en'); if (me && !ep.boss) me.textContent = `Type${canListen() ? ' or say' : ''} your reply in romanized Bangla, or pick one.${ep.day >= 8 ? ' Tap “Hint” for the English.' : ''}`;
+      const me = rt.stage.querySelector('.g-mission .g-en'); if (me && !ep.boss) me.textContent = `Type${canListen() ? ' or say' : ''} your reply in romanized Bangla${ep.day >= 8 ? '. Stuck? Tap “Hint” or “Show choices”.' : ', or pick one.'}`;
       // the mission line describes what this scripted conversation actually asks of you
       const mt = rt.stage.querySelector('.g-mtext'); if (mt) mt.textContent = scriptedMission(ep);
       rt.stage.querySelector('.g-skip').onclick = () => { if (fired) return; fired = true; st.story = true; st.served = false; saveDay(ep, st); res(); }; return; }
@@ -1894,7 +1962,9 @@ function scriptedServe(box, ep, rt, goal) {
   const hard = (ep.day || 1) >= 8 || !!ep.boss;
   const canL = canListen();
   const total = E.steps.filter(x => x.you).length;
-  const bubble = (l, me) => `<div class="g-dl${me ? ' me' : ''}"><span class="g-dav">${avatarSvg(me ? 'you' : (l.who || ep.customer))}</span><div class="g-dbub"><small>${esc(me ? 'You' : custName(l.who || ep.customer))}</small>${lineHtml(l)}</div>${l.bn ? spk(l.bn, (me ? spkO({ ro: l.ro }) : spkO(l, ep.customer))) : ''}</div>`;
+  const bossLine = l => lineHtml(Object.assign({}, l, { en: '' })).replace(/<div class="g-en"><\/div>$/, '') + `<button type="button" class="g-hintb g-showen">Show English</button><div class="g-en" hidden>${esc(l.en)}</div>`;
+  log.addEventListener('click', e => { const b = e.target.closest('.g-showen'); if (!b) return; E.hint(); b.hidden = true; const t = b.nextElementSibling; t.hidden = false; t.setAttribute('tabindex', '-1'); t.focus({ preventScroll: true }); });
+  const bubble = (l, me) => `<div class="g-dl${me ? ' me' : ''}"><span class="g-dav">${avatarSvg(me ? 'you' : (l.who || ep.customer))}</span><div class="g-dbub"><small>${esc(me ? 'You' : capName(l.who || ep.customer))}</small>${ep.boss && !me && l.en ? bossLine(l) : lineHtml(l)}</div>${l.bn ? spk(l.bn, (me ? spkO({ ro: l.ro }) : spkO(l, ep.customer))) : ''}</div>`;
   let busy = false, lockUntil = 0, finished = false;
   const scrollEnd = el => { try { el.scrollIntoView({ block: 'end', behavior: reduced() ? 'auto' : 'smooth' }); } catch (e) {} };
   /* the other person's lines: each shown, then spoken in that person's voice, so text and audio match */
@@ -1924,7 +1994,7 @@ function scriptedServe(box, ep, rt, goal) {
       const tl = q.querySelector('.g-kind'); if (tl && (document.activeElement === btn || document.activeElement === document.body)) { tl.setAttribute('tabindex', '-1'); tl.focus({ preventScroll: true }); }
       if (btn && mine.bn) await say(mine.bn); else await sleep(150);
       if (!alive(rt)) return;
-      log.insertAdjacentHTML('beforeend', bubble(mine, true));
+      log.insertAdjacentHTML('beforeend', bubble(mine, true) + (r.nudge ? `<p class="g-note g-nudge">${esc(r.nudge)}</p>` : ''));
       await sleep(250);
       await playLines(r.lines);
       busy = false;
@@ -1966,15 +2036,17 @@ function scriptedServe(box, ep, rt, goal) {
     const okSet = new Set(); s.groups.forEach(g => g.ok.forEach(x => okSet.add(x)));
     const other = E.steps.filter(x => x.you && x !== s).map(x => ({ ro: x.line.ro, bn: x.line.bn, en: x.line.en }));
     // a wrong option must really be wrong for this turn
-    const wrong = shuffle(other).concat(shuffle(pool)).filter((x, j, a) => normRo(x.ro) !== normRo(right.ro) && a.findIndex(y => normRo(y.ro) === normRo(x.ro)) === j && !intentsOf(x.ro).some(i => okSet.has(i))).slice(0, 2);
+    const wrong = shuffle(other).concat(shuffle(pool)).filter((x, j, a) => normRo(x.ro) !== normRo(right.ro) && a.findIndex(y => normRo(y.ro) === normRo(x.ro)) === j && !intentsOf(x.ro).some(i => okSet.has(i)) && !(s.any || []).some(k => ` ${OFF.lz(x.ro)} `.includes(` ${k} `))).slice(0, 2);
     const opts = shuffle([Object.assign({ ok: true }, right)].concat(wrong));
     const task = E.task();
     const hintTxt = ep.boss ? '' : hard ? ` <button type="button" class="g-hintb" aria-expanded="false">Hint</button><span class="g-hintt" hidden>“${esc(right.en || '')}”</span>` : (/“/.test(task || '') ? '' : ` Hint: “${esc(right.en || '')}”`);
     q.innerHTML = `<p class="g-kind" style="margin-top:12px">Your turn ${Math.min(ti, total)} of ${total}</p>
       <p class="g-sub" style="margin:0 0 8px">${task && !ep.boss ? esc(task) + '.' : 'What do you say?'}${hintTxt}</p>
-      <div class="g-styped">${canL ? `<button type="button" class="g-mic g-smic" aria-label="Tap and say your reply">${I.mic}</button>` : ''}<input class="g-in" type="text" aria-label="Your reply, in romanized Bangla" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type your reply"><button type="button" class="a-btn g-scheck">Check</button></div><p class="g-heard g-sheard"></p><p class="g-sub" style="margin:0 0 6px">Or pick one:</p>
-      <div class="g-opts">${opts.map((o, j) => `<button type="button" class="g-opt" data-j="${j}"><span class="g-k">${j + 1}</span><span><span class="g-ob">${esc(o.ro || '')}</span>${scriptSub(o.bn)}</span></button>`).join('')}</div>`;
+      <div class="g-styped">${canL ? `<button type="button" class="g-mic g-smic" aria-label="Tap and say your reply">${I.mic}</button>` : ''}<input class="g-in" type="text" aria-label="Your reply, in romanized Bangla" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Your reply"><button type="button" class="a-btn g-scheck">Check</button></div><p class="g-heard g-sheard"></p>${hard ? '<button type="button" class="a-btn ghost small g-choices" aria-expanded="false">Stuck? Show choices</button>' : ''}<p class="g-sub g-pickl" style="margin:0 0 6px"${hard ? ' hidden' : ''}>Or pick one:</p>
+      <div class="g-opts"${hard ? ' hidden' : ''}>${opts.map((o, j) => `<button type="button" class="g-opt" data-j="${j}"><span class="g-k">${j + 1}</span><span><span class="g-ob">${esc(o.ro || '')}</span>${scriptSub(o.bn)}</span></button>`).join('')}</div>`;
     if (ti > 1) scrollEnd(q);
+    const cb = q.querySelector('.g-choices');
+    if (cb) cb.onclick = () => { cb.hidden = true; q.querySelector('.g-pickl').hidden = false; const op = q.querySelector('.g-opts'); op.hidden = false; op.querySelector('.g-opt').focus({ preventScroll: true }); scrollEnd(q); };
     const hb = q.querySelector('.g-hintb'); if (hb) hb.onclick = () => { E.hint(); const t = q.querySelector('.g-hintt'); t.hidden = false; hb.setAttribute('aria-expanded', 'true'); hb.hidden = true; live.textContent = 'Hint: ' + (right.en || ''); };
     const inp = q.querySelector('.g-styped .g-in'), heard = q.querySelector('.g-sheard');
     const tryText = (v, spoken) => { v = String(v || '').trim(); if (v) heard.textContent = spoken ? `You said: “${v}”` : `You wrote: “${v}”`; answer(v, spoken, null); };
@@ -2014,7 +2086,7 @@ function reviewItems(ep, extra) {
     items = items.concat(shuffle(learned.filter(x => x && !have.has(x.id) && !today.has(x.id))));
   }
   const out = items.slice(0, Math.max(REVIEW_MIN, Math.min(REVIEW_MAX, dueN)));
-  out.waiting = Math.max(0, dueN - out.length);
+  out.waiting = Math.max(0, dueN - out.length); out.due = dueN;
   return out;
 }
 async function runLamps(ep, extra) {
@@ -2091,10 +2163,10 @@ async function runClose(ep) {
       <div class="g-stat"><b>${w.shown}/5</b><span>${w.n > 5 ? `days this week (you played ${w.n})` : 'days this week'}</span></div>
     </div>
     <p class="g-center">${st.served ? `You served ${esc(custName(ep.customer))} in Bangla.` : 'You skipped the conversation today. Try it with Didi any time.'}${st.lampsOk != null ? ` You recalled ${st.lampsOk} older word${st.lampsOk === 1 ? '' : 's'}.` : ''}</p>
-    ${ep.cliff ? `<div class="g-cliff" style="margin:12px 0"><span class="g-clifftx">${esc(ep.cliff)}</span><b>Tomorrow${next ? ': ' + esc(custName(next.customer)) : ''}</b></div>` : ''}
+    ${ep.cliff ? `<div class="g-cliff" style="margin:12px 0"><span class="g-clifftx">${esc(ep.cliff)}</span>${next ? `<b>Tomorrow: ${esc(custName(next.customer))}</b>` : ''}</div>` : ''}
     ${closeTip(ep) ? `<div class="g-mission"><span style="flex:none;width:40px">${avatarSvg('didi')}</span><div><b style="font-family:var(--head);font-size:18px">Didi's tip</b><div>${esc(closeTip(ep))}</div></div></div>` : ''}
   </div>`;
-  await setFoot('ok', '<div><b>See you tomorrow!</b><span class="g-en">Want more? Chat with Didi or try Free play.</span></div>', 'Back to the stall');
+  await setFoot('ok', `<div><b>${next ? 'See you tomorrow!' : 'You finished all 30 days!'}</b><span class="g-en">Want more? Chat with Didi or try Free play.</span></div>`, 'Back to the stall');
   if (!alive(rt)) return;
   closePanel();
 }
@@ -2105,6 +2177,12 @@ async function runFree(type) {
   const meta = FREE.find(f => f[0] === type) || FREE[0];
   const rt = openPanel(meta[1]);
   let items = shuffle(freeItems());
+  if (type === 'number' && !items.some(it => fits('number', clean(it)))) {
+    rt.stage.innerHTML = `<div class="g-q g-done"><h2 class="g-prompt">Numbers start on day 3</h2><p class="g-sub">You learn to count to five with Tuhin. Then come back and play this as often as you like.</p></div>`;
+    await setFoot('', '<div></div>', 'Back to the stall');
+    if (alive(rt)) closePanel();
+    return;
+  }
   if (type === 'word' && !wordCandidates(items).length || type === 'akkhor' && !items.some(it => { const c = clean(it); if (!c || isBlanky(c) || /\s/.test(c.bn)) return false; const n = graphemes(c.bn.replace(/[।?!,.]/g, '')).length; return n >= 2 && n <= 4; })) {
     rt.stage.innerHTML = `<div class="g-q g-done"><h2 class="g-prompt">Not enough words yet</h2><p class="g-sub">This game needs a few more of the words you have learned. Do another lesson, then come back.</p></div>`;
     await setFoot('', '<div></div>', 'Back to the stall');
@@ -2147,6 +2225,7 @@ const CSS2 = `
 .g-step.locked b,.g-step.locked small,.g-step.locked .g-st,.g-step.locked .g-num{color:var(--muted)}
 .g-fg[disabled]{cursor:not-allowed;opacity:1}.g-fg[disabled]:hover{border-color:var(--line)}
 .g-fg.off{pointer-events:none;cursor:default}.g-fg.off:hover{border-color:var(--line)}
+.g-recen{margin:2px 0 0;font-size:19px;font-weight:600;color:var(--ink)}.g-nudge{text-align:right;margin:0}.g-showen{padding:0;font-size:14px}.g-choices[hidden],.g-storyl[hidden],.g-recl[hidden],.g-serve .g-opts[hidden]{display:none}
 .g-hintb{background:none;border:0;color:var(--green-ink);font-weight:700;text-decoration:underline;text-underline-offset:2px;cursor:pointer;min-height:44px;min-width:44px;font-size:16px;padding:0 6px}
 .g-styped{display:flex;gap:8px;margin:0 0 10px;align-items:stretch}.g-styped .g-in{min-width:0;flex:1}
 .g-styped .g-mic{flex:none;width:52px;height:52px;margin:0}.g-styped .g-mic svg{width:24px;height:24px}.g-styped .a-btn{flex:none;min-height:52px;padding:0 16px}
@@ -2236,5 +2315,5 @@ Games.resetDays = () => {
 };
 Games.saveDay = saveDay;
 /* internals exposed for testing */
-Games._t = { STEPS, recallGrade, shortEn, ownPic, soundKey, pronTip, clean, graphemes, sentenceOf, sayScore, plan, Q, reviewItems, syllables, lessonFor, fuzzyOk, normRo, lineScene, weekHtml, sceneShowsWord, sceneKey, fits, dayState, saveDay, scriptedMission, nearWord, NEAR, PRAISE_K, cultureFact, distractors, timeMoved };
+Games._t = { STEPS, recallGrade, shortEn, ownPic, soundKey, pronTip, clean, graphemes, sentenceOf, sayScore, plan, Q, reviewItems, syllables, lessonFor, fuzzyOk, normRo, lineScene, weekHtml, sceneShowsWord, sceneKey, fits, dayState, saveDay, scriptedMission, nearWord, NEAR, PRAISE_K, cultureFact, distractors, timeMoved, numsOf, metNumbers };
 })();
