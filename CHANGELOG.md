@@ -8,6 +8,56 @@ Each version is a git tag (`v0.x.y`). Newest first.
   The offline suite now accepts `CHROMIUM_EXECUTABLE_PATH` to run on a selected system Chromium when the managed browser is unavailable.
   Set `OFFLINE_FONTS=1` to use CSS fallbacks and skip web typography coverage.
 
+## v0.10.0 — 2026-12-28 (review run 14)
+
+Ratings before: UX 9/10, learning 8/10, interface 9/10. After: UX 9/10, learning 9/10, interface 9/10.
+
+- New game "Quick replies": someone says a line, you pick what you would answer. By ear first; the words show on a tap or after the answer. 25 exchanges, all with recorded clips, in practice, review and Free play.
+- After day 30 one customer comes back each day, all 30 in turn, with the choices hidden. It counts as a day played.
+- Serving the customer: a wrong price or an incomplete count no longer passes ("trish Taka" for a 50 Taka bill), and the task names the number: "Tell her it is fifty Taka", "Count to 7".
+- "On your own" is only said when it is true: a wrong pick, or opening the choices, counts as help. A wrong pick no longer fills in a later turn.
+- "Tuhin understood: ..." gives the meaning of the whole line, not a list of its words. Tasks with several sentences say "Say", not "Ask". No "there is no price to ask about" after a price question that does get an answer.
+- "shat" (7) is no longer read as 60.
+- The picture for "It's five o'clock" shows five o'clock (it showed two). Mother, father and child pictures in the story no longer swap in the speaker.
+- Days 4 to 7: all three reply choices are in view on the first turn, also on narrow phones.
+- Tests: new `v10` group.
+
+## v0.9.0 — 2026-12-27 (review run 13)
+
+Ratings before: UX 9/10, learning 8/10, interface 9/10. After: UX 9/10, learning 9/10, interface 9/10.
+
+- New game "Numbers": one number or price at a time, by ear (tap the digits) or from the digits (pick the word). Until now numbers were only asked as strings ("six, seven, eight"). In practice on number days, in review and in Free play.
+- Number pictures show the numbers the word says. "six, seven, eight", "nine, ten" and "eighty" all showed 1 to 5; "biscuit" showed a bowl of sweets.
+- Day 13: a card on "she" (he or she) and "uni" (the polite one). No lesson had taught he and she.
+- After day 30 the stall opens on today's review, with the number of words waiting; Lessons no longer calls day 30 "Today".
+- "mama" on day 17 is "Uncle! (to a rickshaw driver)", not "(friendly address for a rickshaw driver)".
+- Voice: the six lines joined from old clips in v0.6.0 are recorded fresh, and every new line has its own recording.
+- Example sentences on word cards line up on the left when they wrap.
+- Tests: new `v09` group.
+
+## v0.8.0 — 2026-12-26 (review run 12)
+
+Ratings before: UX 9/10, learning 8/10, interface 9/10. After: UX 9/10, learning 9/10, interface 9/10.
+
+- Boss days 7, 21 and 30 are real conversations: 5, 5 and 6 turns (were 2 each). Friends join in with questions from earlier days, and open questions take the learner's own answer. All lines have recorded clips.
+- Story: your own lines ask you to say them from memory first, then show and play them.
+- From day 8 the reply choices stay hidden until you tap "Show choices"; on boss days the English does too ("Show English").
+- Picture questions no longer offer two answers that fit the same picture ("How are you?" and "I'm fine").
+- The lost tourist, a woman, no longer speaks with a man's voice. In group scenes the feedback names the person who asked.
+- Typing "50 Taka" is still understood, and now gives the number word to say.
+- Small: no "Tomorrow" on day 30; "The tourist" with a capital; a pause in a line reads as a comma; stray circle gone from the price builder; desktop tabs on one line.
+- Tests: new `v08` group.
+
+## v0.7.1 — 2026-12-25 (judges' fix list for build 1798195706-b14b)
+
+- Mic: a new Claude dictation session waits until the last one has stopped; replaced or cancelled sessions never start. Two messages now say "Tap the mic again".
+- Lessons: "Market numbers" tip before the day 9 haggling, "Hundreds" tip before the day 23 shopping.
+- Spelling: the জ্ঞ note (gaen, biggan), "ae / y-phola".
+- Didi tab: until the first lesson is done it shows one card that points to the lesson.
+- Settings: shows this build's own stamp (publish date and version). Plainer message when saving words needs live Didi.
+- Art: cup, house and book outlines drawn once.
+- Tests: new `v071` group.
+
 ## v0.7.0 — 2026-12-25 (review run 11)
 
 Ratings before: UX 9/10, learning 7.5/10, interface 9/10. After: UX 9/10, learning 8.5/10, interface 9/10.
