@@ -2,7 +2,7 @@
 
 ## Handoff — v0.10.0 (Dec 28)
 See "Review run 14" in the review log. Branch claude/project-thread-a3hl3l, PR to main. It contains PR 10 (v0.7.1), PR 11 (v0.8.0) and PR 12 (v0.9.0); none is merged: momo has not answered the merge cards. The next run starts from this branch if it is still open. Test: `node tools/test-offline.js` 249 passed, 0 failed (web fonts stubbed).
-- Build stamp 20261228-v0.10.0 = claude.ai build @BUILD@. PR @PR@ to main.
+- Build stamp 20261228-v0.10.0 = claude.ai build 1798455106-a075. PR 13 to main.
 - Quick replies: a new pair goes in REPLIES in games.js. Give it a tag for what it answers; two lines that could both be right must share a tag.
 - After day 30: runVisit in games.js, one episode a day (key g2-visit holds the date it was done).
 - The offline conversation checks numbers with numFits in app.js. In boss talks any single price passes, because the English is hidden.
