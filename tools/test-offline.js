@@ -746,6 +746,68 @@ async function v09(b) {
   await p.context().close();
 }
 
+/* v0.10.0: quick replies, a friend back each day after day 30, numbers that must be right, honest "on your own" */
+async function v10(b) {
+  let p = await page(b, 12, { hash: '#game', state: { lesson: true } });
+  const r = await p.evaluate(async () => {
+    await Voice.ready;
+    const G = Games._t, nap = ms => new Promise(r => setTimeout(r, ms)), items = EPISODES.flatMap(e => e.items);
+    const out = { mute: [], late: [], clash: [], bad: [] };
+    G.REPLIES.forEach(r => { [r.q, r.a].forEach(x => { if (!Voice.has(x.bn)) out.mute.push(x.ro); }); if (!items.some(i => i.id === r.id) || EPISODES.findIndex(e => e.items.some(i => i.id === r.id)) + 1 > r.day) out.late.push(r.id); });
+    App.introduce(EPISODES[0].items.map(i => i.id)); out.day1 = G.fits('reply', G.clean(items.find(i => i.id === 'd1_4')));
+    App.introduce(EPISODES.slice(0, 2).flatMap(e => e.items.map(i => i.id))); out.day2 = G.metReplies().filter(G.replyWrong).length;
+    App.introduce(items.map(i => i.id));
+    G.REPLIES.forEach(r => { for (let k = 0; k < 12; k++) { const w = G.replyWrong(r); if (!w || w.length !== 3 || w.some(x => x.tags.some(t => r.tags.includes(t)))) out.clash.push(r.id); } });
+    for (const r of G.REPLIES.slice(0, 8)) {
+      const el = document.createElement('div'); document.body.appendChild(el); __said.length = 0;
+      const done = Games.play.reply(el, [items.find(i => i.id === r.id)], { max: 1 }); await nap(5);
+      const o = [...el.querySelectorAll('.g-opt')], hid = el.querySelector('.g-rwords').hidden, k = o.findIndex(x => x.querySelector('.g-ob').textContent === r.a.ro);
+      if (o.length !== 4 || k < 0 || !hid || __said[0].bn !== r.q.bn) { out.bad.push(r.id); el.remove(); continue; }
+      o[k].click(); await nap(5); if (el.querySelector('.g-rwords').hidden) out.bad.push(r.id + ' words'); await nap(320); document.querySelector('.g-foot .g-cont').click(); const res = await done; if (!res[0].ok) out.bad.push(r.id + ' marked wrong'); el.remove();
+    }
+    return out;
+  });
+  ok(!r.mute.length && !r.late.length, 'quick replies: every line has a clip and is taught by its day ' + JSON.stringify([r.mute, r.late]));
+  ok(!r.day1 && r.day2 >= 3 && !r.clash.length && !r.bad.length, 'quick replies: one right answer of four, words hidden until answered ' + JSON.stringify(r));
+  // numbers have to be the right ones; feedback names a whole line once
+  const n = await p.evaluate(() => {
+    const go = (d, pre, t) => { const s = App.offline.session({ mode: 'serve', episode: EPISODES[d - 1], up: d }); s.start(); pre.forEach(x => s.reply(x)); const task = s.task(), r = s.reply(t); return { st: r.st, tip: r.tip, task, heard: r.heard.join('; ') }; };
+    const B = ['ji, ei je', 'dhonnobad'], C = ['shobai biskuT khabe? koyTa?'];
+    return { low: go(12, B, 'trish Taka'), digits: go(12, B, '30 Taka'), right: go(12, B, '50 Taka'), bare: go(12, B, 'ponchash'), one: go(10, C, 'shat'), all: go(10, C, 'aek dui tin char pach chhoy shat'), line: go(24, [], 'ami shunbo. jodi bhalo gao, tahole mishTi pabe!'), price: go(23, [], 'amar ilish machh lagbe. dam koto?') };
+  });
+  ok(n.low.st === 'other' && n.digits.st === 'other' && n.right.st === 'ok' && n.bare.st === 'ok' && n.low.task === 'Tell her it is fifty Taka', 'a wrong price does not pass, and the task names the price ' + JSON.stringify([n.low, n.digits.st, n.right.st, n.bare.st]));
+  ok(n.one.st === 'other' && n.all.st === 'ok' && n.all.task === 'Count to 7', 'one number is not counting to seven ' + JSON.stringify([n.one.st, n.all]));
+  ok(n.line.heard === "I'll listen. If you sing well, you'll get a sweet" && /^Say /.test(n.line.task) && !/no price/.test(n.price.tip), 'a whole line is understood as one meaning ' + JSON.stringify([n.line, n.price.tip]));
+  ok(!p.errs.length, 'v10 replies console errors ' + p.errs.join(' | '));
+  await p.context().close();
+  // a wrong pick, then the right one: not "all on your own"
+  p = await page(b, 1, { hash: '#game', state: { lesson: true, practice: true } });
+  await toServe(p);
+  await p.evaluate(() => { const o = [...document.querySelectorAll('.g-sq .g-opt')]; o.find(x => x._line.ro !== 'walaikum assalam.').click(); });
+  await p.waitForTimeout(100);
+  for (const x of ['walaikum assalam', 'bhalo achhi. apni?', 'abar dekha hobe']) { await typeServe(p, x); await p.waitForTimeout(500); }
+  ok(/2 on your own, 1 with help/.test(await p.innerText('.g-foot')), 'a wrong pick counts as help (' + (await p.innerText('.g-foot')).replace(/\n/g, ' ') + ')');
+  await p.context().close();
+  // days 4 to 7: the last choice is in view on the first turn, on a narrow phone too
+  p = await page(b, 4, { hash: '#game', state: { lesson: true, practice: true }, dark: true });
+  await p.setViewportSize({ width: 360, height: 800 }); await toServe(p); await p.waitForTimeout(1200);
+  ok(await p.evaluate(() => { const o = [...document.querySelectorAll('.g-sq .g-opt')]; return o.length === 3 && o[2].getBoundingClientRect().bottom <= innerHeight + 1; }), 'day 4: all three choices fit on the first turn');
+  await p.context().close();
+  // five o'clock shows five o'clock
+  p = await page(b, 31, { hash: '#game', dark: true });
+  ok(await p.evaluate(() => { const it = EPISODES[17].items.find(i => i.id === 'd18_6'), s = Art.scene(Art.sceneFor(it)); return Art.sceneFor(it) === 'clock_five' && /L8\.6,15\.0/.test(s) && !/ar-spin-o/.test(s); }), 'the "five o\'clock" picture shows five');
+  // after day 30 a customer comes back once a day
+  ok(/is at the stall/.test(await p.innerText('.g-visit')), 'after day 30: a friend is at the stall');
+  await p.click('.g-tovisit'); await p.waitForSelector('.g-sq .g-choices');
+  ok(!(await p.isVisible('.g-sq .g-opts')), 'the visit starts without choices');
+  for (let i = 0; i < 12 && !(await p.$('.g-foot.ok .g-cont')); i++) { const t = await p.evaluate(() => { const o = [...document.querySelectorAll('.g-sq .g-opt:not([disabled])')]; if (!o.length) return ''; const seen = App.offline.session({ mode: 'serve', episode: Games._t.visitEp(), up: 30 }).steps.filter(s => s.you).map(s => s.line.ro); const k = document.querySelectorAll('.g-slog .g-dl.me').length; return seen[k] || ''; }); if (t) await typeServe(p, t); await p.waitForTimeout(450); }
+  const vf = await p.innerText('.g-foot'); ok(/Someone else comes by tomorrow/.test(vf), 'the visit can be finished (' + vf.replace(/\n/g, ' ') + ')');
+  await p.click('.g-foot .g-cont'); await p.waitForSelector('.g-visit');
+  ok(/came by today/.test(await p.innerText('.g-visit')) && !(await p.$('.g-tovisit')) && await p.evaluate(() => App.progress().played.length === 1), 'the visit is once a day and counts as a day played');
+  ok(!p.errs.length, 'v10 visit console errors ' + p.errs.join(' | '));
+  await p.context().close();
+}
+
 async function polish(b) {
   let t;
   // day 1 serve: a part answer ("bhalo") stays in the transcript; "abar bolben?" replays without counting wrong
@@ -851,7 +913,7 @@ async function polish(b) {
   const b = await chromium.launch(executablePath ? { executablePath } : undefined);
   try {
     // all groups by default; ONLY=sweep,v04 runs some of them, so they can run side by side
-    const groups = { sweep, v04, v05, v06, v07, v071, v08, v09, polish, didiChat, serveLight: x => serveStep(x, false), serveDark: x => serveStep(x, true), misc, contrastLight: x => contrast(x, false), contrastDark: x => contrast(x, true) };
+    const groups = { sweep, v04, v05, v06, v07, v071, v08, v09, v10, polish, didiChat, serveLight: x => serveStep(x, false), serveDark: x => serveStep(x, true), misc, contrastLight: x => contrast(x, false), contrastDark: x => contrast(x, true) };
     const only = process.env.ONLY ? process.env.ONLY.split(',') : Object.keys(groups);
     for (const k of only) { if (!groups[k]) throw new Error('unknown test group ' + k); await groups[k](b); }
   } catch (e) { fails++; console.log('ERROR', e.stack || e); }

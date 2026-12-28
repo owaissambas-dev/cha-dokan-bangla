@@ -120,12 +120,15 @@ R('today','#F6EFE3',()=>DAY(1,'down'));
 R('tomorrow','#F6EFE3',()=>DAY(2,'r'));
 R('yesterday','#F6EFE3',()=>DAY(0,'l'));
 
-R('clock','#EBC9B8',()=>{const p=Q(),r=36;let ticks='';
+// at: the hour the clock shows, hands still (for "It's five o'clock"); without it the minute hand runs
+const CLOCK=at=>{const p=Q(),r=36,ha=(at||2.1)*Math.PI/6;let ticks='';
   for(let i=0;i<12;i++){const a=i*Math.PI/6,l=i%3?4:7;ticks+=`<path d="M${(Math.cos(a)*(r-4)).toFixed(1)},${(Math.sin(a)*(r-4)).toFixed(1)} L${(Math.cos(a)*(r-4-l)).toFixed(1)},${(Math.sin(a)*(r-4-l)).toFixed(1)}" ${sk(i%3?1.2:2,i%3?SOFT():INK())}/>`;}
   return brickWall()+`<ellipse cx="104" cy="76" rx="${r+6}" ry="${r+6}" fill="${INK()}" opacity=".12"/>`+
-    g(ci(0,0,r+6,p.wood)+ci(0,0,r,p.paperLight)+ticks+pa(`M0,0 L${(r*.42).toFixed(1)},${(-r*.22).toFixed(1)}`,'none',0,sk(3.2))+
-      g(`<path d="M0,0 L0,${-(r*.72).toFixed(1)}" ${sk(2.2,p.rose)}/>`,'ar-spin-o','','animation-duration:8s')+ci(0,0,3,p.marigold,1.5),'','translate(100,70)')+
-    th('M100,22 L100,30',INK(),2)+ci(100,21,2,p.steel,1.2);});
+    g(ci(0,0,r+6,p.wood)+ci(0,0,r,p.paperLight)+ticks+pa(`M0,0 L${(Math.sin(ha)*r*.48).toFixed(1)},${(-Math.cos(ha)*r*.48).toFixed(1)}`,'none',0,sk(3.2))+
+      g(`<path d="M0,0 L0,${-(r*.72).toFixed(1)}" ${sk(2.2,p.rose)}/>`,at?'':'ar-spin-o','',at?'':'animation-duration:8s')+ci(0,0,3,p.marigold,1.5),'','translate(100,70)')+
+    th('M100,22 L100,30',INK(),2)+ci(100,21,2,p.steel,1.2);};
+R('clock','#EBC9B8',()=>CLOCK());
+R('clock_five','#EBC9B8',()=>CLOCK(5));
 
 R('week','#CFE3DA',()=>{const p=Q();let s=sky(p.greenLight,p.paper);
   const xs=Array.from({length:7},(_,i)=>22+i*26);

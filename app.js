@@ -1145,11 +1145,12 @@ function toks(text) {
   return out.slice(0, 30);
 }
 let NUMS = null; const NUM_EN = {};
-const numEn = raw => { numSet(); const k = lz(raw); return NUM_EN[k] || raw; };
+/* the exact spelling first: shat is 7 and shaT is 60, but both have the same loose key */
+const numEn = raw => { numSet(); return NUM_EN['=' + raw] || NUM_EN[lz(raw)] || raw; };
 function numSet() {
   if (NUMS) return NUMS;
   NUMS = new Set(['ek', 'aek', 'ak', 'dui', 'tin', 'car', 'pac', 'panc', 'coi', 'sat', 'sat', 'at', 'noi', 'dos']);
-  (window.WORDS || []).forEach(w => { if (/^num/.test(w.id || '')) String(w.ro || '').split('/').forEach(r => { const k = lz(r); if (k && !/ /.test(k)) { NUMS.add(k); if (/^\d+$/.test(String(w.en || '').trim())) NUM_EN[k] = String(w.en).trim(); } }); });
+  (window.WORDS || []).forEach(w => { if (/^num/.test(w.id || '')) String(w.ro || '').split('/').forEach(r => { const k = lz(r); if (k && !/ /.test(k)) { NUMS.add(k); const n = String(w.en || '').trim(); if (/^\d+$/.test(n)) { NUM_EN['=' + r.trim()] = n; if (!NUM_EN[k] || +n < +NUM_EN[k]) NUM_EN[k] = n; } } }); });
   return NUMS;
 }
 const isNum = k => numSet().has(k) || /^\d+$/.test(k);
@@ -1180,7 +1181,7 @@ function dict(up) {
   const D = new Map(seedDict());
   taughtLines(up).forEach(x => {
     // each clause on its own as well as the whole line
-    const parts = [x].concat(String(x.ro).split(/(?<=[.?!,])\s+/).length > 1 ? String(x.ro).split(/(?<=[.?!])\s+/).map((r, i, a) => { const bs = String(x.bn).split(/(?<=[।?!])\s+/); return { ro: r, bn: a.length === bs.length ? bs[i] : '', en: a.length === 1 ? x.en : '', day: x.day }; }) : []);
+    const parts = [x].concat(String(x.ro).split(/(?<=[.?!,])\s+/).length > 1 ? String(x.ro).split(/(?<=[.?!])\s+/).map((r, i, a) => { const bs = String(x.bn).split(/(?<=[।?!])\s+/); const es = String(x.en).split(/(?<=[.?!])\s+/); return { ro: r, bn: a.length === bs.length ? bs[i] : '', en: a.length === 1 ? x.en : a.length === es.length ? es[i] : '', day: x.day }; }) : []);
     parts.forEach(p => {
       if (blankRo(p.ro)) return;
       const k = lz(p.ro); if (!k || D.has(k)) return;
@@ -1426,13 +1427,31 @@ function scenSteps(key, up) {
 }
 /* what each kind of turn asks of the learner, in plain words (the mission is written from the script itself) */
 const plainEn = en => String(en || '').replace(/\s*\([^)]*\)/g, '').replace(/^(?:Sure|OK|Okay|Yes)\.\s+(?=\S)/, '').replace(/[.!]+$/, '').trim();
-const quoteEn = en => { const t = plainEn(en).replace(/^[a-z]/, c => c.toUpperCase()); return t ? (/\?$/.test(t) ? 'ask “' : 'say “') + t + '”' : 'answer'; };
+const quoteEn = en => { const t = plainEn(en).replace(/^[a-z]/, c => c.toUpperCase()); return t ? (/\?$/.test(t) && !/[.!?]\s+\S/.test(t) ? 'ask “' : 'say “') + t + '”' : 'answer'; };
+/* the numbers in a recognised count or price, as digits where the number is known */
+const numList = x => String((x && x.value) || '').replace(/ Taka$/, '').split(/,?\s+/).filter(Boolean).map(v => numEn(v.replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d))));
+/* a turn that asks for nothing but a number: a price, a count */
+const soloNum = s => { const n = s.groups.filter(g => !g.soft); return n.length === 1 && (n[0].main === 'price' || n[0].main === 'count') && !!n[0].it; };
+/* is the number said the number this turn asks for? In a boss talk the English is hidden, so any one price will do there */
+function numFits(s, x, loose) {
+  if (!soloNum(s) || (x.intent !== 'count' && x.intent !== 'price')) return true;
+  const want = numList(s.groups.find(g => !g.soft).it), got = numList(x);
+  if (want.length > 2) return got.length > 2 && got[got.length - 1] === want[want.length - 1];
+  return got.length === want.length && (loose || got.join() === want.join());
+}
 function taskWords(s, prev, she) {
   const her = she === 'he' ? 'him' : she === 'they' ? 'them' : 'her', his = she === 'he' ? 'his' : she === 'they' ? 'their' : 'her';
   const W = { greet: 'greet ' + her, greet_reply: 'return the salam', ask_how: 'ask how ' + she + (she === 'they' ? ' are' : ' is'), well: prev && !prev.ints.includes('ask_how') ? '' : 'say how you are', ask_name: 'ask ' + his + ' name', name: 'tell ' + her + ' your name',
     thanks: prev && prev.ints.includes('delicious') ? 'thank ' + her + ' when ' + she + ' says it is delicious' : 'thank ' + her, yes: 'say yes', no: 'say no', ask_price: 'ask the price', price: 'tell ' + her + ' the price',
     bye: 'say goodbye', serve: 'serve ' + her + ' (“here you go”)', repair: 'ask ' + her + ' to slow down or say it again', order: 'ask for what you need', count: 'count', home: 'say where you are from', delicious: 'say it is delicious' };
   const need = s.groups.filter(g => !g.soft);
+  // a number has to be named, or nobody could know which one to say: "tell her it is fifty Taka", "count to 7"
+  if (soloNum(s)) {
+    const g = need[0], v = numList(g.it), en = plainEn(s.line.en);
+    if (g.main === 'price' && /^\S+ Taka$/i.test(en)) W.price = 'tell ' + her + ' it is ' + en.replace(/^./, c => c.toLowerCase());
+    else if (g.main === 'count' && v.length > 2) W.count = 'count to ' + v[v.length - 1];
+    else return [quoteEn(s.line.en)];
+  } else { delete W.count; if (need.some(g => g.main === 'price') && !/^\S+ Taka$/i.test(plainEn(s.line.en))) delete W.price; }
   // a turn with its own sentence is asked for whole: one clear line, not a list of fragments
   if (!s.partial && s.line.en && need.some(g => !W[g.main])) return [quoteEn(s.line.en)];
   const parts = need.map(g => W[g.main] || quoteEn(s.groups.length > 1 && g.hint && g.hint.en ? g.hint.en : s.line.en));
@@ -1532,6 +1551,17 @@ function isEnglish(text) {
   return n >= 1 && n / w.length >= 0.6;
 }
 
+/* what was understood, in English: a whole taught line by its own meaning, else each part once
+   ("Too expensive! Lower it a bit" instead of "too expensive; lower the price; ...") */
+let LINE_EN = null;
+function heardEn(text, known, all) {
+  if (!LINE_EN) { LINE_EN = new Map(); taughtLines(30).concat((window.EPISODES || []).flatMap(e => (e.more || []).filter(l => l.ro))).forEach(x => { const k = lz(x.ro); if (k && x.en && !blankRo(x.ro) && !LINE_EN.has(k)) LINE_EN.set(k, String(x.en).replace(/[.!]+$/, '')); }); }
+  const whole = known.length > 1 && known.length === (all || known.length) && !known.some(x => x.neg) && LINE_EN.get(lz(text));
+  if (whole) return [whole];
+  const m = known.map(meanOf), key = t => ' ' + String(t).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
+  return m.filter((t, i) => !m.some((u, j) => j !== i && (key(u) === key(t) ? j < i : key(u).includes(key(t)))));
+}
+
 /* ----- a conversation: start(), reply(text), hint() ----- */
 function session(o) {
   const sc = scriptFor(o), steps = sc.steps, who = sc.who;
@@ -1577,6 +1607,10 @@ function session(o) {
     if (q === 'ask_how') { out.push(Object.assign({ who }, FINE)); return; }
     if (q === 'ask_name') { const n = CAST_RO[who] || 'Didi'; out.push({ who, ro: 'amar nam ' + n + '.', bn: 'আমার নাম ' + (CAST_BN[who] || n) + '।', en: 'My name is ' + n + '.' }); return; }
     if (q === 'ask_price') {
+      // a price the number reader does not know ("barosho Taka keji"): it comes next by itself, or she says it again
+      const tk = s => s.cust && /\bTaka\b/.test(s.line.ro);
+      if (steps.slice(S.pos + 1, S.pos + 3).some(tk)) return;
+      const old = steps.slice(0, S.pos).reverse().find(tk); if (old) { out.push(Object.assign({ who: old.who || who }, old.line)); return; }
       const pr = []; steps.forEach(s => { if (s.cust || s.you) recognise(s.line.ro, 30).forEach(x => { if (x.intent === 'price' && x.value !== 'Taka') pr.push(s.line); }); });
       if (pr.length) { out.push(Object.assign({ who }, pr[0])); return; }
       tips.push(Who + ' understood “How much?”, but there is no price to ask about here.');
@@ -1605,7 +1639,8 @@ function session(o) {
     question() { return askedLine(); },
     start() { const out = []; flow(out); const s = cur(); return { lines: out, tip: promptTip(s), done: S.done }; },
     /* -> { st: 'ok'|'part'|'no', heard: [meanings], lines: [{who,ro,bn,en}], tip, fix: line|null, done, advanced } */
-    reply(text) {
+    /* pick: a choice tapped that is wrong for this turn; it must not count towards a later turn */
+    reply(text, pick) {
       // several people can talk in one scene: name the one who spoke last
       const lastWho = S.prompt.length ? S.prompt[S.prompt.length - 1].who : who, Who = sc.free || lastWho === 'didi' ? 'Didi' : capW(NAMES[lastWho] || 'the customer');
       const she = Who === 'Didi' ? 'she' : MALE.has(lastWho) ? 'he' : 'she';
@@ -1644,7 +1679,7 @@ function session(o) {
       known.forEach(x => {
         if (x.intent === 'name') S.name = x.value;
         if (x.intent === 'home') S.home = x.value;
-        const fit = (g, i) => !s.got.has(i) && g.ok.includes(x.intent);
+        const fit = (g, i) => !s.got.has(i) && g.ok.includes(x.intent) && (g.soft || numFits(s, x, o.noHints));
         let gi = s.groups.findIndex((g, i) => fit(g, i) && !g.soft && g.main === x.intent);
         if (gi < 0) gi = s.groups.findIndex((g, i) => fit(g, i) && !g.soft);
         if (gi < 0) gi = s.groups.findIndex(fit);
@@ -1654,11 +1689,11 @@ function session(o) {
       if (cov.size) known.forEach(x => { if (x.intent === 'line' || s.groups.some((g, i) => cov.has(i) && g.ok.includes(x.intent))) used.add(x); });
       const before = S.pos;
       known.forEach(x => { if (ANSWERS[x.intent]) answer(x.intent, ans, tips); });
-      const nx = upcomingNeeds();
+      const nx = pick ? new Set() : upcomingNeeds();
       const GENERIC = new Set(['yes', 'no', 'thanks', 'little', 'greet', 'greet_reply']);
       known.forEach(x => { if (GENERIC.has(x.intent)) return; if (!used.has(x) && !ANSWERS[x.intent] && nx.has(x.intent)) { S.ahead.add(x.intent); used.add(x); } else if (!used.has(x) && ANSWERS[x.intent] && nx.has(x.intent)) S.ahead.add(x.intent); });
       S.lastIntent = known[known.length - 1].intent;
-      const heard = known.map(meanOf);
+      const heard = heardEn(text, known);
       // "50 Taka" typed in digits is understood, but the number word is what has to be said
       const nudge = used.size && /[0-9০-৯]/.test(text) && !/[0-9]/.test(s.line.ro) ? 'Say the number as a word: ' + hintRo(s.line) + '.' : '';
       if (nudge) tips.push(nudge);
@@ -1680,14 +1715,14 @@ function session(o) {
       if (g.main === 'well' && ans.length && S.asked.has('ask_how')) { ans.push(Object.assign({ who }, APNI)); S.prompt = [APNI]; }
       if (used.size || cov.size) {
         // part of the turn is done: say what was understood, then ask only for the rest
-        const und = Who + ' understood: ' + (known.filter(x => used.has(x)).map(meanOf).join('; ') || [...cov].map(i => hintEn(s.groups[i].hint) || hintRo(s.groups[i].hint)).join('; ')).replace(/[.!?]+$/, '') + '.';
+        const und = Who + ' understood: ' + (heardEn(text, known.filter(x => used.has(x)), known.length).join('; ') || [...cov].map(i => hintEn(s.groups[i].hint) || hintRo(s.groups[i].hint)).join('; ')).replace(/[.!?]+$/, '') + '.';
         const rest = 'Now ' + (taskText(s) || 'the rest').replace(/^./, c => c.toLowerCase()) + ': try ' + hintRo(g.hint) + (g.hint.en && sc.up <= 7 ? ' (' + hintEn(g.hint) + ')' : '') + '.';
         const pre = [note].concat(tips).filter(Boolean).join(' ');
         // tip: for screens without a check label; tipShort: the same without "X understood", where the check label already says it
         return { st: 'part', heard, lines: ans, tip: [pre, und, rest].filter(Boolean).join(' '), tipShort: [pre, rest].filter(Boolean).join(' '), fix: null, done: false };
       }
       // valid Bangla, just not what this turn needs: name it back, then the question again
-      S.tries++;
+      S.tries++; if (S.tries >= 2) S.helped = true;
       const q = askedLine(); out.push(...ans);
       const lead = tips.length ? tips.join(' ') : Who + ' understood: ' + heard.join('; ').replace(/[.!?]+$/, '') + '.';
       const tail = (q ? ' ' + capW(she) + (/\?\s*$/.test(q.ro) ? ' asked' : ' said') + ': “' + q.ro + '”' + (sc.up <= 7 && q.en ? ' (' + q.en + ')' : '') : ' Now: ' + (taskText(s) || 'your turn')) + ' — try ' + hintRo(g.hint) + (g.hint.en && sc.up <= 7 ? ' (' + hintEn(g.hint) + ')' : '') + '.';
@@ -1943,7 +1978,7 @@ function createChat(host, opts) {
   function doneCard(d) {
     const box = document.createElement('div'); box.className = 'a-done'; box.setAttribute('role', 'status');
     const own = d.res.filter(x => x === 'own').length, helped = d.res.length - own;
-    const sum = d.res.length ? 'You did ' + d.res.length + ' turn' + (d.res.length === 1 ? '' : 's') + ': ' + (helped ? own + ' on your own, ' + helped + ' after a hint.' : 'all on your own.') : 'Well done.';
+    const sum = d.res.length ? 'You did ' + d.res.length + ' turn' + (d.res.length === 1 ? '' : 's') + ': ' + (helped ? own + ' on your own, ' + helped + ' with help.' : 'all on your own.') : 'Well done.';
     box.innerHTML = '<b class="t">' + esc(d.title) + (d.name ? ', ' + esc(d.name) : '') + '</b><span>' + esc(sum) + (d.said.length ? ' The lines from this conversation:' : '') + '</span>';
     if (d.said.length) {
       const ul = document.createElement('ul');
@@ -2342,7 +2377,7 @@ function fillVoice(el) {
 }
 /* keep APP_VERSION in step with the VERSION file (tools/test-offline.js checks it). BUILD is our own stamp, the publish date and
    version: claude.ai gives a build its ID only after it is published, so the page can't carry that one; PROGRESS.md lists both */
-const APP_VERSION = '0.9.0', BUILD = '20261227-v0.9.0', RELEASES_URL = 'https://github.com/owaissambas-dev/cha-dokan-bangla/releases';
+const APP_VERSION = '0.10.0', BUILD = '20261228-v0.10.0', RELEASES_URL = 'https://github.com/owaissambas-dev/cha-dokan-bangla/releases';
 function renderSettings(el) {
   el.innerHTML = `<div class="a-set">
   <div class="a-card"><h3>Voice</h3>
@@ -2419,7 +2454,7 @@ function renderSettings(el) {
   q('#s-reset').onclick = () => confirmBox('Reset all progress? Your lamps, streak and days will start again from Day 1.', 'Reset', () => {
     const keep = P.settings; P = blank(); P.settings = keep;
     // the daily game's step records too, so Day 1 really starts fresh
-    try { Object.keys(localStorage).filter(k => /^g2-day-/.test(k)).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+    try { Object.keys(localStorage).filter(k => /^g2-(day-|visit)/.test(k)).forEach(k => localStorage.removeItem(k)); } catch (e) {}
     try { if (window.Games && typeof Games.resetDays === 'function') Games.resetDays(); } catch (e) { console.error(e); }
     Object.keys(sessions).forEach(k => delete sessions[k]);
     save(); rebuildItems(); refreshAll(); toast('Progress reset.');
@@ -2485,7 +2520,7 @@ Object.assign(App, {
   items: () => ITEMS,
   item: id => IMAP[id],
   progress() { const s = streak(); return Object.assign({}, P, { doneToday: episodeDoneToday() && !P.settings.multi, day: currentDay(), level: currentLevel(), streak: { week: s.week, goal: 5, current: s.current, best: s.best, days: s.days } }); },
-  grade, introduce, dueItems,
+  grade, introduce, dueItems, markPlayed: () => { markPlayed(); save(); refreshHeader(); },
   learnedItems: () => Object.keys(P.items).map(id => IMAP[id]).filter(Boolean),
   todayEpisode, episodeDoneToday, completeDay,
   mountChat(el, opts) { return createChat(el, Object.assign({ compact: true }, opts || {})); },

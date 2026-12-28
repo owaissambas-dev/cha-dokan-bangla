@@ -1,5 +1,12 @@
 # Cha Dokan app — progress checklist (shared)
 
+## Handoff — v0.10.0 (Dec 28)
+See "Review run 14" in the review log. Branch claude/project-thread-a3hl3l, PR to main. It contains PR 10 (v0.7.1), PR 11 (v0.8.0) and PR 12 (v0.9.0); none is merged: momo has not answered the merge cards. The next run starts from this branch if it is still open. Test: `node tools/test-offline.js` 249 passed, 0 failed (web fonts stubbed).
+- Build stamp 20261228-v0.10.0 = claude.ai build @BUILD@. PR @PR@ to main.
+- Quick replies: a new pair goes in REPLIES in games.js. Give it a tag for what it answers; two lines that could both be right must share a tag.
+- After day 30: runVisit in games.js, one episode a day (key g2-visit holds the date it was done).
+- The offline conversation checks numbers with numFits in app.js. In boss talks any single price passes, because the English is hidden.
+
 ## Handoff — v0.9.0 (Dec 27)
 See "Review run 13" in the review log. Branch claude/project-thread-o9rgt5, PR to main. It contains PR 10 (v0.7.1) and PR 11 (v0.8.0); none is merged: momo has not answered the merge cards. The next run starts from this branch if it is still open. Test: `node tools/test-offline.js` 235 passed, 0 failed (web fonts stubbed).
 - Build stamp 20261227-v0.9.0 = claude.ai build 1798368687-7a8c. PR 12 to main.
@@ -401,6 +408,27 @@ Still open:
 - [ ] After day 30 there is review and free play but no new content
 - [ ] Unused legacy colour code in art.js
 Ratings after fixes: UX 9/10 · Learning 9/10 · Interface 9/10. Offline suite: 235 passed, 0 failed (web fonts stubbed).
+
+### Review run 14 — Dec 28, 10:35 UTC (scheduled; full run, v0.10.0)
+Lock check: free. PRs 10, 11 and 12 are open and unanswered, so v0.10.0 is built on them and not merged either.
+Judges' fix list: fetch_project_timeline is not available here, so the bangla-app-judges channel was NOT read. The coordinator saw no list newer than Dec 25, which is in v0.7.1.
+Tested in headless Chrome with a learner who often answers wrong: days 1, 5 and 11 end to end, days 18, 24 and 28 into the review; light and dark, 360 and 420 wide. All 30 lessons read as text, and every conversation turn checked with its right answer and with other turns' answers. After the fixes: day 1 end to end, day 18 into the review, first turns of days 4 to 6, the new screens. No page errors. Speech was stubbed; live Didi, a real mic and sound were not checked.
+Ratings before fixes: UX 9/10 (clear every day; muddled feedback after a wrong reply) · Learning 8/10 (some wrong replies passed as right; every game was translation, none asked what to answer) · Interface 9/10 (consistent in both themes).
+Issues found and fixed:
+- [x] BUG (learning): any price passed for any bill, and one number passed for "count to seven"; the task did not say which number to say
+- [x] BUG (learning): "all on your own" after wrong picks; a wrong pick could complete a later turn
+- [x] BUG (learning): "Tuhin understood: I'll listen; if; Fine; then, in that case; sweet"; "Now count" for a sentence about the family; "ashben?" explained as "I studied all day! ..."; shat (7) read as 60
+- [x] BUG (learning): the "five o'clock" picture showed two o'clock
+- [x] LEARNING: new game "Quick replies": hear a line, pick the answer
+- [x] LEARNING: after day 30 there was nothing new to do but review: a customer now comes back each day, without choices
+- [x] UX: days 4 to 7, the third reply choice sat below the fold on the first turn
+- [x] Small: Khala drawn flying a kite when she says "a daughter"
+Still open:
+- [ ] Real test in claude.ai: live Didi replies and a real mic (needs a person)
+- [ ] After day 30 the customers repeat; there are no new words or lessons
+- [ ] Telling the time is taught with one hour only (five o'clock)
+- [ ] Unused legacy colour code in art.js
+Ratings after fixes: UX 9/10 · Learning 9/10 · Interface 9/10. Offline suite: 249 passed, 0 failed (web fonts stubbed).
 
 ## GitHub version control (set up Dec 16, 22:10 UTC)
 Repo: https://github.com/owaissambas-dev/cha-dokan-bangla (private; saved to the project, so new threads get it). It is now the source of truth for the code; this folder stays as a mirror that each run also writes, so nothing breaks if GitHub is unreachable.

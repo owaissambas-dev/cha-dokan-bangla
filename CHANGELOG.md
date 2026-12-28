@@ -8,6 +8,20 @@ Each version is a git tag (`v0.x.y`). Newest first.
   The offline suite now accepts `CHROMIUM_EXECUTABLE_PATH` to run on a selected system Chromium when the managed browser is unavailable.
   Set `OFFLINE_FONTS=1` to use CSS fallbacks and skip web typography coverage.
 
+## v0.10.0 — 2026-12-28 (review run 14)
+
+Ratings before: UX 9/10, learning 8/10, interface 9/10. After: UX 9/10, learning 9/10, interface 9/10.
+
+- New game "Quick replies": someone says a line, you pick what you would answer. By ear first; the words show on a tap or after the answer. 25 exchanges, all with recorded clips, in practice, review and Free play.
+- After day 30 one customer comes back each day, all 30 in turn, with the choices hidden. It counts as a day played.
+- Serving the customer: a wrong price or an incomplete count no longer passes ("trish Taka" for a 50 Taka bill), and the task names the number: "Tell her it is fifty Taka", "Count to 7".
+- "On your own" is only said when it is true: a wrong pick, or opening the choices, counts as help. A wrong pick no longer fills in a later turn.
+- "Tuhin understood: ..." gives the meaning of the whole line, not a list of its words. Tasks with several sentences say "Say", not "Ask". No "there is no price to ask about" after a price question that does get an answer.
+- "shat" (7) is no longer read as 60.
+- The picture for "It's five o'clock" shows five o'clock (it showed two). Mother, father and child pictures in the story no longer swap in the speaker.
+- Days 4 to 7: all three reply choices are in view on the first turn, also on narrow phones.
+- Tests: new `v10` group.
+
 ## v0.9.0 — 2026-12-27 (review run 13)
 
 Ratings before: UX 9/10, learning 8/10, interface 9/10. After: UX 9/10, learning 9/10, interface 9/10.
