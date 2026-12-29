@@ -18,7 +18,7 @@
  */
 (() => {
   const W = window;
-  const MALE = new Set(['rahim', 'shafiq', 'tuhin', 'babul', 'dadu', 'tourist']);
+  const MALE = new Set(['rahim', 'shafiq', 'tuhin', 'babul', 'dadu']);
 
   function cleanSpeech(t) { // keep identical to app.js cleanSpeech
     return String(t || '')

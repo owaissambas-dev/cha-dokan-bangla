@@ -157,7 +157,7 @@ async function toServe(p) {
     const c = await p.$('.g-foot:not([hidden]) .g-cont');
     if (c) await c.click(); await p.waitForTimeout(350);
   }
-  await p.waitForSelector('.g-sq .g-opt');
+  await p.waitForSelector('.g-sq .g-styped'); // from day 8 the choices stay hidden until asked for
 }
 const typeServe = async (p, t) => { await p.fill('.g-styped .g-in', t); await p.click('.g-scheck'); await p.waitForTimeout(900); };
 
@@ -504,11 +504,13 @@ async function v06(b) {
   // the Didi tab before and after the first lesson; the day chip uses the Today screen's step names
   p = await page(b, 1, { state: { lesson: false } });
   const mode = () => p.$eval('[data-m][aria-pressed="true"]', x => x.dataset.m);
-  ok(await mode() === 'stall', 'Didi tab opens on Today\'s customer before the first lesson is done');
+  ok(/Do today's lesson first, then come back to practise with Didi\./.test(await p.innerText('#view-didi')) && !(await p.$('#view-didi .a-modes, #view-didi textarea')), 'Didi tab: only the lesson card before the first lesson is done');
+  await p.click('#view-didi .a-didilock button');
+  ok(await p.isVisible('#view-game .g-big'), 'the lesson card leads to the daily game');
   await p.click('#tab-game');
   await p.evaluate(() => { const st = Games.dayState(EPISODES[0]); st.lesson = true; Games.saveDay(EPISODES[0], st); });
   await p.click('#tab-didi');
-  ok(await mode() === 'free', 'Didi tab moves on to Free chat after it');
+  ok(await mode() === 'free', 'Didi tab opens on Free chat after it');
   ok(!/Shadowing|Copy Didi prompt|Live chat needs/.test(await p.innerText('#view-didi')) && /Repeat after Didi/.test(await p.innerText('.a-modes')), 'Didi tab: plain names, no prompt button');
   const chip = [];
   for (const st of [{}, { lesson: true }, { lesson: true, practice: true }, { lesson: true, practice: true, story: true, served: true }]) chip.push(await p.evaluate(st => { Games.saveDay(EPISODES[0], st); document.dispatchEvent(new CustomEvent('app:progress')); return document.querySelector('#a-daychip').textContent.replace(/^Day 1 · /, ''); }, st));
@@ -568,6 +570,287 @@ async function v07(b) {
   ok(w.en.join('|') === 'How are you? (polite)|How are you? (to a friend)|you (to a friend)' && !w.m.length, 'questions say which "you" they mean ' + JSON.stringify(w));
   ok(await p.isVisible('[data-free="recall"]'), 'free play has From memory');
   ok(!p.errs.length, 'v07 console errors ' + p.errs.join(' | '));
+  await p.context().close();
+}
+
+/* v0.7.1: the fix list from the review of build 1798195706-b14b */
+async function v071(b) {
+  // Claude dictation: a new session waits for the old stop; a cancelled or replaced one never starts
+  let p = await page(b, 1);
+  await p.context().addInitScript(() => {
+    const L = {}; window.__d = { L, on: 0, max: 0, starts: 0, inTap: null, fail: null, hang: false };
+    const d = { onPartial: f => { L.p = f; }, onFinal: f => { L.f = f; }, onState: f => { L.s = f; },
+      start: () => { __d.starts++; if (__d.fail) return Promise.reject({ code: __d.fail }); __d.on++; __d.max = Math.max(__d.max, __d.on); L.s({ state: 'starting' }); L.s({ state: 'listening' }); return Promise.resolve(); },
+      stop: () => __d.hang ? new Promise(() => {}) : new Promise(r => setTimeout(() => { __d.on = Math.max(0, __d.on - 1); L.s({ state: 'idle', reason: 'stopped' }); r(); }, 40)) };
+    window.claude = { use: async n => n === 'dictation' ? d : null };
+  });
+  await p.reload(); await p.waitForFunction(() => window.App && App.offline && App.canListen);
+  const r = await p.evaluate(async () => {
+    const log = [], h = n => ({ onFinal: t => log.push(n + ':' + t), onEnd: w => log.push(n + ' end ' + w) }), nap = ms => new Promise(r => setTimeout(r, ms));
+    App.listen(h('a')); const inTap = __d.starts; await nap(10);
+    App.listen(h('b')); App.listen(h('c')); const waits = __d.starts; await nap(80);
+    const s = { inTap, waits, starts: __d.starts, max: __d.max }; __d.L.f({ text: 'cha' });
+    App.stopAll(); const e = App.listen(h('e')); e.stop(); await nap(80); s.after = __d.starts; s.on = __d.on;
+    __d.fail = 'busy'; App.listen(h('f')); await nap(10); __d.fail = null;
+    App.listen(h('g')); await nap(10); __d.hang = true; App.stopAll(); App.listen(h('i')); await nap(3200); s.hung = __d.starts;
+    return Object.assign(s, { log: log.join('|') });
+  });
+  ok(r.inTap === 1 && r.waits === 1 && r.starts === 2 && r.max === 1 && r.after === 2 && r.on === 0, 'dictation: starts in the tap, waits for the last stop, skipped sessions never start ' + JSON.stringify(r));
+  ok(r.log === 'a end cancelled|b end cancelled|c:cha|c end cancelled|e end stopped|f end busy|g end cancelled' && r.hung === 5, 'dictation: each caller ends once; a stop that never answers does not lock the mic ' + JSON.stringify(r));
+  ok(!p.errs.length, 'v071 dictation console errors ' + p.errs.join(' | '));
+  // words and numbers
+  const c = await p.evaluate(() => {
+    const before = (d, t) => { const cs = LESSONS.find(l => l.day === d).cards, i = cs.findIndex(x => x.type === 'dialogue'); return cs[i - 1].title === t ? cs[i - 1].text : ''; };
+    return { d9: before(9, 'Market numbers'), d23: before(23, 'Hundreds') };
+  });
+  ok(/dosh \(10\), ponero \(15\), bish \(20\), põchish \(25\)/.test(c.d9) && /barosho \(1,200\).*egarosho \(1,100\)/.test(c.d23), 'number tips sit right before the day 9 and day 23 dialogues');
+  const src = ['app.js', 'games.js', 'learn.js'].map(f => require('fs').readFileSync(require('path').join(__dirname, '..', f), 'utf8')).join('');
+  ok(!/activeMic again|gæn|'æ|Claude access\)|REVIEWED_BUILD/.test(src), 'old wording and spellings are gone');
+  await p.evaluate(() => App.openSettings());
+  const ver = require('fs').readFileSync(require('path').join(__dirname, '..', 'VERSION'), 'utf8').trim(), set = await p.innerText('#s-version');
+  ok(new RegExp('Build \\d{8}-v' + ver.replace(/\./g, '\\.') + '\\.').test(set), 'Settings: the build stamp matches the version (' + set.replace(/\n/g, ' ') + ')');
+  ok(!p.errs.length, 'v071 console errors ' + p.errs.join(' | '));
+  await p.context().close();
+  // progress that arrives while the locked Didi tab is showing opens it
+  p = await page(b, 1, { state: { lesson: false } });
+  await p.evaluate(() => { Games.saveDay(EPISODES[0], Object.assign(Games.dayState(EPISODES[0]), { lesson: true })); document.dispatchEvent(new CustomEvent('app:progress')); });
+  ok(await p.isVisible('#view-didi .a-modes') && await p.isVisible('.a-input textarea'), 'Didi tab opens by itself when progress arrives');
+  ok(!p.errs.length, 'v071 Didi tab console errors ' + p.errs.join(' | '));
+  await p.context().close();
+}
+
+/* v0.8.0: longer bosses, your own story lines from memory, choices and English only when asked for */
+async function v08(b) {
+  let p;
+  const talk = {
+    7: ['assalamu alaikum. amar nam Sam. ami America theke eshechhi', 'ami chakri kori. amar aek bhai achhe. amar cha khub bhalo lage', 'hã, ekTu ekTu', 'amar bhat bhalo lage', 'abar dekha hobe'],
+    21: ['chinta korben na. shoja jan, tarpor Dane', 'ekTu dure. rikshay jan. mama, jadughore jaben?', 'bish Taka', 'pãchTa baje', 'bhalo thakben'],
+    30: ['shubho noboborsho! hã, alhamdulillah. gotokal amra dokan shajalam', 'onek kichhu! ekhon ami Banglay kotha bolte pari', 'amar mishTi pochhondo', 'amar ma ar baba achhe', 'kal ami bajare jabo', 'Allah hafez']
+  };
+  for (const d of [7, 21, 30]) {
+    p = await page(b, d, { hash: '#game', state: { lesson: true, practice: true }, dark: d === 21 });
+    // story: the learner's own line is asked for first, then shown
+    await p.click('#view-game .g-big');
+    let asked = 0, early = 0;
+    for (let i = 0; i < 40 && !(await p.$('.g-serve')); i++) {
+      if (/from memory/.test(await p.innerText('.g-foot').catch(() => ''))) { asked++; if (await p.isVisible('.g-storyl')) early++; }
+      const c = await p.$('.g-foot:not([hidden]) .g-cont'); if (c) await c.click(); await p.waitForTimeout(330);
+    }
+    ok(asked === 2 && !early, `day${d} story: your lines are recalled before they are shown (${asked}, ${early})`);
+    await p.waitForSelector('.g-sq .g-styped');
+    ok(!(await p.isVisible('.g-sq .g-opts')) && await p.isVisible('.g-choices') && !(await p.isVisible('.g-slog .g-en')), `day${d} boss: no choices and no English until asked for`);
+    const turns = await p.evaluate(d => App.offline.session({ mode: 'serve', episode: EPISODES[d - 1], up: d }).steps.filter(s => s.you).length, d);
+    ok(turns === talk[d].length, `day${d} boss: ${turns} turns`);
+    for (const x of talk[d]) { await typeServe(p, x); await p.waitForTimeout(350); }
+    await p.waitForSelector('.g-foot.ok .g-cont', { timeout: 5000 }).catch(() => {});
+    const foot = await p.innerText('.g-foot').catch(() => '');
+    ok(/Mission complete/.test(foot) && new RegExp(`You did ${turns} turns: all on your own`).test(foot), `day${d} boss: own answers finish it (${foot.replace(/\n/g, ' ')} / ${(await p.innerText('.g-sq').catch(() => '')).slice(0, 160).replace(/\n/g, ' ')})`);
+    const mute = await p.evaluate(async d => { await Voice.ready; return EPISODES[d - 1].more.filter(l => !Voice.has(l.bn)).map(l => l.ro); }, d);
+    ok(!mute.length, `day${d} boss: every new line has a recorded clip ` + mute.join(', '));
+    ok(!p.errs.length, `v08 day${d} console errors ` + p.errs.join(' | '));
+    await p.context().close();
+  }
+  // wrong and negated answers still don't pass; the asker is named; choices and English open on a tap
+  p = await page(b, 7, { hash: '#game', state: { lesson: true, practice: true } });
+  const r = await p.evaluate(() => {
+    const s = App.offline.session({ mode: 'serve', episode: EPISODES[6], up: 7, noHints: true }); s.start();
+    s.reply('assalamu alaikum. amar nam Momo. ami Amerika theke eshechhi'); s.reply('ami chakri kori. amar aek bhai achhe. amar cha khub bhalo lage');
+    const a = s.reply('dhonnobad'); const n = s.reply('ami Bangla boli na');
+    const q = App.offline.session({ mode: 'serve', episode: EPISODES[11], up: 12 }); q.start(); q.reply('ji, ei je'); q.reply('dhonnobad'); const m = q.reply('50 Taka');
+    const c = App.offline.session({ mode: 'serve', episode: EPISODES[20], up: 21 }).start().lines[0].ro;
+    return { a: a.st, tip: a.tip, n: n.st, m: m.st, nudge: m.nudge, c, she: App.offline.mission(EPISODES[20]) };
+  });
+  ok(r.a === 'other' && /^Rina understood/.test(r.tip) && r.n !== 'ok', 'boss: another phrase or a negated one does not pass; Rina is named ' + JSON.stringify(r));
+  ok(r.m === 'ok' && /ponchash Taka/.test(r.nudge), 'digits are understood and the number word is given (' + r.nudge + ')');
+  ok(/^maf korben, ami hariye/.test(r.c), 'a pause in a line becomes a comma (' + r.c + ')');
+  await toServe(p);
+  await p.click('.g-choices'); ok(await p.isVisible('.g-sq .g-opts .g-opt') && !(await p.isVisible('.g-choices')), 'Show choices opens them');
+  await p.click('.g-showen'); ok(/Everyone's here/.test(await p.innerText('.g-slog')), 'Show English opens the line');
+  // a picture is never offered next to a word whose picture says much the same
+  const pics = await p.evaluate(async () => {
+    App.introduce(EPISODES[0].items.map(i => i.id)); const it = EPISODES[0].items[3], bad = [];
+    for (let i = 0; i < 25; i++) { const el = document.createElement('div'); document.body.appendChild(el); Games.play.scene_pick(el, [it]); await new Promise(r => setTimeout(r, 30)); const o = [...el.querySelectorAll('.g-opt')].map(x => x.innerText); if (/picture/.test(el.innerText) && (o.length !== 4 || o.some(x => /kemon achhen|alhamdulillah/.test(x)))) bad.push(o.join(',')); if (!o.length) bad.push('empty'); el.remove(); }
+    return bad;
+  });
+  ok(!pics.length, 'picture question: no look-alike options ' + pics.slice(0, 2).join(' | '));
+  ok(!p.errs.length, 'v08 console errors ' + p.errs.join(' | '));
+  await p.context().close();
+  // day 30 has no "Tomorrow"; names start sentences with a capital
+  p = await page(b, 30, { hash: '#game', state: { lesson: true, practice: true, story: true, served: true } });
+  await p.click('#view-game .g-big');
+  for (let i = 0; i < 20 && !/Stall closed/.test(await p.innerText('.g-panel')); i++) { const c = await p.$('.g-foot:not([hidden]) .g-cont'); if (c) await c.click(); await p.waitForTimeout(330); }
+  const end = await p.innerText('.g-panel');
+  ok(/Stall closed/.test(end) && !/omorrow/.test(end) && /finished all 30 days/.test(end), 'day 30 close: no tomorrow');
+  await p.context().close();
+  p = await page(b, 21, { hash: '#game' });
+  ok(!/(^|\n)the tourist/.test(await p.innerText('#view-game')), 'the tourist: capital at the start of a line');
+  ok(await p.evaluate(() => !Voice.isMale('tourist') && Voice.isMale('babul')), 'the tourist (a woman) no longer speaks with the male voice');
+  await p.context().close();
+}
+
+/* v0.9.0: numbers one at a time, number pictures that match, he / she, a clear home after day 30 */
+async function v09(b) {
+  let p = await page(b, 10, { hash: '#game', state: { lesson: true } });
+  const r = await p.evaluate(async () => {
+    await Voice.ready;
+    const G = Games._t, item = id => EPISODES.flatMap(e => e.items).find(i => i.id === id), nap = ms => new Promise(r => setTimeout(r, ms));
+    App.introduce(EPISODES.slice(0, 10).flatMap(e => e.items.map(i => i.id)));
+    const kinds = qs => qs.filter(q => q.type === 'number').length, P = ['listen_pick', 'meaning_pick', 'scene_pick', 'complete', 'build', 'say', 'match', 'number'];
+    const out = { nums: ['d10_1', 'd9_5', 'd10_7', 'd2_3'].map(id => G.numsOf(G.clean(item(id))).map(x => x.n).join()), met: G.metNumbers().map(x => x.n).join(),
+      plan: kinds(G.plan(EPISODES[9].items, P, 10)), len: G.plan(EPISODES[9].items, P, 10).length, one: G.plan([item('d10_1')], P, 1).map(q => q.type).join(), bad: [], seen: {}, mute: [] };
+    G.metNumbers().forEach(x => [x.bn, x.bn + ' টাকা'].forEach(t => { if (!Voice.has(t)) out.mute.push(t); }));
+    LESSONS[12].cards.filter(c => /he, too/.test(c.title || '')).forEach(c => c.rows.forEach(w => [w.a, w.b].forEach(x => { out.rows = (out.rows || 0) + 1; if (!Voice.has(x.bn)) out.mute.push(x.bn); })));
+    for (let i = 0; i < 42; i++) {
+      const id = ['d10_1', 'd10_2', 'd9_5'][i % 3], el = document.createElement('div'); document.body.appendChild(el);
+      __said.length = 0; const done = Games.play.number(el, [item(id)], { max: 1 }); await nap(5);
+      const ear = !el.querySelector('.g-bignum'); out[ear ? 'ear' : 'eye'] = 1;
+      const o = [...el.querySelectorAll('.g-opt')], tx = o.map(x => x.querySelector('.g-dig, .g-ob').textContent), own = G.numsOf(G.clean(item(id)));
+      const t = ear ? own.find(x => __said[0].bn.split(' ')[0] === x.bn) : own.find(x => String(x.n) === el.querySelector('.g-bignum').textContent);
+      const k = t ? tx.indexOf(ear ? String(t.n) : t.ro) : -1;
+      if (o.length !== 4 || new Set(tx).size !== 4 || k < 0) { out.bad.push(id + ':' + tx.join()); el.remove(); continue; }
+      out.seen[t.n] = 1; o[k].click(); await nap(5); const f = document.querySelector('.g-foot .g-cont'); await nap(320); if (f) f.click(); await done; el.remove();
+    }
+    return out;
+  });
+  ok(r.nums.join('|') === '6,7,8|20||' && r.met === '1,2,3,4,5,6,7,8,9,10,20', 'numbers: found only in number words ' + JSON.stringify([r.nums, r.met]));
+  ok(r.plan === 4 && r.len >= 8 && r.len <= 10 && r.one === 'number', 'numbers: day 10 practice asks each string both ways ' + JSON.stringify([r.plan, r.len, r.one]));
+  ok(!r.bad.length && r.ear && r.eye && [6, 7, 8, 9, 10, 20].every(n => r.seen[n]), 'numbers: four different choices with the right one, every number gets asked ' + JSON.stringify([r.bad, r.seen]));
+  ok(r.rows === 6 && !r.mute.length, 'numbers and he / she lines have recorded clips ' + r.mute.join(', '));
+  ok(!p.errs.length, 'v09 numbers console errors ' + p.errs.join(' | '));
+  // a full round in free play; a right answer in review moves the word on
+  await p.reload(); await p.waitForFunction(() => window.App && App.offline); await p.evaluate(() => { App.say = () => Promise.resolve(); });
+  await p.click('[data-free="number"]');
+  let n = 0;
+  for (let i = 0; i < 60 && !/of 8 right/.test(await p.innerText('.g-panel')); i++) { const o = await p.$('.g-opt:not([disabled])'), c = await p.$('.g-foot:not([hidden]) .g-cont'); if (c) await c.click(); else if (o) { n++; await o.click(); } await p.waitForTimeout(120); }
+  ok(n === 8, 'numbers: free play asks 8 questions (' + n + ')');
+  // number pictures show the numbers the word says
+  const pic = await p.evaluate(() => { const t = id => { const it = EPISODES.flatMap(e => e.items).find(i => i.id === id); return [...Art.scene(Art.sceneFor(it)).matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map(m => m[1]).join(); }; return ['d3_1', 'd3_2', 'd10_1', 'd10_2', 'd13_4'].map(t).join('|'); });
+  ok(pic === '1,2,3|4,5|6,7,8|9,10|80', 'number pictures match their words (' + pic + ')');
+  ok(!p.errs.length, 'v09 free play console errors ' + p.errs.join(' | '));
+  await p.context().close();
+  // day 1-2 learner: the number game says when it opens
+  p = await page(b, 2, { hash: '#game' });
+  await p.evaluate(() => App.introduce(EPISODES[0].items.map(i => i.id))); await p.reload(); await p.waitForFunction(() => window.App && App.offline);
+  await p.click('[data-free="number"]'); await p.waitForSelector('.g-done');
+  ok(/Numbers start on day 3/.test(await p.innerText('.g-panel')), 'numbers: before day 3 it says when they start');
+  await p.context().close();
+  // after day 30: the review comes first with its size, and no lesson is called "Today"
+  p = await page(b, 31, { hash: '#game' });
+  await p.evaluate(() => { App.introduce(EPISODES.slice(0, 5).flatMap(e => e.items.map(i => i.id))); const k = 'chadokan.progress.v1', P = JSON.parse(localStorage[k]); Object.values(P.items).slice(0, 14).forEach(x => { x.due -= 3; }); localStorage[k] = JSON.stringify(P); });
+  await p.reload(); await p.waitForFunction(() => window.App && App.offline);
+  const home = await p.evaluate(() => ({ t: document.querySelector('.g-closed').innerText, first: document.querySelector('.g-closed .a-btn').innerText }));
+  ok(/14 words are waiting/.test(home.t) && home.first === 'Today’s review', 'after day 30: the review is the first button ' + JSON.stringify(home));
+  await p.evaluate(() => App.go('learn')); await p.waitForSelector('#view-learn .lm-lcard');
+  const learn = await p.innerText('#view-learn'); ok(/All 30 lessons done/.test(learn) && !/Today: Day/.test(learn), 'after day 30: Lessons shows no "Today"');
+  ok(!p.errs.length, 'v09 after day 30 console errors ' + p.errs.join(' | '));
+  await p.context().close();
+}
+
+/* v0.10.0: quick replies, a friend back each day after day 30, numbers that must be right, honest "on your own" */
+async function v10(b) {
+  let p = await page(b, 12, { hash: '#game', state: { lesson: true } });
+  const r = await p.evaluate(async () => {
+    await Voice.ready;
+    const G = Games._t, nap = ms => new Promise(r => setTimeout(r, ms)), items = EPISODES.flatMap(e => e.items);
+    const out = { mute: [], late: [], clash: [], bad: [] };
+    G.REPLIES.forEach(r => { [r.q, r.a].forEach(x => { if (!Voice.has(x.bn)) out.mute.push(x.ro); }); if (!items.some(i => i.id === r.id) || EPISODES.findIndex(e => e.items.some(i => i.id === r.id)) + 1 > r.day) out.late.push(r.id); });
+    App.introduce(EPISODES[0].items.map(i => i.id)); out.day1 = G.fits('reply', G.clean(items.find(i => i.id === 'd1_4')));
+    App.introduce(EPISODES.slice(0, 2).flatMap(e => e.items.map(i => i.id))); out.day2 = G.metReplies().filter(G.replyWrong).length;
+    App.introduce(items.map(i => i.id));
+    G.REPLIES.forEach(r => { for (let k = 0; k < 12; k++) { const w = G.replyWrong(r); if (!w || w.length !== 3 || w.some(x => x.tags.some(t => r.tags.includes(t)))) out.clash.push(r.id); } });
+    for (const r of G.REPLIES.slice(0, 8)) {
+      const el = document.createElement('div'); document.body.appendChild(el); __said.length = 0;
+      const done = Games.play.reply(el, [items.find(i => i.id === r.id)], { max: 1 }); await nap(5);
+      const o = [...el.querySelectorAll('.g-opt')], hid = el.querySelector('.g-rwords').hidden, k = o.findIndex(x => x.querySelector('.g-ob').textContent === r.a.ro);
+      if (o.length !== 4 || k < 0 || !hid || __said[0].bn !== r.q.bn) { out.bad.push(r.id); el.remove(); continue; }
+      o[k].click(); await nap(5); if (el.querySelector('.g-rwords').hidden) out.bad.push(r.id + ' words'); await nap(320); document.querySelector('.g-foot .g-cont').click(); const res = await done; if (!res[0].ok) out.bad.push(r.id + ' marked wrong'); el.remove();
+    }
+    return out;
+  });
+  ok(!r.mute.length && !r.late.length, 'quick replies: every line has a clip and is taught by its day ' + JSON.stringify([r.mute, r.late]));
+  ok(!r.day1 && r.day2 >= 3 && !r.clash.length && !r.bad.length, 'quick replies: one right answer of four, words hidden until answered ' + JSON.stringify(r));
+  // numbers have to be the right ones; feedback names a whole line once
+  const n = await p.evaluate(() => {
+    const go = (d, pre, t) => { const s = App.offline.session({ mode: 'serve', episode: EPISODES[d - 1], up: d }); s.start(); pre.forEach(x => s.reply(x)); const task = s.task(), r = s.reply(t); return { st: r.st, tip: r.tip, task, heard: r.heard.join('; ') }; };
+    const B = ['ji, ei je', 'dhonnobad'], C = ['shobai biskuT khabe? koyTa?'];
+    return { low: go(12, B, 'trish Taka'), digits: go(12, B, '30 Taka'), right: go(12, B, '50 Taka'), bare: go(12, B, 'ponchash'), one: go(10, C, 'shat'), all: go(10, C, 'aek dui tin char pach chhoy shat'), line: go(24, [], 'ami shunbo. jodi bhalo gao, tahole mishTi pabe!'), price: go(23, [], 'amar ilish machh lagbe. dam koto?') };
+  });
+  ok(n.low.st === 'other' && n.digits.st === 'other' && n.right.st === 'ok' && n.bare.st === 'ok' && n.low.task === 'Tell her it is fifty Taka', 'a wrong price does not pass, and the task names the price ' + JSON.stringify([n.low, n.digits.st, n.right.st, n.bare.st]));
+  ok(n.one.st === 'other' && n.all.st === 'ok' && n.all.task === 'Count to 7', 'one number is not counting to seven ' + JSON.stringify([n.one.st, n.all]));
+  ok(n.line.heard === "I'll listen. If you sing well, you'll get a sweet" && /^Say /.test(n.line.task) && !/no price/.test(n.price.tip), 'a whole line is understood as one meaning ' + JSON.stringify([n.line, n.price.tip]));
+  ok(!p.errs.length, 'v10 replies console errors ' + p.errs.join(' | '));
+  await p.context().close();
+  // a wrong pick, then the right one: not "all on your own"
+  p = await page(b, 1, { hash: '#game', state: { lesson: true, practice: true } });
+  await toServe(p);
+  await p.evaluate(() => { const o = [...document.querySelectorAll('.g-sq .g-opt')]; o.find(x => x._line.ro !== 'walaikum assalam.').click(); });
+  await p.waitForTimeout(100);
+  for (const x of ['walaikum assalam', 'bhalo achhi. apni?', 'abar dekha hobe']) { await typeServe(p, x); await p.waitForTimeout(500); }
+  ok(/2 on your own, 1 with help/.test(await p.innerText('.g-foot')), 'a wrong pick counts as help (' + (await p.innerText('.g-foot')).replace(/\n/g, ' ') + ')');
+  await p.context().close();
+  // days 4 to 7: the last choice is in view on the first turn, on a narrow phone too
+  p = await page(b, 4, { hash: '#game', state: { lesson: true, practice: true }, dark: true });
+  await p.setViewportSize({ width: 360, height: 800 }); await toServe(p); await p.waitForTimeout(1200);
+  ok(await p.evaluate(() => { const o = [...document.querySelectorAll('.g-sq .g-opt')]; return o.length === 3 && o[2].getBoundingClientRect().bottom <= innerHeight + 1; }), 'day 4: all three choices fit on the first turn');
+  await p.context().close();
+  // five o'clock shows five o'clock
+  p = await page(b, 31, { hash: '#game', dark: true });
+  ok(await p.evaluate(() => { const it = EPISODES[17].items.find(i => i.id === 'd18_6'), s = Art.scene(Art.sceneFor(it)); return Art.sceneFor(it) === 'clock_five' && /L8\.6,15\.0/.test(s) && !/ar-spin-o/.test(s); }), 'the "five o\'clock" picture shows five');
+  // after day 30 a customer comes back once a day
+  ok(/is at the stall/.test(await p.innerText('.g-visit')), 'after day 30: a friend is at the stall');
+  await p.click('.g-tovisit'); await p.waitForSelector('.g-sq .g-choices');
+  ok(!(await p.isVisible('.g-sq .g-opts')), 'the visit starts without choices');
+  for (let i = 0; i < 12 && !(await p.$('.g-foot.ok .g-cont')); i++) { const t = await p.evaluate(() => { const o = [...document.querySelectorAll('.g-sq .g-opt:not([disabled])')]; if (!o.length) return ''; const seen = App.offline.session({ mode: 'serve', episode: Games._t.visitEp(), up: 30 }).steps.filter(s => s.you).map(s => s.line.ro); const k = document.querySelectorAll('.g-slog .g-dl.me').length; return seen[k] || ''; }); if (t) await typeServe(p, t); await p.waitForTimeout(450); }
+  const vf = await p.innerText('.g-foot'); ok(/Someone else comes by tomorrow/.test(vf), 'the visit can be finished (' + vf.replace(/\n/g, ' ') + ')');
+  await p.click('.g-foot .g-cont'); await p.waitForSelector('.g-visit');
+  ok(/came by today/.test(await p.innerText('.g-visit')) && !(await p.$('.g-tovisit')) && await p.evaluate(() => App.progress().played.length === 1), 'the visit is once a day and counts as a day played');
+  ok(!p.errs.length, 'v10 visit console errors ' + p.errs.join(' | '));
+  await p.context().close();
+}
+
+/* v0.11.0: the talk goes on on ordinary days, wrong options from the same topic, every full hour on the clock */
+async function v11(b) {
+  let p = await page(b, 28, { hash: '#game', state: { lesson: true } });
+  const r = await p.evaluate(async () => {
+    await Voice.ready; const G = Games._t, items = EPISODES.flatMap(e => e.items), nap = ms => new Promise(r => setTimeout(r, ms));
+    const out = { mute: [], stuck: [], easy: [], any: [], thin: [], syn: [], bad: [], seen: {} };
+    EPISODES.forEach(e => {
+      const S = () => App.offline.session({ mode: 'serve', episode: e, up: e.day }), s = S(); s.start(); const ys = s.steps.filter(x => x.you);
+      if (!e.more || e.boss) return;
+      if (ys.length < 3) out.thin.push(e.day);
+      e.more.forEach(l => { if (!Voice.has(l.bn)) out.mute.push(l.ro); });
+      let last; ys.forEach(y => { last = s.reply(y.line.ro); if (last.st !== 'ok') out.stuck.push(e.day + ':' + y.line.ro); }); if (!last.done) out.stuck.push(e.day + ' not done');
+      const mine = e.more.filter(l => l.who === 'you'), at = (k, t) => { const z = S(); z.start(); for (let j = 0; j < k; j++) z.reply(ys[j].line.ro); return z.reply(t).st; };
+      mine.forEach((l, i) => { const k = ys.length - mine.length + i; ['khub moja', 'apnar nam ki?'].forEach(t => { if (at(k, t) === 'ok') out.easy.push(e.day + ':' + t); }); (l.any || []).forEach(a => { if (at(k, a) !== 'ok') out.any.push(e.day + ':' + a); }); });
+    });
+    const say15 = t => { const s = App.offline.session({ mode: 'serve', episode: EPISODES[14], up: 15 }); s.start(); s.reply('ki holo? notun jayga kothay?'); return s.reply(t).st; };
+    out.left = say15('bãye'); out.right = say15('Dane');
+    const z = App.offline.session({ mode: 'serve', episode: EPISODES[26], up: 27 }); z.start(); out.tip = z.reply('ami raji').tip; z.reply('keno?'); out.tip2 = z.reply('keno?').tip;
+    const t8 = App.offline.session({ mode: 'serve', episode: EPISODES[7], up: 8 }); t8.start(); t8.reply('kemon achho, Babul?'); out.tumi = t8.reply('dosh Taka').lines.map(x => x.ro).join('|');
+    out.gloss = App.offline.recognise('bãye', 15).map(x => x.meaning).join();
+    // wrong options: no synonyms, mostly the same topic
+    App.introduce(items.map(i => i.id)); let same = 0, all = 0; const syn = (x, y) => G.SYN.some(g => g.includes(G.normRo(x.ro)) && g.includes(G.normRo(y.ro)));
+    items.forEach(i => { const c = G.clean(i); if (!c) return; const ds = G.distractors(c, 3, 'bn'), t = G.topicOf(c); if (ds.length !== 3) out.syn.push('few ' + c.ro); ds.forEach(d => { if (syn(c, d)) out.syn.push(c.ro + '/' + d.ro); if (t >= 0) { all++; if (G.topicOf(d) === t) same++; } }); });
+    out.same = Math.round(100 * same / all);
+    // the clock: hours by ear and from the picture
+    G.HOURS.forEach(h => { if (!Voice.has(h[1])) out.mute.push(h[2]); });
+    out.kinds = G.plan(EPISODES[17].items, ['listen_pick', 'meaning_pick', 'scene_pick', 'complete', 'build', 'say', 'match', 'number'], 10).filter(q => q.type === 'number').length;
+    for (let i = 0; i < 24; i++) {
+      const el = document.createElement('div'); document.body.appendChild(el); __said.length = 0; const done = Games.play.number(el, [items.find(x => x.id === 'd18_6')], { max: 1 }); await nap(5);
+      const ear = !!el.querySelector('.g-bigsay'), o = [...el.querySelectorAll('.g-opt')], tx = o.map(x => x.querySelector('.g-dig, .g-ob').textContent);
+      const h = ear ? G.HOURS.find(x => x[1] === __said[0].bn) : G.HOURS.find(x => x[0] === +el.querySelector('.g-prompt').textContent.match(/\d+/)[0]); const k = tx.indexOf(ear ? h[0] + ':00' : h[2]);
+      if (new Set(tx).size !== 4 || k < 0 || (!ear && !el.querySelector('svg'))) { out.bad.push(tx.join()); el.remove(); continue; }
+      out.seen[ear ? 'ear' : 'eye'] = 1; o[k].click(); await nap(330); document.querySelector('.g-foot .g-cont').click(); if (!(await done)[0].ok) out.bad.push('marked wrong ' + h[2]); el.remove();
+    }
+    const hands = [1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12].map(h => Art.scene('clock_' + h)).concat(Art.scene('clock_five')); out.faces = new Set(hands.map(x => (x.match(/<path d="M0,0 L(?!0,-)[^"]*"/) || x.match(/<path d="M0,0 L[^"]*"/) || [''])[0])).size;
+    return out;
+  });
+  ok(!r.mute.length && !r.stuck.length && !r.thin.length, 'longer talks: at least 3 turns, all recorded, their own lines finish them ' + JSON.stringify([r.mute, r.stuck, r.thin]));
+  ok(!r.easy.length && !r.any.length && r.left !== 'ok' && r.gloss === 'left' && r.right === 'ok', 'longer talks: other phrases fail, own answers pass ' + JSON.stringify([r.easy, r.any, r.left, r.right, r.gloss]));
+  ok(/try keno\?$/.test(r.tip) && /understood: Why\? He asked/.test(r.tip2) && /tumi kemon achho\?/.test(r.tumi), 'one closing mark; Babul says tumi ' + JSON.stringify([r.tip, r.tip2, r.tumi]));
+  ok(!r.syn.length && r.same >= 75, `wrong options: no synonyms, ${r.same}% from the same topic ` + r.syn.slice(0, 5).join(' | '));
+  ok(!r.bad.length && r.seen.ear && r.seen.eye && r.kinds === 2 && r.faces === 12, 'clock: every hour, by ear and by sight ' + JSON.stringify([r.bad, r.seen, r.kinds, r.faces]));
+  ok(!p.errs.length, 'v11 console errors ' + p.errs.join(' | '));
   await p.context().close();
 }
 
@@ -676,7 +959,7 @@ async function polish(b) {
   const b = await chromium.launch(executablePath ? { executablePath } : undefined);
   try {
     // all groups by default; ONLY=sweep,v04 runs some of them, so they can run side by side
-    const groups = { sweep, v04, v05, v06, v07, polish, didiChat, serveLight: x => serveStep(x, false), serveDark: x => serveStep(x, true), misc, contrastLight: x => contrast(x, false), contrastDark: x => contrast(x, true) };
+    const groups = { sweep, v04, v05, v06, v07, v071, v08, v09, v10, v11, polish, didiChat, serveLight: x => serveStep(x, false), serveDark: x => serveStep(x, true), misc, contrastLight: x => contrast(x, false), contrastDark: x => contrast(x, true) };
     const only = process.env.ONLY ? process.env.ONLY.split(',') : Object.keys(groups);
     for (const k of only) { if (!groups[k]) throw new Error('unknown test group ' + k); await groups[k](b); }
   } catch (e) { fails++; console.log('ERROR', e.stack || e); }
