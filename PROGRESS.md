@@ -5,6 +5,7 @@ See "Review run 15" in the review log. Branch claude/project-thread-3rsc08, PR t
 - Build stamp 20261229-v0.11.0 = claude.ai build 1798541378-674a. PR 14 to main.
 - `more` in episodes.js now works on any day, not only boss days; `task` is the line above the reply box. Use the story's words and record the lines.
 - Wrong options: TOPICS (by picture) and SYN in games.js. Two lines that could both be right go in the same SYN group.
+- Audio in the shared project folder is not byte-identical to the repo (the folder adds data to sound files, which breaks the packs). Take audio from the repo only.
 - Telling the time: Q.clock and HOURS in games.js; it runs inside the Numbers game on item d18_6.
 
 ## Handoff — v0.10.0 (Dec 28)
