@@ -2,7 +2,7 @@
 
 ## Handoff — v0.11.0 (Dec 29)
 See "Review run 15" in the review log. Branch claude/project-thread-3rsc08, PR to main. It contains PRs 10 to 13 (v0.7.1 to v0.10.0); none is merged: momo has not answered the merge cards. The next run starts from this branch if it is still open. Test: `node tools/test-offline.js` 255 checks pass (web fonts stubbed).
-- Build stamp 20261229-v0.11.0 = claude.ai build BUILDID. PR PRNUM to main.
+- Build stamp 20261229-v0.11.0 = claude.ai build 1798541378-674a. PR 14 to main.
 - `more` in episodes.js now works on any day, not only boss days; `task` is the line above the reply box. Use the story's words and record the lines.
 - Wrong options: TOPICS (by picture) and SYN in games.js. Two lines that could both be right go in the same SYN group.
 - Telling the time: Q.clock and HOURS in games.js; it runs inside the Numbers game on item d18_6.
