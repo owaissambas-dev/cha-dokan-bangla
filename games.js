@@ -119,17 +119,28 @@ function sentenceOf(c) {
   return s;
 }
 
+/* what a word is about, from its picture: wrong options come from the same topic first ("near, far" next to "next to", not next to "everyone") */
+const TOPICS = ['tea black_tea no_sugar water rice fish hilsa egg fruit spicy sweet biscuits seven_biscuits hungry thirsty full delicious eat cook', 'morning noon evening night today tomorrow yesterday clock clock_five week',
+  'money price pay bargain buy bill count numbers numbers_1_3 numbers_4_5 numbers_6_8 numbers_9_10 age_80', 'family mother father brother sister child friend married age name who', 'home market shop rickshaw left_right stop near_far lost where here_there come go',
+  'hello hello_reply goodbye how_are_you fine thank_god thanks sorry take_care', 'yes no ok think maybe because confused dont_know what', 'tired happy sick headache doctor busy like love', 'work student learn read_write talk story phone phone_number see hear cant_hear slow again',
+  'festival boishakh fair decorate red_white song plan'].map(x => x.split(' '));
+const topicOf = c => { const k = sceneKey(c); return TOPICS.findIndex(t => t.includes(k)); };
+/* lines a learner could rightly give for each other: never offered as a wrong answer to one another */
+const SYN = [['Thik achhe', 'achchha', 'shob Thik?', 'shob Thik', 'ami raji', 'kono shomossha nei', 'oboshshoi', 'hã', 'ji'], ['abar dekha hobe', 'Allah hafez', 'khoda hafez', 'bhalo thakben', 'kal dekha hobe'],
+  ['tarpor', 'pore', 'tahole'], ['bhalo achhi. apni?', 'alhamdulillah, bhalo', 'bhalo achhi'], ['bachcha', 'meye', 'chhele'], ['khub shundor nam', 'khub moja!'], ['chinta korben na', 'bhoy peyo na', 'kono shomossha nei'], ['ei je', 'ji, ei je']].map(g => g.map(x => normRo(x)));
+const synonym = (a, b) => { const x = normRo(a.ro || ''), y = normRo(b.ro || ''); return SYN.some(g => g.includes(x) && g.includes(y)); };
 /* distractors: different meaning & text, similar category/level */
 function distractors(c, n, field, pool) {
   const key = enKey(c.en);
-  const cands = (pool || POOL()).filter(x => x.id !== c.id && !isBlanky(x) && enKey(x.en) !== key && x.bn !== c.bn && x[field]);
+  const cands = (pool || POOL()).filter(x => x.id !== c.id && !isBlanky(x) && enKey(x.en) !== key && x.bn !== c.bn && x[field] && !synonym(x, c));
   // words the learner has already met come first, so the right answer can't be found by ruling out strangers
   const same = knownFirst(shuffle(cands.filter(x => x.cat === c.cat && Math.abs((x.lv || 0) - (c.lv || 0)) <= 1)));
   const near = knownFirst(shuffle(cands.filter(x => Math.abs((x.lv || 0) - (c.lv || 0)) <= 1)));
   const rest = knownFirst(shuffle(cands));
   // options that look alike (same length, question with question) make the learner read them all: "alu" next to "ma" and "cha", not next to a whole sentence
   const txt = x => String(field === 'en' ? shortEn(x.en) : x.ro || ''), nw = x => tokens(txt(x)).length, isQ = x => /\?\s*$/.test(txt(x));
-  const shape = x => Math.min(3, Math.abs(nw(x) - nw(c))) + (isQ(x) !== isQ(c) ? 1 : 0);
+  const topic = topicOf(c);
+  const shape = x => Math.min(3, Math.abs(nw(x) - nw(c))) + (isQ(x) !== isQ(c) ? 1 : 0) - (topic >= 0 && topicOf(x) === topic ? 1.5 : 0);
   const alike = arr => arr.map((x, i) => [shape(x), i, x]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(t => t[2]);
   const kn = knownIds(); const met = kn.size ? alike(shuffle(cands.filter(x => kn.has(x.id)))) : [];
   const out = [], seen = new Set([field === 'en' ? key : c[field]]);
@@ -421,7 +432,7 @@ function charSvg(id, mood) {
    =================================================================== */
 const KIND = {
   listen_pick: 'Listen and pick', meaning_pick: 'Find the Bangla', complete: 'Complete the sentence', build: 'Build the sentence',
-  say: 'Say it aloud', match: 'Match the pairs', scene_pick: 'What fits the picture?', recall: 'From memory', reply: 'Quick replies', number: 'Numbers', letters: 'Script', akkhor: 'Akkhor'
+  say: 'Say it aloud', match: 'Match the pairs', scene_pick: 'What fits the picture?', recall: 'From memory', reply: 'Quick replies', number: 'Numbers', clock: 'Telling the time', letters: 'Script', akkhor: 'Akkhor'
 };
 let RT = null; // runtime: {stage, foot, onKey, stats}
 
@@ -769,8 +780,24 @@ function metNumbers() {
   POOL().filter(c => kn.has(c.id)).forEach(c => numsOf(c).forEach(x => { if (!m.has(x.n)) m.set(x.n, x); }));
   return [...m.values()].sort((a, b) => a.n - b.n);
 }
-let lastNum = 0;
+let lastNum = 0, lastHour = 0;
+/* telling the time: "pãchTa baje" alone teaches one hour, so its number question asks for any full hour. [hour, Bangla, romanized] */
+const HOURS = [[1, 'একটা বাজে', 'aekTa baje'], [2, 'দুইটা বাজে', 'duiTa baje'], [3, 'তিনটা বাজে', 'tinTa baje'], [4, 'চারটা বাজে', 'charTa baje'], [5, 'পাঁচটা বাজে', 'pãchTa baje'], [6, 'ছয়টা বাজে', 'chhoyTa baje'],
+  [7, 'সাতটা বাজে', 'shatTa baje'], [8, 'আটটা বাজে', 'aTTa baje'], [9, 'নয়টা বাজে', 'noyTa baje'], [10, 'দশটা বাজে', 'doshTa baje'], [11, 'এগারোটা বাজে', 'egaroTa baje'], [12, 'বারোটা বাজে', 'baroTa baje']];
+const isHour = c => !!c && c.id === 'd18_6';
+Q.clock = async (stage, c, dir) => {
+  const t = pick(HOURS.filter(h => h[0] !== lastHour)); lastHour = t[0];
+  const ear = dir ? dir === 'ear' : Math.random() < .5, clk = h => h[0] + ':00';
+  const opts = [t, ...shuffle(HOURS.filter(h => h !== t)).slice(0, 3)].sort((a, b) => a[0] - b[0]), ci = opts.indexOf(t);
+  stage.innerHTML = `<div class="g-q g-numq"><p class="g-kind">${KIND.clock}</p><h2 class="g-prompt">${ear ? 'What time do you hear?' : `It is ${t[0]} o’clock. How do you say it?`}</h2>
+    ${ear ? `<div class="g-listen"><button type="button" class="g-bigsay" aria-label="Play again">${SPK}</button><button type="button" class="g-slowsay" aria-label="Play slowly">${SNAIL}</button></div>` : `<div class="g-sceneq sm">${hasArt() ? Art.scene(t[0] === 5 ? 'clock_five' : 'clock_' + t[0]) : ''}</div>`}</div>`;
+  if (ear) { stage.querySelector('.g-bigsay').onclick = () => say(t[1]); stage.querySelector('.g-slowsay').onclick = () => say(t[1], { slow: true }); say(t[1]); }
+  const ok = await mc(stage.firstChild, '', opts, ci, h => ear ? `<span class="g-dig">${clk(h)}</span>` : romOpt({ bn: h[1], ro: h[2] }), true);
+  await feedback(ok, { bn: t[1], ro: t[2], en: `It's ${t[0]} o'clock` }, ok && ear ? 'You heard the time!' : '');
+  return [{ id: c.id, ok, hard: ok }];
+};
 Q.number = async (stage, c, dir) => {
+  if (isHour(c)) return Q.clock(stage, c, dir);
   const own = numsOf(c); if (!own.length) return Q.listen_pick(stage, c);
   const t = pick(own.filter(x => x.n !== lastNum).concat(own.length > 1 ? [] : own)); lastNum = t.n;
   const ear = dir ? dir === 'ear' : Math.random() < .6;
@@ -1013,7 +1040,7 @@ function fits(type, c) {
   if (!c || isBlanky(c)) return type === 'listen_pick' || type === 'meaning_pick' ? !isBlanky(c) : false;
   if (type === 'complete' || type === 'build') { const s = sentenceOf(c); return !!(s && s.rt); }
   if (type === 'scene_pick') return !sceneShowsWord(c) && ownPic(c);
-  if (type === 'number') return numsOf(c).length > 0;
+  if (type === 'number') return isHour(c) || numsOf(c).length > 0;
   if (type === 'reply') { const r = REPLIES.find(x => x.id === c.id); return !!r && !!replyWrong(r); }
   if (type === 'recall') return !!c.ro && tokens(c.ro).length <= 5 && (((progress().items || {})[c.id] || {}).okDays || []).length >= 1;
   return true;
@@ -1027,9 +1054,9 @@ function plan(items, types, maxQ) {
   // number words get number questions, not a string to match or put in order: at most a third of the round,
   // and in practice each string is asked both ways (by ear, from the digits) when there is room
   const cap = Math.max(1, Math.ceil((maxQ || 12) / 3));
-  const nums = types.includes('number') ? uniq.filter(c => numsOf(c).length).slice(0, cap) : [];
+  const nums = types.includes('number') ? uniq.filter(c => fits('number', c)).slice(0, cap) : [];
   const twice = !types.includes('recall') && nums.length * 2 <= cap;
-  const nq = nums.flatMap(c => (twice && numsOf(c).length > 1 ? ['ear', 'eye'] : [undefined]).map(dir => ({ type: 'number', items: [c], dir })));
+  const nq = nums.flatMap(c => (twice && (isHour(c) || numsOf(c).length > 1) ? ['ear', 'eye'] : [undefined]).map(dir => ({ type: 'number', items: [c], dir })));
   let rest = uniq.filter(c => !nums.includes(c));
   // matching is the easiest game: a short review keeps to real questions
   if (types.includes('match') && rest.length >= (types.includes('recall') ? 10 : 6)) {
@@ -1280,7 +1307,7 @@ const FREE = [
   ['say', 'Say it aloud', 'Hear it, then speak it', 'mouth'],
   ['recall', 'From memory', 'No choices: say or type it yourself', 'think'],
   ['reply', 'Quick replies', 'Hear a line, choose what you would answer', 'bubbles'],
-  ['number', 'Numbers', 'One number or price at a time, by ear and by sight', 'num'],
+  ['number', 'Numbers', 'Numbers, prices and the time, by ear and by sight', 'num'],
   ['match', 'Match the pairs', 'Pair Bangla with English', 'pairs'],
   ['scene_pick', 'Picture words', 'Watch the scene, pick the word', 'pic'],
   ['word', 'Word builder', 'Wordle-style: build the word from sounds', 'grid'],
@@ -2426,5 +2453,5 @@ Games.resetDays = () => {
 };
 Games.saveDay = saveDay;
 /* internals exposed for testing */
-Games._t = { STEPS, recallGrade, shortEn, ownPic, soundKey, pronTip, clean, graphemes, sentenceOf, sayScore, plan, Q, reviewItems, syllables, lessonFor, fuzzyOk, normRo, lineScene, weekHtml, sceneShowsWord, sceneKey, fits, dayState, saveDay, scriptedMission, nearWord, NEAR, PRAISE_K, cultureFact, distractors, timeMoved, numsOf, metNumbers, REPLIES, replyWrong, metReplies, visitEp };
+Games._t = { STEPS, recallGrade, shortEn, ownPic, soundKey, pronTip, clean, graphemes, sentenceOf, sayScore, plan, Q, reviewItems, syllables, lessonFor, fuzzyOk, normRo, lineScene, weekHtml, sceneShowsWord, sceneKey, fits, dayState, saveDay, scriptedMission, nearWord, NEAR, PRAISE_K, cultureFact, distractors, timeMoved, numsOf, metNumbers, HOURS, REPLIES, topicOf, SYN, replyWrong, metReplies, visitEp };
 })();

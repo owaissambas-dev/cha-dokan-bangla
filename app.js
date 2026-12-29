@@ -1165,7 +1165,7 @@ function seedDict() {
 }
 function taughtLines(up) {
   const out = [];
-  const add = (x, day) => { if (!x || !x.ro || !x.bn) return; String(x.ro).split(/\s+\/\s+/).forEach((r, i, a) => { const bs = String(x.bn).split(/\s*\/\s*/); out.push({ ro: r.trim(), bn: (a.length === bs.length ? bs[i] : bs[0]).trim(), en: x.en || '', day }); }); };
+  const add = (x, day) => { if (!x || !x.ro || !x.bn) return; String(x.ro).split(/\s+\/\s+/).forEach((r, i, a) => { const bs = String(x.bn).split(/\s*\/\s*/), es = String(x.en || '').split(/\s+\/\s+/); out.push({ ro: r.trim(), bn: (a.length === bs.length ? bs[i] : bs[0]).trim(), en: a.length > 1 && a.length === es.length ? es[i].trim() : x.en || '', day }); }); };
   (window.EPISODES || []).forEach(ep => { if (ep.day > up) return; (ep.items || []).forEach(it => { add(it, ep.day); add(it.ex, ep.day); }); });
   (window.LESSONS || []).forEach(ls => { if (ls.day > up) return; (ls.cards || []).forEach(c => {
     (c.lines || []).forEach(x => add(x, ls.day)); (c.examples || []).forEach(x => add(x, ls.day));
@@ -1340,6 +1340,7 @@ function moreSteps(ep) {
     if (l.who !== 'you') return custStep(l, l.who);
     const y = youStep(l);
     if (l.any) y.any = l.any.map(lz);
+    if (l.task) y.task = l.task;
     return y;
   });
 }
@@ -1580,7 +1581,7 @@ function session(o) {
         if (S.used.has(S.pos - 1)) continue;
         const q = s.ints.find(x => ANSWERS[x]);
         if (q && s.ints.every(x => ANSWERS[x] || x === 'yes') && S.ahead.has(ANSWERS[q])) continue; // they already told her
-        const line = q === 'ask_how' && S.asked.has('ask_how') && s.ints.length === 1 ? APNI : s.line;
+        const line = q === 'ask_how' && S.asked.has('ask_how') && s.ints.length === 1 && !/\btumi\b/.test(s.line.ro) ? APNI : s.line;
         out.push(Object.assign({ who: s.who || who }, line)); S.prompt.push(Object.assign({ who: s.who || who }, line)); S.lastLines = S.prompt.slice();
         continue;
       }
@@ -1691,7 +1692,9 @@ function session(o) {
       known.forEach(x => { if (ANSWERS[x.intent]) answer(x.intent, ans, tips); });
       const nx = pick ? new Set() : upcomingNeeds();
       const GENERIC = new Set(['yes', 'no', 'thanks', 'little', 'greet', 'greet_reply']);
-      known.forEach(x => { if (GENERIC.has(x.intent)) return; if (!used.has(x) && !ANSWERS[x.intent] && nx.has(x.intent)) { S.ahead.add(x.intent); used.add(x); } else if (!used.has(x) && ANSWERS[x.intent] && nx.has(x.intent)) S.ahead.add(x.intent); });
+      // a number said early only counts for a later turn that asks for that very number ("seven" is not the coming price of 20)
+      const soon = x => (x.intent !== 'count' && x.intent !== 'price') || steps.slice(S.pos + 1).filter(y => y.you).slice(0, 2).some(y => y.groups.some(g => g.ok.includes(x.intent)) && numFits(y, x, o.noHints));
+      known.forEach(x => { if (GENERIC.has(x.intent)) return; if (!used.has(x) && !ANSWERS[x.intent] && nx.has(x.intent) && soon(x)) { S.ahead.add(x.intent); used.add(x); } else if (!used.has(x) && ANSWERS[x.intent] && nx.has(x.intent)) S.ahead.add(x.intent); });
       S.lastIntent = known[known.length - 1].intent;
       const heard = heardEn(text, known);
       // "50 Taka" typed in digits is understood, but the number word is what has to be said
@@ -1715,8 +1718,8 @@ function session(o) {
       if (g.main === 'well' && ans.length && S.asked.has('ask_how')) { ans.push(Object.assign({ who }, APNI)); S.prompt = [APNI]; }
       if (used.size || cov.size) {
         // part of the turn is done: say what was understood, then ask only for the rest
-        const und = Who + ' understood: ' + (heardEn(text, known.filter(x => used.has(x)), known.length).join('; ') || [...cov].map(i => hintEn(s.groups[i].hint) || hintRo(s.groups[i].hint)).join('; ')).replace(/[.!?]+$/, '') + '.';
-        const rest = 'Now ' + (taskText(s) || 'the rest').replace(/^./, c => c.toLowerCase()) + ': try ' + hintRo(g.hint) + (g.hint.en && sc.up <= 7 ? ' (' + hintEn(g.hint) + ')' : '') + '.';
+        const und = Who + ' understood: ' + stop1(heardEn(text, known.filter(x => used.has(x)), known.length).join('; ') || [...cov].map(i => hintEn(s.groups[i].hint) || hintRo(s.groups[i].hint)).join('; '));
+        const rest = 'Now ' + (taskText(s) || 'the rest').replace(/^./, c => c.toLowerCase()) + ': try ' + (g.hint.en && sc.up <= 7 ? hintRo(g.hint) + ' (' + hintEn(g.hint) + ').' : stop1(hintRo(g.hint)));
         const pre = [note].concat(tips).filter(Boolean).join(' ');
         // tip: for screens without a check label; tipShort: the same without "X understood", where the check label already says it
         return { st: 'part', heard, lines: ans, tip: [pre, und, rest].filter(Boolean).join(' '), tipShort: [pre, rest].filter(Boolean).join(' '), fix: null, done: false };
@@ -1724,13 +1727,15 @@ function session(o) {
       // valid Bangla, just not what this turn needs: name it back, then the question again
       S.tries++; if (S.tries >= 2) S.helped = true;
       const q = askedLine(); out.push(...ans);
-      const lead = tips.length ? tips.join(' ') : Who + ' understood: ' + heard.join('; ').replace(/[.!?]+$/, '') + '.';
-      const tail = (q ? ' ' + capW(she) + (/\?\s*$/.test(q.ro) ? ' asked' : ' said') + ': “' + q.ro + '”' + (sc.up <= 7 && q.en ? ' (' + q.en + ')' : '') : ' Now: ' + (taskText(s) || 'your turn')) + ' — try ' + hintRo(g.hint) + (g.hint.en && sc.up <= 7 ? ' (' + hintEn(g.hint) + ')' : '') + '.';
+      const lead = tips.length ? tips.join(' ') : Who + ' understood: ' + stop1(heard.join('; '));
+      const tail = (q ? ' ' + capW(she) + (/\?\s*$/.test(q.ro) ? ' asked' : ' said') + ': “' + q.ro + '”' + (sc.up <= 7 && q.en ? ' (' + q.en + ')' : '') : ' Now: ' + (taskText(s) || 'your turn')) + ' — try ' + (g.hint.en && sc.up <= 7 ? hintRo(g.hint) + ' (' + hintEn(g.hint) + ').' : stop1(hintRo(g.hint)));
       return { st: 'other', heard, lines: out, tip: lead + tail, tipShort: ((tips.length ? lead + ' ' : '') + tail.trim().replace(/^— /, '').replace(/^Now: /, 'Now: ').replace(/^./, c => c.toUpperCase())).trim(), fix: S.tries >= 3 ? g.hint : null, done: false };
     }
   };
 }
 const hintRo = h => String(h.ro || '').replace(/^(amar nam)\s*(\.\.\.|…)\s*$/, '$1 + your name').replace(/^(amar baRi)\s*(\.\.\.|…)\s*$/, '$1 + your town').replace(/\s*(\.\.\.|…)\s*$/, '').replace(/[.!]+$/, '');
+/* one closing mark: "try keno?" and "understood: Why?" already have theirs */
+const stop1 = t => String(t).replace(/[.!]+$/, '').replace(/([^?])$/, '$1.');
 const hintEn = h => String(h.en || '').replace(/\s*(\.\.\.|…)\s*$/, '');
 const OFFLINE = { recognise: (t, up) => recognise(t, up || reachedDay()).map(x => ({ intent: x.intent, meaning: x.intent ? meanOf(x) : '', ro: x.raw, value: x.value || '' })), session, mission, reachedDay, scenFirst, lz };
 
@@ -2377,7 +2382,7 @@ function fillVoice(el) {
 }
 /* keep APP_VERSION in step with the VERSION file (tools/test-offline.js checks it). BUILD is our own stamp, the publish date and
    version: claude.ai gives a build its ID only after it is published, so the page can't carry that one; PROGRESS.md lists both */
-const APP_VERSION = '0.10.0', BUILD = '20261228-v0.10.0', RELEASES_URL = 'https://github.com/owaissambas-dev/cha-dokan-bangla/releases';
+const APP_VERSION = '0.11.0', BUILD = '20261229-v0.11.0', RELEASES_URL = 'https://github.com/owaissambas-dev/cha-dokan-bangla/releases';
 function renderSettings(el) {
   el.innerHTML = `<div class="a-set">
   <div class="a-card"><h3>Voice</h3>

@@ -129,6 +129,8 @@ const CLOCK=at=>{const p=Q(),r=36,ha=(at||2.1)*Math.PI/6;let ticks='';
     th('M100,22 L100,30',INK(),2)+ci(100,21,2,p.steel,1.2);};
 R('clock','#EBC9B8',()=>CLOCK());
 R('clock_five','#EBC9B8',()=>CLOCK(5));
+// every other hour, for the "What time is it?" questions in the Numbers game
+for(let h=1;h<=12;h++)if(h!==5)R('clock_'+h,'#EBC9B8',()=>CLOCK(h));
 
 R('week','#CFE3DA',()=>{const p=Q();let s=sky(p.greenLight,p.paper);
   const xs=Array.from({length:7},(_,i)=>22+i*26);

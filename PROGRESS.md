@@ -1,5 +1,12 @@
 # Cha Dokan app — progress checklist (shared)
 
+## Handoff — v0.11.0 (Dec 29)
+See "Review run 15" in the review log. Branch claude/project-thread-3rsc08, PR to main. It contains PRs 10 to 13 (v0.7.1 to v0.10.0); none is merged: momo has not answered the merge cards. The next run starts from this branch if it is still open. Test: `node tools/test-offline.js` 255 checks pass (web fonts stubbed).
+- Build stamp 20261229-v0.11.0 = claude.ai build BUILDID. PR PRNUM to main.
+- `more` in episodes.js now works on any day, not only boss days; `task` is the line above the reply box. Use the story's words and record the lines.
+- Wrong options: TOPICS (by picture) and SYN in games.js. Two lines that could both be right go in the same SYN group.
+- Telling the time: Q.clock and HOURS in games.js; it runs inside the Numbers game on item d18_6.
+
 ## Handoff — v0.10.0 (Dec 28)
 See "Review run 14" in the review log. Branch claude/project-thread-a3hl3l, PR to main. It contains PR 10 (v0.7.1), PR 11 (v0.8.0) and PR 12 (v0.9.0); none is merged: momo has not answered the merge cards. The next run starts from this branch if it is still open. Test: `node tools/test-offline.js` 249 passed, 0 failed (web fonts stubbed).
 - Build stamp 20261228-v0.10.0 = claude.ai build 1798455106-a075. PR 13 to main.
@@ -426,9 +433,28 @@ Issues found and fixed:
 Still open:
 - [ ] Real test in claude.ai: live Didi replies and a real mic (needs a person)
 - [ ] After day 30 the customers repeat; there are no new words or lessons
-- [ ] Telling the time is taught with one hour only (five o'clock)
+- [x] (run 15) Telling the time is taught with one hour only (five o'clock)
 - [ ] Unused legacy colour code in art.js
 Ratings after fixes: UX 9/10 · Learning 9/10 · Interface 9/10. Offline suite: 249 passed, 0 failed (web fonts stubbed).
+
+### Review run 15 — Dec 29, 10:35 UTC (scheduled; full run, v0.11.0)
+Lock check: free. PRs 10 to 13 are open and unanswered, so v0.11.0 is built on them and not merged either.
+Judges' fix list: fetch_project_timeline is not available here, so the bangla-app-judges channel was NOT read. The coordinator saw no list newer than Dec 25, which is in v0.7.1.
+Tested in headless Chrome with a learner who mostly guesses: first half of the day 1 lesson and the day 9 lesson; practice, story and serving on days 1, 9, 15, 22 and 27; light and dark, 360 and 420 wide. After the fixes: serving on days 10 and 15, the clock questions, every new conversation turn with its right answer, its open answers and two wrong ones. No page errors. Speech was stubbed; live Didi, a real mic and the sound of the 77 new clips were not checked.
+Ratings before fixes: UX 9/10 (clear from first tap to closing the stall) · Learning 8/10 (most conversations were 2 rehearsed turns, day 15 just one; the right option was often the only one on topic) · Interface 9/10 (consistent in both themes).
+Issues found and fixed:
+- [x] LEARNING: serving was a replay of the story. 14 ordinary days now go on with a new question; 3 turns or more from day 8 to 28
+- [x] LEARNING: wrong options were off topic ("next to": pashe / dhonnobad / shobai / ashi). Same topic first, and no two options that could both be right
+- [x] LEARNING: telling the time was one hour only. Any full hour now, by ear and from a clock; egaro and baro added to day 18
+- [x] BUG (learning): a number said too early could fill in a later price
+- [x] BUG (learning): one word of a taught pair got the meaning of the whole pair ("bãye" = "Right / left / straight")
+- [x] Small: "try keno?.", "understood: Why."
+Still open:
+- [ ] Real test in claude.ai: live Didi replies and a real mic (needs a person)
+- [ ] After day 30 the customers repeat; there are no new words or lessons
+- [ ] Days 3 to 6 and 29 still have 2 turns; half past and quarter past are not taught
+- [ ] Unused legacy colour code in art.js
+Ratings after fixes: UX 9/10 · Learning 9/10 · Interface 9/10. Offline suite: 255 checks pass (web fonts stubbed).
 
 ## GitHub version control (set up Dec 16, 22:10 UTC)
 Repo: https://github.com/owaissambas-dev/cha-dokan-bangla (private; saved to the project, so new threads get it). It is now the source of truth for the code; this folder stays as a mirror that each run also writes, so nothing breaks if GitHub is unreachable.

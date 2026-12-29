@@ -313,6 +313,7 @@ window.LESSONS = [
   { type: 'compare', title: 'Two pasts', rows: [
     { a: x('আমি পাস করেছি', 'ami pash korechhi', 'I have passed'), b: x('আমি পড়লাম', 'ami poRlam', 'I studied'), note: '-echhi = just happened / has; -lam = finished story.' },
     { a: x('কয়টা বাজে?', 'koyTa baje?', 'what time is it?'), b: x('পাঁচটা বাজে', 'pãchTa baje', "it's five o'clock"), note: 'number-Ta + baje.' },
+    { a: x('এগারোটা বাজে', 'egaroTa baje', "it's eleven o'clock"), b: x('বারোটা বাজে', 'baroTa baje', "it's twelve o'clock"), note: 'Two new numbers for the clock: egaro = 11, baro = 12.' },
     { a: x('কয়টায়?', 'koyTay?', 'at what time?'), b: x('ছয়টায়', 'chhoyTay', 'at six'), note: '-Tay = at ... o\'clock. Use koyTay? to ask when something starts.' } ] },
   { type: 'dialogue', title: 'Exam results', lines: [
     l('rina', 'আমি পাস করেছি!', 'ami pash korechhi!', 'I passed!'),

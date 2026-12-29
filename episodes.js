@@ -134,7 +134,11 @@ const E=[
  didi_note:'Short sentences are fine. "amar nam ... ami ... theke eshechhi." Then breathe and smile.'},
 
 // ---------- L2: days 8-14 ----------
-{day:8,brief:"ask how he is and tell him the price",level:2,boss:false,title:'Market week begins',customer:'babul',time:'morning',theme:'ordering tea, tumi, first prices',
+{day:8,brief:"ask how he is and tell him the price",level:2,boss:false,
+  more:[
+    {who:'babul',...L('তুমি কেমন আছো?','tumi kemon achho?','And how are you?')},
+    {who:'you',...L('ভালো আছি','bhalo achhi','I\'m fine'),any:['bhalo','alhamdulillah']}],
+  title:'Market week begins',customer:'babul',time:'morning',theme:'ordering tea, tumi, first prices',
  intro:'Market week starts. Babul, the vegetable seller with a huge basket on his head, wants his tea fast and plain, and talks to you like an old friend.',
  mission:'Babul wants a black tea without sugar. Use tumi with him, make his tea, and tell him it is 10 Taka.',
  greeting:L('ভাই, এক কাপ রং চা দাও!','bhai, aek kap rong cha dao!','Brother, give me a black tea!'),
@@ -152,7 +156,11 @@ const E=[
  cliff:'Babul brags that his vegetables are the cheapest in Dhaka, and dares you to bargain with him tomorrow.',
  didi_note:'Use tumi with friends and people your age. With elders and strangers, stay with apni.'},
 
-{day:9,brief:"say it's too expensive, offer a lower price, then agree to buy",level:2,boss:false,title:'Haggling with Babul',customer:'babul',time:'noon',theme:'shopping and bargaining',
+{day:9,brief:"say it's too expensive, offer a lower price, then agree to buy",level:2,boss:false,
+  more:[
+    {who:'babul',...L('পেঁয়াজ লাগবে?','pẽyaj lagbe?','Do you need onions?')},
+    {who:'you',...L('না, লাগবে না','na, lagbe na','No, I don\'t need any'),any:['lagbe na','na'],task:'Say if you need any'}],
+  title:'Haggling with Babul',customer:'babul',time:'noon',theme:'shopping and bargaining',
  intro:'Babul is back at noon, this time selling. You need potatoes for your snacks, and he names a price that makes Shafiq laugh from next door.',
  mission:'Babul asks 25 Taka for a kilo of potatoes. Say it is too expensive, bargain him down to 20, and buy it.',
  greeting:L('আলু লাগবে? একদম তাজা!','alu lagbe? ekdom taja!','Need potatoes? Totally fresh!'),
@@ -170,7 +178,11 @@ const E=[
  cliff:'Tuhin dashes past yelling that his whole class is coming for snacks tomorrow afternoon.',
  didi_note:'Bargaining is normal at markets. Smile, say "onek dam!", then "ekTu kom korun".'},
 
-{day:10,brief:"ask how many biscuits they want, then count them out",level:2,boss:false,title:'A class full of customers',customer:'tuhin',time:'afternoon',theme:'numbers 6 to 10, counting things',
+{day:10,brief:"ask how many biscuits they want, then count them out",level:2,boss:false,
+  more:[
+    {who:'tuhin',...L('দাম কত?','dam koto?','How much is it?')},
+    {who:'you',...L('বিশ টাকা','bish Taka','Twenty Taka')}],
+  title:'A class full of customers',customer:'tuhin',time:'afternoon',theme:'numbers 6 to 10, counting things',
  intro:'Tuhin arrives with a crowd of classmates, all talking at once, all waving coins.',
  mission:'Count how many children came with Tuhin, ask how many biscuits they want, and hand over the right number.',
  greeting:L('মামা, আমরা ছয়জন!','mama, amra chhoyjon!','Mama, there are six of us!'),
@@ -188,7 +200,11 @@ const E=[
  cliff:'Late that night Rina walks up, eyes red from studying. The exam is getting closer.',
  didi_note:'When counting things, add -Ta: ekTa, duiTa, tinTa, shatTa. It works like "pieces of".'},
 
-{day:11,brief:"ask what she will have, then say of course",level:2,boss:false,title:'Midnight study break',customer:'rina',time:'night',theme:'hungry, thirsty, tired',
+{day:11,brief:"ask what she will have, then say of course",level:2,boss:false,
+  more:[
+    {who:'rina',...L('আপনি ক্লান্ত না?','apni klanto na?','Aren\'t you tired?')},
+    {who:'you',...L('হ্যাঁ, আমি ক্লান্ত','hã, ami klanto','Yes, I\'m tired'),any:['klanto','hã','na','ji'],task:'Say if you are tired'}],
+  title:'Midnight study break',customer:'rina',time:'night',theme:'hungry, thirsty, tired',
  intro:'The lane is quiet and your lamp is the only light on. Rina has been studying for hours and could eat a horse.',
  mission:'Rina is hungry and tired from studying. Ask what she will have, bring her water, and serve her an egg paratha.',
  greeting:L('এত রাতেও দোকান খোলা? ভাগ্য ভালো!','eto rateo dokan khola? bhaggo bhalo!','Still open this late? Lucky me!'),
@@ -225,7 +241,11 @@ const E=[
  cliff:'Nusrat\'s boss calls again. She rolls her eyes, says "I\'ll tell you tomorrow," and runs.',
  didi_note:'Rice (bhat) also just means "a meal". "bhat kheyechhen?" means "Have you had lunch?"'},
 
-{day:13,brief:"ask how old he is, then tell him where you live",level:2,boss:false,title:'Ginger tea for Dadu',customer:'dadu',time:'evening',theme:'age, where you live, elders',
+{day:13,brief:"ask how old he is, then tell him where you live",level:2,boss:false,
+  more:[
+    {who:'dadu',...L('তুমি কী করো?','tumi ki koro?','What do you do?')},
+    {who:'you',...L('আমি চাকরি করি','ami chakri kori','I have a job'),any:['chakri','chhatri','chhatro','dokan'],task:'Tell him what you do'}],
+  title:'Ginger tea for Dadu',customer:'dadu',time:'evening',theme:'age, where you live, elders',
  intro:'An old man with a white beard and a prayer cap lowers himself onto your bench. Everyone in the lane calls him Dadu, grandfather.',
  mission:'Dadu asks for ginger tea. Serve it, ask his age politely with apni, and tell him where you live.',
  greeting:L('কী খবর? আজ খুব ঠান্ডা।','ki khobor? aj khub ThanDa.',"What's new? It's very cold today."),
@@ -256,7 +276,13 @@ const E=[
  didi_note:'Under pressure, fall back on chunks: "ki khaben?", "dam ... Taka", "ar kichhu?" (anything else?).'},
 
 // ---------- L3: days 15-21 ----------
-{day:15,brief:"ask what happened and where the new place is",level:3,boss:false,title:'The notice',customer:'didi',time:'morning',theme:'directions, places',
+{day:15,brief:"ask what happened and where the new place is",level:3,boss:false,
+  more:[
+    {who:'didi',...L('এখন বলুন, মসজিদ ডানে না বাঁয়ে?','ekhon bolun, mosjid Dane na bãye?','Now tell me: is the mosque on the right or the left?')},
+    {who:'you',...L('ডানে','Dane','On the right'),task:'Say which side it is on'},
+    {who:'didi',...L('কাছে না দূরে?','kachhe na dure?','Near or far?')},
+    {who:'you',...L('কাছে','kachhe','Near'),task:'Say if it is near or far'}],
+  title:'The notice',customer:'didi',time:'morning',theme:'directions, places',
  intro:'Plot twist: a city notice is pasted on your stall. The road is being widened and your stall has to move. Didi knows a few places nearby.',
  mission:'Ask Didi what happened, ask where the new spot could be, and follow her directions (left, right, straight, near).',
  greeting:L('খারাপ খবর আছে। এই নোটিশটা দেখেছেন?','kharap khobor achhe. ei noTishTa dekhechhen?',"There's bad news. Have you seen this notice?"),
@@ -274,7 +300,11 @@ const E=[
  cliff:'Rahim hears the news and swears he knows every lane in Dhaka. He will drive you to look for a new corner.',
  didi_note:'Directions are short: Dane (right), bãye (left), shoja (straight). Point while you say them.'},
 
-{day:16,brief:"react to her good news, ask when it happened, then congratulate her and ask about the baby",level:3,boss:false,title:'A baby upstairs',customer:'khala',time:'dawn',theme:'news, when, congratulations',
+{day:16,brief:"react to her good news, ask when it happened, then congratulate her and ask about the baby",level:3,boss:false,
+  more:[
+    {who:'khala',...L('বাচ্চা ভালো আছে। এটা কী?','bachcha bhalo achhe. eTa ki?','The baby is well. What is this?')},
+    {who:'you',...L('আমি মিষ্টি এনেছি','ami mishTi enechhi','I\'ve brought sweets'),any:['mishTi'],task:'Say what you brought'}],
+  title:'A baby upstairs',customer:'khala',time:'dawn',theme:'news, when, congratulations',
  intro:'At first light Khala hurries down the stairs with a box of sweets. Something wonderful happened in the night.',
  mission:'Khala has news: the baby was born. Ask when it happened, ask how the baby is, and congratulate her.',
  greeting:L('সুখবর! আমার মেয়ের ছেলে হয়েছে!','shukhobor! amar meyer chhele hoyechhe!','Good news! My daughter had a baby boy!'),
@@ -328,7 +358,11 @@ const E=[
  cliff:'Rina says the student union is starting a petition to save your stall. Hundreds have signed already.',
  didi_note:'Past tense: korlam (I did), korlen (you did, polite). "kal" can mean yesterday or tomorrow; context tells. koyTa baje? = what time is it?; koyTay? = at what time?'},
 
-{day:19,brief:"offer her ginger tea, ask if she is busy, then tell her to see a doctor and take care",level:3,boss:false,title:'A long day',customer:'nusrat',time:'evening',theme:'feeling unwell, busy, care',
+{day:19,brief:"offer her ginger tea, ask if she is busy, then tell her to see a doctor and take care",level:3,boss:false,
+  more:[
+    {who:'nusrat',...L('আপনি কেমন আছেন?','apni kemon achhen?','And how are you?')},
+    {who:'you',...L('আলহামদুলিল্লাহ, ভালো','alhamdulillah, bhalo','Fine, thank God'),any:['bhalo','alhamdulillah','klanto','baesto']}],
+  title:'A long day',customer:'nusrat',time:'evening',theme:'feeling unwell, busy, care',
  intro:'Nusrat comes by after work, rubbing her temples. Her boss kept her late again.',
  mission:'Nusrat has a headache. Ask how she feels, recommend ginger tea, suggest she see a doctor, and tell her to take care.',
  greeting:L('আজ আমার শরীরটা ভালো না।','aj amar shorirTa bhalo na.',"I don't feel well today."),
@@ -346,7 +380,11 @@ const E=[
  cliff:'Feeling better, Nusrat mentions she works at the city office. She will look into that road notice.',
  didi_note:'"amar shorir bhalo na" literally means "my body isn\'t well". It covers most aches and colds.'},
 
-{day:20,brief:"ask what happened next, then say what you think",level:3,boss:false,title:'Dadu remembers',customer:'dadu',time:'night',theme:'telling and following a story',
+{day:20,brief:"ask what happened next, then say what you think",level:3,boss:false,
+  more:[
+    {who:'dadu',...L('এখন মাঠ কোথায়, জানো?','ekhon maTh kothay, jano?','Do you know where the field is now?')},
+    {who:'you',...L('আমি জানি না','ami jani na','I don\'t know'),any:['jani na']}],
+  title:'Dadu remembers',customer:'dadu',time:'night',theme:'telling and following a story',
  intro:'Under your lamp, Dadu starts a story about this street when it was still a field, and the first tea stall that stood here.',
  mission:'Dadu tells a story about the old days. Keep it going with "then what happened?" and "is that so?", and tell him what you think.',
  greeting:L('এই রাস্তায় আমি পঞ্চাশ বছর ধরে চা খাই।','ei rastay ami ponchash bochhor dhore cha khai.',"I've been drinking tea on this street for fifty years."),
@@ -382,7 +420,11 @@ const E=[
  didi_note:'Speak slowly and simply, the way you wanted people to speak to you in week one.'},
 
 // ---------- L4: days 22-30 ----------
-{day:22,brief:"ask what she will do on Pohela Boishakh, then say your plan and invite her",level:4,boss:false,title:'The stall stays',customer:'nusrat',time:'morning',theme:'good news, future plans',
+{day:22,brief:"ask what she will do on Pohela Boishakh, then say your plan and invite her",level:4,boss:false,
+  more:[
+    {who:'nusrat',...L('কখন আসবো?','kokhon ashbo?','When shall I come?')},
+    {who:'you',...L('সকালে','shokale','In the morning'),any:['shokal','dupur','bikal','shondha','rat','pore','koyTay','Tay'],task:'Tell her when to come'}],
+  title:'The stall stays',customer:'nusrat',time:'morning',theme:'good news, future plans',
  intro:'Nusrat arrives beaming with a letter. Thanks to the petition and the newspaper story, the stall can stay. And Pohela Boishakh, the Bengali New Year fair, is coming.',
  mission:'Ask Nusrat about her plans for Pohela Boishakh, tell her yours using future verbs (jabo, korbo), and invite her to the stall\'s festival table.',
  greeting:L('সুখবর! দোকান সরাতে হবে না!','shukhobor! dokan shorate hobe na!',"Good news! The stall doesn't have to move!"),
@@ -418,7 +460,11 @@ const E=[
  cliff:'On your way back, Tuhin admits he signed up to sing at the fair, and now he is too scared to do it.',
  didi_note:'"amar ... lagbe" is how you say you need something. The person takes -r, just like with likes.'},
 
-{day:24,brief:"tell him not to be afraid, ask which song he will sing, then promise him a sweet",level:4,boss:false,title:'Tuhin\'s stage fright',customer:'tuhin',time:'evening',theme:'encouraging, if/then, tumi',
+{day:24,brief:"tell him not to be afraid, ask which song he will sing, then promise him a sweet",level:4,boss:false,
+  more:[
+    {who:'tuhin',...L('আপনি আসবেন?','apni ashben?','Will you come?')},
+    {who:'you',...L('অবশ্যই আসবো!','oboshshoi ashbo!','Of course I\'ll come!'),any:['oboshshoi','ashbo','hã','ji'],task:'Say if you will come'}],
+  title:'Tuhin\'s stage fright',customer:'tuhin',time:'evening',theme:'encouraging, if/then, tumi',
  intro:'Tuhin sits on your bench hugging his knees. He has a song ready but cannot imagine singing in front of everyone.',
  mission:'Encourage Tuhin using tumi: tell him not to be afraid, ask which song he will sing, and promise you will be listening.',
  greeting:L('মামা, আমি গান গাইতে ভয় পাই।','mama, ami gan gaite bhoy pai.',"Mama, I'm scared to sing."),
@@ -436,7 +482,11 @@ const E=[
  cliff:'Tuhin hums his song all the way home. The next morning, your phone rings.',
  didi_note:'"jodi ... tahole ..." is "if ... then ...". "kheye ashi" links two actions: eat, then come.'},
 
-{day:25,brief:"say you can't hear her and ask her to repeat, then say you are coming but will be late",level:4,boss:false,title:'A phone call',customer:'rina',time:'morning',theme:'phone calls, time, being late',
+{day:25,brief:"say you can't hear her and ask her to repeat, then say you are coming but will be late",level:4,boss:false,
+  more:[
+    {who:'rina',...L('কয়টায় আসবেন?','koyTay ashben?','At what time will you come?')},
+    {who:'you',...L('পাঁচটায়','pãchTay','At five'),any:['aekTay','duiTay','tinTay','charTay','chhoyTay','shatTay','aTTay','noyTay','doshTay'],task:'Tell her a time'}],
+  title:'A phone call',customer:'rina',time:'morning',theme:'phone calls, time, being late',
  intro:'Rina calls the stall\'s phone. She wants to bring her friends from the university to help at the fair, but the line is crackly.',
  mission:'Answer Rina\'s call: ask who is speaking, say you cannot hear well, ask if she has time to help set up, and get her friend\'s number.',
  greeting:L('হ্যালো, আমি রিনা বলছি!','haelo, ami Rina bolchhi!',"Hello, it's Rina speaking!"),
@@ -472,7 +522,11 @@ const E=[
  cliff:'Shafiq has been listening from next door. He has a business idea for the fair, and he wants you in.',
  didi_note:'"doya kori" (I pray for you) is a common warm blessing for babies, exams and journeys.'},
 
-{day:27,brief:"ask why, then say it's a good idea and agree",level:4,boss:false,title:'Partners',customer:'shafiq',time:'evening',theme:'why, opinions, agreeing',
+{day:27,brief:"ask why, then say it's a good idea and agree",level:4,boss:false,
+  more:[
+    {who:'shafiq',...L('মেলায় কী কী লাগবে?','melay ki ki lagbe?','What do we need at the fair?')},
+    {who:'you',...L('চা আর মিষ্টি লাগবে','cha ar mishTi lagbe','We need tea and sweets'),any:['cha','mishTi','biskuT','machh','bhat','lagbe'],task:'Say what you need for the stall'}],
+  title:'Partners',customer:'shafiq',time:'evening',theme:'why, opinions, agreeing',
  intro:'Shafiq leans on your counter with a notebook full of numbers. His plan: run one big stall together at the fair, his snacks and your tea.',
  mission:'Shafiq proposes a joint stall at the fair. Ask why, give your opinion with "amar mone hoy", agree to split the profit, and seal the deal.',
  greeting:L('চলেন, মেলায় একসাথে দোকান দিই!',"cholen, melay ekshathe dokan dii!","Let's run a stall together at the fair!"),
@@ -490,7 +544,11 @@ const E=[
  cliff:'That night Didi sits with you on the bench. "It has been almost a month," she says. "Tell me how it went."',
  didi_note:'"amar mone hoy ..." (it seems to my mind ...) is the easiest way to give an opinion.'},
 
-{day:28,brief:"say how the month was, then what you can do now",level:4,boss:false,title:'One month later',customer:'didi',time:'dawn',theme:'looking back, telling your story',
+{day:28,brief:"say how the month was, then what you can do now",level:4,boss:false,
+  more:[
+    {who:'didi',...L('কার সাথে পরিচয় হলো?','kar shathe porichoy holo?','Who did you meet?')},
+    {who:'you',...L('রহিম, রিনা আর খালা','Rahim, Rina ar khala','Rahim, Rina and Khala'),any:['Rahim','Rina','khala','Shafiq','Tuhin','Babul','Nusrat','dadu','Didi'],task:'Name the people you met'}],
+  title:'One month later',customer:'didi',time:'dawn',theme:'looking back, telling your story',
  intro:'Before opening, Didi brings two cups of tea and asks you to tell her the story of your month, in Bangla.',
  mission:'Tell Didi the story of your month: the first day, who you met, what happened with the stall, and what you can do now.',
  greeting:L('এক মাস হয়ে গেল! কেমন লাগলো?','aek mash hoye gelo! kemon laglo?','A whole month has gone by! How was it?'),

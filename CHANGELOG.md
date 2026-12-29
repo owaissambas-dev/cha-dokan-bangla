@@ -8,6 +8,19 @@ Each version is a git tag (`v0.x.y`). Newest first.
   The offline suite now accepts `CHROMIUM_EXECUTABLE_PATH` to run on a selected system Chromium when the managed browser is unavailable.
   Set `OFFLINE_FONTS=1` to use CSS fallbacks and skip web typography coverage.
 
+## v0.11.0 — 2026-12-29 (review run 15)
+
+Ratings before: UX 9/10, learning 8/10, interface 9/10. After: UX 9/10, learning 9/10, interface 9/10.
+
+- Serving the customer lasts longer: 14 ordinary days (8 to 28) go on after the lesson's lines, with a question the learner has not rehearsed ("How much is it?", "Is the mosque on the right or the left?", "When shall I come?"). Every ordinary day from day 8 to 28 now has at least 3 turns; day 15 had one. Open questions take the learner's own answer.
+- Wrong options are harder to rule out: they come from the same topic first ("near, far" next to "next to", not next to "everyone"). Two lines that could both be right ("All right", "I agree") are never offered together.
+- Telling the time: day 18 taught one hour, five o'clock. The Numbers game now asks any full hour, by ear and from a clock. New on day 18: egaro (11) and baro (12).
+- A number said too early no longer fills in a later price ("seven" for a coming 20 Taka).
+- "Didi understood: Right / left / straight" for one word is now "left". The same goes for every word taught as a pair, such as potato and onion.
+- Small: "try keno?." and "understood: Why." have one correct closing mark.
+- Voice: 77 new recorded clips.
+- Tests: new `v11` group.
+
 ## v0.10.0 — 2026-12-28 (review run 14)
 
 Ratings before: UX 9/10, learning 8/10, interface 9/10. After: UX 9/10, learning 9/10, interface 9/10.

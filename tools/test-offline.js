@@ -700,7 +700,7 @@ async function v09(b) {
       plan: kinds(G.plan(EPISODES[9].items, P, 10)), len: G.plan(EPISODES[9].items, P, 10).length, one: G.plan([item('d10_1')], P, 1).map(q => q.type).join(), bad: [], seen: {}, mute: [] };
     G.metNumbers().forEach(x => [x.bn, x.bn + ' টাকা'].forEach(t => { if (!Voice.has(t)) out.mute.push(t); }));
     LESSONS[12].cards.filter(c => /he, too/.test(c.title || '')).forEach(c => c.rows.forEach(w => [w.a, w.b].forEach(x => { out.rows = (out.rows || 0) + 1; if (!Voice.has(x.bn)) out.mute.push(x.bn); })));
-    for (let i = 0; i < 24; i++) {
+    for (let i = 0; i < 42; i++) {
       const id = ['d10_1', 'd10_2', 'd9_5'][i % 3], el = document.createElement('div'); document.body.appendChild(el);
       __said.length = 0; const done = Games.play.number(el, [item(id)], { max: 1 }); await nap(5);
       const ear = !el.querySelector('.g-bignum'); out[ear ? 'ear' : 'eye'] = 1;
@@ -805,6 +805,52 @@ async function v10(b) {
   await p.click('.g-foot .g-cont'); await p.waitForSelector('.g-visit');
   ok(/came by today/.test(await p.innerText('.g-visit')) && !(await p.$('.g-tovisit')) && await p.evaluate(() => App.progress().played.length === 1), 'the visit is once a day and counts as a day played');
   ok(!p.errs.length, 'v10 visit console errors ' + p.errs.join(' | '));
+  await p.context().close();
+}
+
+/* v0.11.0: the talk goes on on ordinary days, wrong options from the same topic, every full hour on the clock */
+async function v11(b) {
+  let p = await page(b, 28, { hash: '#game', state: { lesson: true } });
+  const r = await p.evaluate(async () => {
+    await Voice.ready; const G = Games._t, items = EPISODES.flatMap(e => e.items), nap = ms => new Promise(r => setTimeout(r, ms));
+    const out = { mute: [], stuck: [], easy: [], any: [], thin: [], syn: [], bad: [], seen: {} };
+    EPISODES.forEach(e => {
+      const S = () => App.offline.session({ mode: 'serve', episode: e, up: e.day }), s = S(); s.start(); const ys = s.steps.filter(x => x.you);
+      if (!e.more || e.boss) return;
+      if (ys.length < 3) out.thin.push(e.day);
+      e.more.forEach(l => { if (!Voice.has(l.bn)) out.mute.push(l.ro); });
+      let last; ys.forEach(y => { last = s.reply(y.line.ro); if (last.st !== 'ok') out.stuck.push(e.day + ':' + y.line.ro); }); if (!last.done) out.stuck.push(e.day + ' not done');
+      const mine = e.more.filter(l => l.who === 'you'), at = (k, t) => { const z = S(); z.start(); for (let j = 0; j < k; j++) z.reply(ys[j].line.ro); return z.reply(t).st; };
+      mine.forEach((l, i) => { const k = ys.length - mine.length + i; ['khub moja', 'apnar nam ki?'].forEach(t => { if (at(k, t) === 'ok') out.easy.push(e.day + ':' + t); }); (l.any || []).forEach(a => { if (at(k, a) !== 'ok') out.any.push(e.day + ':' + a); }); });
+    });
+    const say15 = t => { const s = App.offline.session({ mode: 'serve', episode: EPISODES[14], up: 15 }); s.start(); s.reply('ki holo? notun jayga kothay?'); return s.reply(t).st; };
+    out.left = say15('bãye'); out.right = say15('Dane');
+    const z = App.offline.session({ mode: 'serve', episode: EPISODES[26], up: 27 }); z.start(); out.tip = z.reply('ami raji').tip; z.reply('keno?'); out.tip2 = z.reply('keno?').tip;
+    const t8 = App.offline.session({ mode: 'serve', episode: EPISODES[7], up: 8 }); t8.start(); t8.reply('kemon achho, Babul?'); out.tumi = t8.reply('dosh Taka').lines.map(x => x.ro).join('|');
+    out.gloss = App.offline.recognise('bãye', 15).map(x => x.meaning).join();
+    // wrong options: no synonyms, mostly the same topic
+    App.introduce(items.map(i => i.id)); let same = 0, all = 0; const syn = (x, y) => G.SYN.some(g => g.includes(G.normRo(x.ro)) && g.includes(G.normRo(y.ro)));
+    items.forEach(i => { const c = G.clean(i); if (!c) return; const ds = G.distractors(c, 3, 'bn'), t = G.topicOf(c); if (ds.length !== 3) out.syn.push('few ' + c.ro); ds.forEach(d => { if (syn(c, d)) out.syn.push(c.ro + '/' + d.ro); if (t >= 0) { all++; if (G.topicOf(d) === t) same++; } }); });
+    out.same = Math.round(100 * same / all);
+    // the clock: hours by ear and from the picture
+    G.HOURS.forEach(h => { if (!Voice.has(h[1])) out.mute.push(h[2]); });
+    out.kinds = G.plan(EPISODES[17].items, ['listen_pick', 'meaning_pick', 'scene_pick', 'complete', 'build', 'say', 'match', 'number'], 10).filter(q => q.type === 'number').length;
+    for (let i = 0; i < 24; i++) {
+      const el = document.createElement('div'); document.body.appendChild(el); __said.length = 0; const done = Games.play.number(el, [items.find(x => x.id === 'd18_6')], { max: 1 }); await nap(5);
+      const ear = !!el.querySelector('.g-bigsay'), o = [...el.querySelectorAll('.g-opt')], tx = o.map(x => x.querySelector('.g-dig, .g-ob').textContent);
+      const h = ear ? G.HOURS.find(x => x[1] === __said[0].bn) : G.HOURS.find(x => x[0] === +el.querySelector('.g-prompt').textContent.match(/\d+/)[0]); const k = tx.indexOf(ear ? h[0] + ':00' : h[2]);
+      if (new Set(tx).size !== 4 || k < 0 || (!ear && !el.querySelector('svg'))) { out.bad.push(tx.join()); el.remove(); continue; }
+      out.seen[ear ? 'ear' : 'eye'] = 1; o[k].click(); await nap(330); document.querySelector('.g-foot .g-cont').click(); if (!(await done)[0].ok) out.bad.push('marked wrong ' + h[2]); el.remove();
+    }
+    const hands = [1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12].map(h => Art.scene('clock_' + h)).concat(Art.scene('clock_five')); out.faces = new Set(hands.map(x => (x.match(/<path d="M0,0 L(?!0,-)[^"]*"/) || x.match(/<path d="M0,0 L[^"]*"/) || [''])[0])).size;
+    return out;
+  });
+  ok(!r.mute.length && !r.stuck.length && !r.thin.length, 'longer talks: at least 3 turns, all recorded, their own lines finish them ' + JSON.stringify([r.mute, r.stuck, r.thin]));
+  ok(!r.easy.length && !r.any.length && r.left !== 'ok' && r.gloss === 'left' && r.right === 'ok', 'longer talks: other phrases fail, own answers pass ' + JSON.stringify([r.easy, r.any, r.left, r.right, r.gloss]));
+  ok(/try keno\?$/.test(r.tip) && /understood: Why\? He asked/.test(r.tip2) && /tumi kemon achho\?/.test(r.tumi), 'one closing mark; Babul says tumi ' + JSON.stringify([r.tip, r.tip2, r.tumi]));
+  ok(!r.syn.length && r.same >= 75, `wrong options: no synonyms, ${r.same}% from the same topic ` + r.syn.slice(0, 5).join(' | '));
+  ok(!r.bad.length && r.seen.ear && r.seen.eye && r.kinds === 2 && r.faces === 12, 'clock: every hour, by ear and by sight ' + JSON.stringify([r.bad, r.seen, r.kinds, r.faces]));
+  ok(!p.errs.length, 'v11 console errors ' + p.errs.join(' | '));
   await p.context().close();
 }
 
@@ -913,7 +959,7 @@ async function polish(b) {
   const b = await chromium.launch(executablePath ? { executablePath } : undefined);
   try {
     // all groups by default; ONLY=sweep,v04 runs some of them, so they can run side by side
-    const groups = { sweep, v04, v05, v06, v07, v071, v08, v09, v10, polish, didiChat, serveLight: x => serveStep(x, false), serveDark: x => serveStep(x, true), misc, contrastLight: x => contrast(x, false), contrastDark: x => contrast(x, true) };
+    const groups = { sweep, v04, v05, v06, v07, v071, v08, v09, v10, v11, polish, didiChat, serveLight: x => serveStep(x, false), serveDark: x => serveStep(x, true), misc, contrastLight: x => contrast(x, false), contrastDark: x => contrast(x, true) };
     const only = process.env.ONLY ? process.env.ONLY.split(',') : Object.keys(groups);
     for (const k of only) { if (!groups[k]) throw new Error('unknown test group ' + k); await groups[k](b); }
   } catch (e) { fails++; console.log('ERROR', e.stack || e); }
